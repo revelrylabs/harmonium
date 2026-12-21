@@ -3,6 +3,9 @@ import {describe, it, expect, vi} from 'vitest'
 import {render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  AppShell,
+  AppShellMenuButton,
+  AppShellSidebar,
   BreadcrumbItem,
   Breadcrumbs,
   Button,
@@ -32,6 +35,46 @@ import {
 // CommandPalette, NumberInput and Accordion (Enter/Space; Base UI's accordion
 // has no arrow-key navigation, which the APG pattern makes optional) are
 // covered in their own files.
+
+describe('AppShell mobile sidebar', () => {
+  it('opens from the menu button with Enter, traps focus, and Escape returns', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      media: query,
+      matches: query.includes('max-width'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    try {
+      const user = userEvent.setup()
+      render(
+        <AppShell>
+          <AppShellMenuButton />
+          <AppShellSidebar>
+            <Sidebar aria-label="Main">
+              <SidebarItem href="#users">Users</SidebarItem>
+              <SidebarItem href="#flights">Flight list</SidebarItem>
+            </Sidebar>
+          </AppShellSidebar>
+        </AppShell>,
+      )
+      const menu = screen.getByRole('button', {name: 'Menu'})
+      await user.tab()
+      expect(menu).toHaveFocus()
+      await user.keyboard('{Enter}')
+      const users = await screen.findByRole('link', {name: 'Users'})
+      await waitFor(() => expect(users).toHaveFocus())
+      await user.tab()
+      expect(screen.getByRole('link', {name: 'Flight list'})).toHaveFocus()
+      await user.tab()
+      await waitFor(() => expect(users).toHaveFocus())
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(menu).toHaveFocus())
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('Drawer', () => {
   it('traps focus inside while open', async () => {

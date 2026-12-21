@@ -4,6 +4,7 @@ export {
   AppShellSidebar,
   AppShellMain,
   AppShellFooter,
+  AppShellMenuButton,
 } from './AppShell'
 export type {
   AppShellProps,
@@ -11,4 +12,5 @@ export type {
   AppShellSidebarProps,
   AppShellMainProps,
   AppShellFooterProps,
+  AppShellMenuButtonProps,
 } from './AppShell'

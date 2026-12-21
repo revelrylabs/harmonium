@@ -245,25 +245,32 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ## AppShell
 
-`import {AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter} from 'harmonium/app-shell'` (or from `'harmonium'`)
+`import {AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter, AppShellMenuButton} from 'harmonium/app-shell'` (or from `'harmonium'`)
 
-Plain HTML classes: `hm-app-shell`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-sidebar`
+Plain HTML classes: `hm-app-shell`, `hm-app-shell-backdrop`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-menu-button`, `hm-app-shell-sidebar`
 
-Data attributes: `data-sidebar-collapsed`
+Data attributes: `data-sidebar-collapsed`, `data-sidebar-open`
 
 ### AppShell
 
-Page layout grid with header, sidebar, main and footer areas. `sidebarCollapsed` narrows the sidebar column to 60px; below 768px the areas stack.
+Page layout grid with header, sidebar, main and footer areas. `sidebarCollapsed` narrows the sidebar column to 60px. Below 768px the areas stack and the sidebar becomes a modal drawer from the left, opened by an `AppShellMenuButton`. Activating a `SidebarItem` in the drawer closes it; with `sidebarOpen` + `onSidebarOpenChange` you control it, e.g. to close it on navigation.
 
 Props:
 
 - `sidebarCollapsed`: `boolean`. Whether the sidebar is collapsed
+- `sidebarOpen`: `boolean`. Whether the sidebar drawer is open below the md breakpoint (768px) (controlled). Ignored at wider screens, where the sidebar is always shown.
+- `defaultSidebarOpen`: `boolean` (default: `false`). Whether the sidebar drawer starts open below the md breakpoint (uncontrolled).
+- `onSidebarOpenChange`: `(open: boolean) => void`. Called when the sidebar drawer asks to open or close: the `AppShellMenuButton`, Escape, a backdrop click, activating a `SidebarItem` in the drawer, or the screen growing past md.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ```tsx
 <AppShell sidebarCollapsed={collapsed}>
-  <AppShellHeader><TopBar>…</TopBar></AppShellHeader>
+  <AppShellHeader>
+    <TopBar>
+      <TopBarSection><AppShellMenuButton /><strong>Acme</strong></TopBarSection>
+    </TopBar>
+  </AppShellHeader>
   <AppShellSidebar><Sidebar collapsed={collapsed}>…</Sidebar></AppShellSidebar>
   <AppShellMain>{children}</AppShellMain>
   <AppShellFooter>© 2026</AppShellFooter>
@@ -278,7 +285,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
 ### AppShellSidebar
 
-The `AppShell` sidebar column, an `<aside>`.
+The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role="dialog"` with `data-open`, in a portal on `document.body`), named by your `aria-label` or "Navigation".
 
 Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
@@ -294,6 +301,16 @@ The `AppShell` footer area, a `<footer>`.
 
 Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
+### AppShellMenuButton
+
+A button that opens the `AppShell` sidebar drawer, shown only below 768px. Put it in the header, e.g. in a `TopBarSection`. It sets `aria-expanded` and `aria-controls`, and focus returns to it when the drawer closes. Renders a menu icon named "Menu" unless you pass children. Must be inside an `AppShell`.
+
+Props:
+
+- `aria-label`: `string` (default: `'Menu' (when there are no children)`). Accessible name of the button.
+
+Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
+
 ---
 
 ## Sidebar
@@ -306,7 +323,7 @@ Data attributes: `data-collapsed`, `data-width`
 
 ### Sidebar
 
-Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. When `collapsed`, items show only their icons and keep their label as their accessible name. Give it an `aria-label` when the page has more than one `<nav>`.
+Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. When `collapsed`, items show only their icons and keep their label as their accessible name (in AppShell's mobile drawer it always shows labels). Give it an `aria-label` when the page has more than one `<nav>`.
 
 Props:
 
@@ -336,7 +353,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### SidebarItem
 
-A navigation item: a `<button>`, an `<a>` with `href`, or your router link with `render`. `active` marks the current page. A disabled item can't be focused or followed.
+A navigation item: a `<button>`, an `<a>` with `href`, or your router link with `render`. `active` marks the current page. A disabled item can't be focused or followed. Activating it in AppShell's mobile drawer closes the drawer, unless your `onClick` calls `event.preventDefault()` or `event.preventBaseUIHandler()`.
 
 Props:
 
@@ -1498,7 +1515,7 @@ Data attributes: `data-align`, `data-fixed`
 
 ### TopBar
 
-An application header bar (`<header>`) with `TopBarSection`s aligned left, center or right. `fixed` pins it to the top of the viewport.
+An application header bar (`<header>`) with `TopBarSection`s aligned left, center or right. `fixed` pins it to the top of the viewport. Items that don't fit wrap onto another row rather than overflowing the screen.
 
 Props:
 

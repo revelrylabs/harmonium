@@ -13,6 +13,8 @@
 
 .inner {
   display: flex;
+  /* Sections that don't fit wrap onto another row instead of overflowing */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--harmonium-spacing-md);
   padding: var(--harmonium-spacing-sm) var(--harmonium-spacing-md);
@@ -22,8 +24,10 @@
 
 .section {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--harmonium-spacing-sm);
+  min-width: 0;
 }
 
 .section[data-align='left'] {

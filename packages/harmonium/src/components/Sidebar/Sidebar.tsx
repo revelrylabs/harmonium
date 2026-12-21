@@ -1,6 +1,8 @@
 import * as React from 'react'
 import {clsx} from 'clsx'
 import {useRender} from '@base-ui/react/use-render'
+import {mergeProps} from '@base-ui/react/merge-props'
+import {MobileSidebarContext} from '../../utils/mobileSidebar'
 import styles from './Sidebar.module.css'
 
 interface SidebarContextValue {
@@ -21,8 +23,8 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
 /**
  * Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. When
  * `collapsed`, items show only their icons and keep their label as their
- * accessible name. Give it an `aria-label` when the page has more than one
- * `<nav>`.
+ * accessible name (in AppShell's mobile drawer it always shows labels). Give
+ * it an `aria-label` when the page has more than one `<nav>`.
  *
  * @category Layout
  * @example
@@ -34,7 +36,10 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
  * </Sidebar>
  */
 export const Sidebar =React.forwardRef<HTMLElement, SidebarProps>(
-  ({collapsed, width = 'md', className, children, ...props}, ref) => {
+  ({collapsed: collapsedProp, width = 'md', className, children, ...props}, ref) => {
+    // An icon rail makes no sense in the mobile drawer: show the labels.
+    const inMobileDrawer = React.useContext(MobileSidebarContext) !== null
+    const collapsed = collapsedProp && !inMobileDrawer
     const context = React.useMemo(
       () => ({collapsed: Boolean(collapsed)}),
       [collapsed],
@@ -130,7 +135,9 @@ function getNodeText(node: React.ReactNode): string {
 /**
  * A navigation item: a `<button>`, an `<a>` with `href`, or your router link
  * with `render`. `active` marks the current page. A disabled item can't be
- * focused or followed.
+ * focused or followed. Activating it in AppShell's mobile drawer closes the
+ * drawer, unless your `onClick` calls `event.preventDefault()` or
+ * `event.preventBaseUIHandler()`.
  */
 export const SidebarItem =React.forwardRef<
   HTMLButtonElement | HTMLAnchorElement,
@@ -151,6 +158,7 @@ export const SidebarItem =React.forwardRef<
     ref,
   ) => {
     const {collapsed} = React.useContext(SidebarContext)
+    const closeMobileSidebar = React.useContext(MobileSidebarContext)
     const isLink = href !== undefined
     const isNativeButton = !render && !isLink
 
@@ -190,6 +198,18 @@ export const SidebarItem =React.forwardRef<
     const merged: Record<string, unknown> = {...ownProps}
     for (const [key, value] of Object.entries(props)) {
       if (value !== undefined) merged[key] = value
+    }
+
+    // In AppShell's mobile drawer, close it after the consumer's onClick.
+    if (closeMobileSidebar && !disabled) {
+      merged.onClick = mergeProps<'button'>(
+        {
+          onClick: (event) => {
+            if (!event.defaultPrevented) closeMobileSidebar()
+          },
+        },
+        {onClick: props.onClick},
+      ).onClick
     }
 
     // A disabled router link (via `render`) keeps its target, so take it out

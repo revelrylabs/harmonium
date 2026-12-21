@@ -25,7 +25,7 @@ Harmonium is a React design system: typed components on Base UI primitives, them
 - Grid (`harmonium/grid`): A CSS grid. With GridCol.
 - Separator (`harmonium/separator`): A horizontal or vertical divider (`<hr>`).
 - Container (`harmonium/container`): Centers content with a max width and horizontal padding.
-- AppShell (`harmonium/app-shell`): Page layout grid with header, sidebar, main and footer areas. With AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter.
+- AppShell (`harmonium/app-shell`): Page layout grid with header, sidebar, main and footer areas. With AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter, AppShellMenuButton.
 - Sidebar (`harmonium/sidebar`): Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. With SidebarSection, SidebarItem.
 - Show (`harmonium/show`): Shows its children only at some screen widths, using the `breakpoints` (sm 640px, md 768px, lg 1024px, xl 1280px).
 

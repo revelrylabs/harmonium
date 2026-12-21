@@ -130,8 +130,8 @@ export type {StepperProps, StepProps} from './Stepper'
 export {Container} from './Container'
 export type {ContainerProps} from './Container'
 
-export {AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter} from './AppShell'
-export type {AppShellProps, AppShellHeaderProps, AppShellSidebarProps, AppShellMainProps, AppShellFooterProps} from './AppShell'
+export {AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter, AppShellMenuButton} from './AppShell'
+export type {AppShellProps, AppShellHeaderProps, AppShellSidebarProps, AppShellMainProps, AppShellFooterProps, AppShellMenuButtonProps} from './AppShell'
 
 export {Sidebar, SidebarSection, SidebarItem} from './Sidebar'
 export type {SidebarProps, SidebarSectionProps, SidebarItemProps} from './Sidebar'

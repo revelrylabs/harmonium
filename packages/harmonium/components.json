@@ -271,10 +271,10 @@
         {
           "name": "AppShell",
           "kind": "component",
-          "description": "Page layout grid with header, sidebar, main and footer areas. `sidebarCollapsed` narrows the sidebar column to 60px; below 768px the areas stack.",
+          "description": "Page layout grid with header, sidebar, main and footer areas. `sidebarCollapsed` narrows the sidebar column to 60px. Below 768px the areas stack and the sidebar becomes a modal drawer from the left, opened by an `AppShellMenuButton`. Activating a `SidebarItem` in the drawer closes it; with `sidebarOpen` + `onSidebarOpenChange` you control it, e.g. to close it on navigation.",
           "category": "Layout",
           "examples": [
-            "```tsx\n<AppShell sidebarCollapsed={collapsed}>\n  <AppShellHeader><TopBar>…</TopBar></AppShellHeader>\n  <AppShellSidebar><Sidebar collapsed={collapsed}>…</Sidebar></AppShellSidebar>\n  <AppShellMain>{children}</AppShellMain>\n  <AppShellFooter>© 2026</AppShellFooter>\n</AppShell>\n```"
+            "```tsx\n<AppShell sidebarCollapsed={collapsed}>\n  <AppShellHeader>\n    <TopBar>\n      <TopBarSection><AppShellMenuButton /><strong>Acme</strong></TopBarSection>\n    </TopBar>\n  </AppShellHeader>\n  <AppShellSidebar><Sidebar collapsed={collapsed}>…</Sidebar></AppShellSidebar>\n  <AppShellMain>{children}</AppShellMain>\n  <AppShellFooter>© 2026</AppShellFooter>\n</AppShell>\n```"
           ],
           "extends": [
             "React.HTMLAttributes<HTMLDivElement>"
@@ -285,6 +285,25 @@
               "type": "boolean",
               "required": false,
               "description": "Whether the sidebar is collapsed"
+            },
+            {
+              "name": "sidebarOpen",
+              "type": "boolean",
+              "required": false,
+              "description": "Whether the sidebar drawer is open below the md breakpoint (768px) (controlled). Ignored at wider screens, where the sidebar is always shown."
+            },
+            {
+              "name": "defaultSidebarOpen",
+              "type": "boolean",
+              "required": false,
+              "default": "false",
+              "description": "Whether the sidebar drawer starts open below the md breakpoint (uncontrolled)."
+            },
+            {
+              "name": "onSidebarOpenChange",
+              "type": "(open: boolean) => void",
+              "required": false,
+              "description": "Called when the sidebar drawer asks to open or close: the `AppShellMenuButton`, Escape, a backdrop click, activating a `SidebarItem` in the drawer, or the screen growing past md."
             }
           ]
         },
@@ -301,7 +320,7 @@
         {
           "name": "AppShellSidebar",
           "kind": "component",
-          "description": "The `AppShell` sidebar column, an `<aside>`.",
+          "description": "The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role=\"dialog\"` with `data-open`, in a portal on `document.body`), named by your `aria-label` or \"Navigation\".",
           "examples": [],
           "extends": [
             "React.HTMLAttributes<HTMLElement>"
@@ -327,17 +346,38 @@
             "React.HTMLAttributes<HTMLElement>"
           ],
           "props": []
+        },
+        {
+          "name": "AppShellMenuButton",
+          "kind": "component",
+          "description": "A button that opens the `AppShell` sidebar drawer, shown only below 768px. Put it in the header, e.g. in a `TopBarSection`. It sets `aria-expanded` and `aria-controls`, and focus returns to it when the drawer closes. Renders a menu icon named \"Menu\" unless you pass children. Must be inside an `AppShell`.",
+          "examples": [],
+          "extends": [
+            "React.ButtonHTMLAttributes<HTMLButtonElement>"
+          ],
+          "props": [
+            {
+              "name": "aria-label",
+              "type": "string",
+              "required": false,
+              "default": "'Menu' (when there are no children)",
+              "description": "Accessible name of the button."
+            }
+          ]
         }
       ],
       "classes": [
         "hm-app-shell",
+        "hm-app-shell-backdrop",
         "hm-app-shell-footer",
         "hm-app-shell-header",
         "hm-app-shell-main",
+        "hm-app-shell-menu-button",
         "hm-app-shell-sidebar"
       ],
       "dataAttributes": [
-        "data-sidebar-collapsed"
+        "data-sidebar-collapsed",
+        "data-sidebar-open"
       ],
       "category": "Layout"
     },
@@ -348,7 +388,7 @@
         {
           "name": "Sidebar",
           "kind": "component",
-          "description": "Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. When `collapsed`, items show only their icons and keep their label as their accessible name. Give it an `aria-label` when the page has more than one `<nav>`.",
+          "description": "Side navigation: a `<nav>` of `SidebarSection`s and `SidebarItem`s. When `collapsed`, items show only their icons and keep their label as their accessible name (in AppShell's mobile drawer it always shows labels). Give it an `aria-label` when the page has more than one `<nav>`.",
           "category": "Layout",
           "examples": [
             "```tsx\n<Sidebar aria-label=\"Main\" collapsed={collapsed}>\n  <SidebarSection label=\"Workspace\">\n    <SidebarItem icon={<HomeIcon />} href=\"/\" active>Home</SidebarItem>\n    <SidebarItem icon={<GearIcon />} render={<Link to=\"/settings\" />}>Settings</SidebarItem>\n  </SidebarSection>\n</Sidebar>\n```"
@@ -392,7 +432,7 @@
         {
           "name": "SidebarItem",
           "kind": "component",
-          "description": "A navigation item: a `<button>`, an `<a>` with `href`, or your router link with `render`. `active` marks the current page. A disabled item can't be focused or followed.",
+          "description": "A navigation item: a `<button>`, an `<a>` with `href`, or your router link with `render`. `active` marks the current page. A disabled item can't be focused or followed. Activating it in AppShell's mobile drawer closes the drawer, unless your `onClick` calls `event.preventDefault()` or `event.preventBaseUIHandler()`.",
           "examples": [],
           "extends": [
             "React.ButtonHTMLAttributes<HTMLButtonElement>"
@@ -2404,7 +2444,7 @@
         {
           "name": "TopBar",
           "kind": "component",
-          "description": "An application header bar (`<header>`) with `TopBarSection`s aligned left, center or right. `fixed` pins it to the top of the viewport.",
+          "description": "An application header bar (`<header>`) with `TopBarSection`s aligned left, center or right. `fixed` pins it to the top of the viewport. Items that don't fit wrap onto another row rather than overflowing the screen.",
           "category": "Navigation",
           "examples": [
             "```tsx\n<TopBar>\n  <TopBarSection align=\"left\"><strong>Acme</strong></TopBarSection>\n  <TopBarSection align=\"right\"><Avatar fallback=\"JD\" size=\"sm\" /></TopBarSection>\n</TopBar>\n```"
