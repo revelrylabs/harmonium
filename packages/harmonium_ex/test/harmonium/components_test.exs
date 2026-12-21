@@ -25,6 +25,8 @@ defmodule Harmonium.ComponentsTest do
         ~H|<.hm_field_description class="x-consumer">Help</.hm_field_description>|,
       hm_field_error: ~H|<.hm_field_error class="x-consumer">Required</.hm_field_error>|,
       hm_input: ~H|<.hm_input class="x-consumer" />|,
+      hm_date_picker: ~H|<.hm_date_picker class="x-consumer" />|,
+      hm_time_picker: ~H|<.hm_time_picker class="x-consumer" />|,
       hm_textarea: ~H|<.hm_textarea class="x-consumer" />|,
       hm_select: ~H|<.hm_select class="x-consumer" options={["A", "B"]} />|,
       hm_checkbox: ~H|<.hm_checkbox class="x-consumer" name="terms" label="I agree" />|,
@@ -1843,6 +1845,88 @@ defmodule Harmonium.ComponentsTest do
         """)
 
       assert html_attr(html, "option", "value") == "s"
+    end
+  end
+
+  describe "date and time pickers" do
+    test "render native date and time inputs with React's classes and the field's ISO values" do
+      assigns = %{
+        form: flight_form(%{"departs_on" => ~D[2026-12-26], "departs_at" => ~T[09:00:00]})
+      }
+
+      html =
+        parse(~H"""
+        <.hm_date_picker field={@form[:departs_on]} size="lg" required />
+        <.hm_time_picker field={@form[:departs_at]} />
+        """)
+
+      assert html_attr(html, "input.hm-date-picker", "type") == "date"
+      assert html_attr(html, "input.hm-date-picker", "name") == "flight[departs_on]"
+      assert html_attr(html, "input.hm-date-picker", "id") == "flight_departs_on"
+      assert html_attr(html, "input.hm-date-picker", "value") == "2026-12-26"
+      assert html_attr(html, "input.hm-date-picker", "data-size") == "lg"
+      assert html_attr(html, "input.hm-date-picker", "required") == ""
+      assert html_attr(html, "input.hm-time-picker", "type") == "time"
+      assert html_attr(html, "input.hm-time-picker", "value") == "09:00"
+      assert html_attr(html, "input.hm-time-picker", "data-size") == "md"
+    end
+
+    test "keep submitted strings and show seconds only when the time has them" do
+      assigns = %{form: flight_form(%{"departs_on" => "2026-12-26", "departs_at" => "09:00"})}
+
+      html =
+        parse(~H"""
+        <.hm_date_picker field={@form[:departs_on]} />
+        <.hm_time_picker field={@form[:departs_at]} />
+        <.hm_time_picker name="t" value={~T[09:00:30.250]} step="1" />
+        """)
+
+      assert html_attr(html, "input.hm-date-picker", "value") == "2026-12-26"
+      assert html_attr(html, "input[name='flight[departs_at]']", "value") == "09:00"
+      assert html_attr(html, "input[name=t]", "value") == "09:00:30"
+      assert html_attr(html, "input[name=t]", "step") == "1"
+    end
+
+    test "take min and max as structs or strings" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_date_picker name="d" min={~D[2026-12-21]} max="2027-12-31" />
+        <.hm_time_picker name="t" min={~T[06:00:00]} max="22:00" />
+        """)
+
+      assert html_attr(html, "input[name=d]", "min") == "2026-12-21"
+      assert html_attr(html, "input[name=d]", "max") == "2027-12-31"
+      assert html_attr(html, "input[name=t]", "min") == "06:00"
+      assert html_attr(html, "input[name=t]", "max") == "22:00"
+    end
+
+    test "show errors once used, linked to hm_field_error" do
+      errors = [departs_on: {"can't be blank", [validation: :required]}]
+      assigns = %{form: flight_form(%{}, errors)}
+
+      html =
+        parse(~H"""
+        <.hm_date_picker field={@form[:departs_on]} />
+        <.hm_field_error field={@form[:departs_on]} />
+        """)
+
+      assert html_attr(html, "input", "aria-invalid") == nil
+      assert count(html, ".hm-field-error") == 0
+
+      assigns = %{form: flight_form(%{"departs_on" => ""}, errors)}
+
+      html =
+        parse(~H"""
+        <.hm_date_picker field={@form[:departs_on]} />
+        <.hm_field_error field={@form[:departs_on]} />
+        """)
+
+      assert html_attr(html, "input", "aria-invalid") == "true"
+      assert html_attr(html, "input", "aria-errormessage") == "flight_departs_on-error"
+      assert html_attr(html, ".hm-field-error", "id") == "flight_departs_on-error"
+      assert LazyHTML.text(LazyHTML.query(html, ".hm-field-error")) =~ "can't be blank"
     end
   end
 

@@ -26,9 +26,9 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     ## Forms
 
-    `hm_input/1`, `hm_textarea/1`, `hm_select/1`, `hm_checkbox/1`,
-    `hm_radio_group/1`, `hm_switch/1`, `hm_combobox/1` and
-    `hm_multi_select/1` accept a
+    `hm_input/1`, `hm_textarea/1`, `hm_select/1`, `hm_date_picker/1`,
+    `hm_time_picker/1`, `hm_checkbox/1`, `hm_radio_group/1`, `hm_switch/1`,
+    `hm_combobox/1` and `hm_multi_select/1` accept a
     `Phoenix.HTML.FormField` through the `field` attribute, which fills in the
     `id`, `name` and `value` and marks the control invalid once the field has
     been used and has errors:
@@ -471,6 +471,101 @@ if Code.ensure_loaded?(Phoenix.Component) do
       />
       """
     end
+
+    @doc """
+    Renders a native `<input type="date">`, as React's `DatePicker` does.
+    Accepts `field` like `hm_input/1`.
+
+    The browser gives keyboard users typed entry and phones their own picker,
+    and submits an ISO 8601 date (`"2026-12-26"`) that an Ecto `:date` field
+    casts as is. `value`, `min` and `max` take a `Date` or an ISO string; the
+    browser won't let users pick a date outside `min` and `max`, and flags a
+    typed one as invalid (validate it on the server too).
+
+        <.hm_field field={@form[:departs_on]}>
+          <.hm_field_label>Departure date</.hm_field_label>
+          <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
+          <.hm_field_error field={@form[:departs_on]} />
+        </.hm_field>
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil
+    attr :min, :any, default: nil, doc: "The earliest date: a `Date` or an ISO string."
+    attr :max, :any, default: nil, doc: "The latest date: a `Date` or an ISO string."
+    attr :errors, :list, default: []
+    attr :size, :string, default: "md", values: ~w(sm md lg)
+    attr :class, :any, default: nil
+    attr :rest, :global, include: @input_attrs -- ~w(min max)
+
+    def hm_date_picker(assigns) do
+      assigns
+      |> assign(type: "date", class_name: "hm-date-picker")
+      |> picker()
+    end
+
+    @doc """
+    Renders a native `<input type="time">`, as React's `TimePicker` does.
+    Accepts `field` like `hm_input/1`.
+
+    It submits a 24-hour time (`"09:00"`, or `"09:00:30"` with a `step` under
+    60 seconds) that an Ecto `:time` field casts as is. `value`, `min` and
+    `max` take a `Time` or a string.
+
+        <.hm_time_picker field={@form[:departs_at]} />
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil
+    attr :min, :any, default: nil, doc: "The earliest time: a `Time` or a string."
+    attr :max, :any, default: nil, doc: "The latest time: a `Time` or a string."
+    attr :errors, :list, default: []
+    attr :size, :string, default: "md", values: ~w(sm md lg)
+    attr :class, :any, default: nil
+    attr :rest, :global, include: @input_attrs -- ~w(min max)
+
+    def hm_time_picker(assigns) do
+      assigns
+      |> assign(type: "time", class_name: "hm-time-picker")
+      |> picker()
+    end
+
+    defp picker(assigns) do
+      assigns = form_control(assigns)
+
+      assigns =
+        assign(assigns,
+          value: picker_value(assigns.value),
+          min: picker_value(assigns.min),
+          max: picker_value(assigns.max)
+        )
+
+      ~H"""
+      <input
+        type={@type}
+        id={@id}
+        name={@name}
+        value={@value}
+        min={@min}
+        max={@max}
+        class={[@class_name, @class]}
+        data-size={@size}
+        aria-invalid={@invalid && "true"}
+        aria-errormessage={@invalid && @id && error_id(@id)}
+        {@rest}
+      />
+      """
+    end
+
+    # Whole-minute times as "HH:MM", so browsers don't show a seconds field.
+    defp picker_value(%Time{second: 0, microsecond: {0, _}} = time),
+      do: time |> Time.to_iso8601() |> binary_part(0, 5)
+
+    defp picker_value(%Time{} = time), do: time |> Time.truncate(:second) |> Time.to_iso8601()
+    defp picker_value(%Date{} = date), do: Date.to_iso8601(date)
+    defp picker_value(value), do: value
 
     @doc "Renders a `<textarea>`. Accepts `field` like `hm_input/1`."
     attr :field, Phoenix.HTML.FormField, default: nil
