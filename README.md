@@ -1,6 +1,6 @@
 # Harmonium
 
-[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.2_KB_JS_%2B_13.1_KB_CSS-blue)](#bundle-size)
+[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.2_KB_JS_%2B_12.6_KB_CSS-blue)](#bundle-size)
 
 **Ship products, not utility classes.**
 
@@ -52,7 +52,7 @@ Sub-components come from their parent's entry (`CardBody` from `harmonium/card`)
 
 ## Theming
 
-Override design tokens with plain CSS — no build tools required:
+Override design tokens with plain CSS — no build tools required. Put the overrides on `:root`, in a stylesheet loaded after Harmonium's (same specificity, so the later rule wins):
 
 ```css
 :root {
@@ -63,9 +63,31 @@ Override design tokens with plain CSS — no build tools required:
 }
 ```
 
-Text has its own shade of each color, dark enough to read: override `--harmonium-color-text-accent` with your brand color if it's too light for text on white, and `--harmonium-color-text-success`, `-text-warning` or `-text-error` along with the matching fill color.
+[TOKENS.md](https://github.com/revelrylabs/harmonium/blob/main/TOKENS.md) lists every token with its default. In Phoenix, overrides go in `assets/css/app.css`: see [Theming a Phoenix app](https://github.com/revelrylabs/harmonium/blob/main/packages/harmonium_ex/README.md#theming), with a worked example.
 
-Dark mode: components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
+### Brand color
+
+`--harmonium-color-brand-primary` fills primary buttons and badges, checked checkboxes and switches, the current page in pagination, the active step, selected-tab underlines and progress bars, and colors checked radios. A tint of it sits behind info alerts, active sidebar items and primary tags. These follow it: `--harmonium-color-text-accent`, the brand-colored text (breadcrumb links, the active sidebar item, selected tabs and toggles, info alerts, primary tags); `--harmonium-color-focus-ring`, the focus outlines and focused input borders; and `--harmonium-color-info`. Hover and pressed shades are computed (`filter: brightness(0.9)` and `0.8`), so there's no hover color to set.
+
+Set it on `:root`. The tokens that follow it are computed there, so on a wrapper element you'd also set `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` to the same color.
+
+Check contrast against WCAG AA when you change it:
+
+- **4.5:1** for text: `--harmonium-color-on-primary` (white) on the brand color, for button labels; the brand color as text on `bg`, `surface` and `surface-raised`, and on a 12% tint of itself over them (alerts, tags, active nav).
+- **3:1** for focus rings (`--harmonium-color-focus-ring`) against `bg`, `surface`, `surface-raised`, `surface-hover` and `surface-active`, and for checked controls against `bg` and `surface`.
+- **Dark mode**: the same pairs against the dark surfaces (`#141414`, `#1c1c1c`, `#262626`). The dark-mode block below sets its own `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` (a light blue), so add yours to `[data-theme="dark"]`: a lighter shade of your brand for both, since a dark brand color is too dark to read, or to see as a focus ring, on dark surfaces. For brighter fills in dark mode too, also set a lighter `--harmonium-color-brand-primary` there, with a dark `--harmonium-color-on-primary` so labels on it stay readable.
+
+Any contrast checker takes two colors (for example WebAIM's, or the contrast ratio Chrome and Firefox DevTools show in the color picker); for a tint, check the color the browser computed.
+
+Success, warning and error also come in two shades: a fill (`--harmonium-color-success`) and a darker one for text (`--harmonium-color-text-success`); override both together.
+
+### Fonts
+
+`--harmonium-font-family-sans` is the font of every component. Harmonium doesn't load fonts: load the one you name (`@font-face` with a file you serve, or a package such as Fontsource), or it falls back to the next font in the list. Set the page font from the token too, since form controls and most components inherit it: `body { font-family: var(--harmonium-font-family-sans); }`. `--harmonium-font-family-mono` and `--harmonium-font-family-serif` are for your own CSS; no component uses them.
+
+### Dark mode
+
+Harmonium doesn't turn on dark mode by itself: its stylesheet has light values only, and no `prefers-color-scheme` rule. Components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
 
 <!-- generated:dark-mode -->
 ```css
@@ -90,12 +112,31 @@ Dark mode: components only use semantic color tokens (`surface-*`, `text-*`, `bo
   --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
+  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
   --harmonium-color-disabled: #5c5c5c;
 }
 ```
 <!-- /generated:dark-mode -->
 
-Set your page background from the tokens too (`body { background: var(--harmonium-color-bg); color: var(--harmonium-color-text); }`). To follow the OS setting instead, put the same declarations in `@media (prefers-color-scheme: dark) { [data-theme="auto"] { … } }` and use `data-theme="auto"`. Brand and status colors aren't changed by this block; if you use `brand-primary` as text on dark surfaces, a lighter brand shade reads better.
+Set your page background from the tokens too (`body { background: var(--harmonium-color-bg); color: var(--harmonium-color-text); }`). Brand colors aren't changed by this block (see [Brand color](#brand-color)).
+
+To follow the system setting, set `data-theme` from a small script at the top of `<head>`. It runs before the page is drawn, so there's no flash of the light theme, and the block above stays the only copy of the dark values:
+
+```html
+<script>
+  (() => {
+    const choice = localStorage.getItem('theme') // 'light', 'dark', or unset to follow the system
+    const dark = choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  })()
+</script>
+```
+
+A CSS-only version needs the block twice: once in `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }` and once in `[data-theme="dark"]` for an explicit choice.
+
+### Upgrades
+
+Token names are public API. Within a major version none is removed or renamed, so your overrides keep applying; a major release that changes one says so in the changelog and in [MIGRATION.md](https://github.com/revelrylabs/harmonium/blob/main/MIGRATION.md). Default values (a color, a radius) can change in any release, and the changelog says when they do.
 
 ### Overriding component styles
 
@@ -119,7 +160,7 @@ import 'harmonium/styles.layer.css' // instead of 'harmonium/styles.css'
 |---------|-----------|-----|-----------|---------|-----------|--------------|
 | **JS for one Button (gzip)** | 0.5 KB | 37.6 KB | 61.3 KB (with `ChakraProvider`) | 15.1 KB (with `MantineProvider`) | Varies (you own source) | 23.6 KB (with `Theme`) |
 | **JS for all components (gzip)** | 126.2 KB (15.9 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
-| **CSS (gzip)** | 13.1 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
+| **CSS (gzip)** | 12.6 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
 | **Components** | 50 | 60+ | 50+ | 60+ | ~40 (copy-paste) | ~30 |
 | **Install & use** | `npm install`, import | `npm install`, import | `npm install`, import | `npm install`, import | CLI copies source into your repo | `npm install`, import |
 | **Styling approach** | CSS Modules (zero runtime) | Emotion (JS runtime) | Emotion (JS runtime) | Static CSS (zero runtime) | Tailwind utility classes | Static CSS (zero runtime) |
@@ -142,7 +183,7 @@ Every number here is measured, not estimated. CI measures Harmonium on every pul
 
 | What your app imports | JS (gzip) | CSS (gzip) |
 |---|--:|--:|
-| `Button` | 0.5 KB | 13.1 KB, all components |
+| `Button` | 0.5 KB | 12.6 KB, all components |
 | `Dialog` | 23.4 KB | |
 | `AppShell` (its mobile drawer is a Base UI Dialog) | 24.1 KB | |
 | Every component | 126.2 KB (15.9 KB is Harmonium, the rest is Base UI) | |

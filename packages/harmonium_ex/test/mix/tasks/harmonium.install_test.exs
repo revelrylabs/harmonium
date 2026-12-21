@@ -11,6 +11,11 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
   @core "lib/my_app_web/components/core_components.ex"
   @layouts "lib/my_app_web/components/layouts.ex"
   @home "lib/my_app_web/controllers/page_html/home.html.heex"
+  @root_layout "lib/my_app_web/components/layouts/root.html.heex"
+
+  # root.html.heex as Phoenix 1.8.0 to 1.8.7 generate it (their theme script
+  # is the same in all eight).
+  @root_1_8_0 Path.expand("../../fixtures/phoenix_1.8.0/root.html.heex", __DIR__)
 
   setup context do
     root = Path.join(System.tmp_dir!(), "harmonium_install_#{System.unique_integer([:positive])}")
@@ -96,6 +101,9 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     refute css =~ ~r/tailwind|daisyui/i
 
     refute File.exists?(Path.join(root, "assets/vendor/heroicons.js"))
+
+    # Phoenix 1.8.19's theme script already follows the system setting.
+    assert {:unchanged, @root_layout} in results
 
     assert read(root, "assets/js/app.js") =~
              ~s|import "../../deps/harmonium/priv/static/harmonium.js"|
@@ -402,6 +410,74 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
 
     File.rm_rf!(Path.join(root, "lib/my_app_web/components"))
     assert_raise Mix.Error, ~r/--no-html/, fn -> Install.check!(ctx) end
+  end
+
+  describe "the theme script in root.html.heex (Phoenix 1.8.0 to 1.8.7)" do
+    setup %{root: root} do
+      File.cp!(@root_1_8_0, Path.join(root, @root_layout))
+      :ok
+    end
+
+    test "makes System follow the operating system", %{ctx: ctx, root: root} do
+      original = File.read!(@root_1_8_0)
+      assert original =~ ~s|document.documentElement.removeAttribute("data-theme");|
+
+      results = Install.install(ctx, [])
+
+      assert {:changed, @root_layout} in results
+      assert output() =~ "updating #{@root_layout}"
+      layout = read(root, @root_layout)
+      refute layout =~ ~s|removeAttribute("data-theme")|
+
+      assert layout =~
+               ~s|document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");|
+
+      assert layout =~ ~s|setAttribute("data-theme-source", "system")|
+      assert layout =~ ~s|setAttribute("data-theme-source", "user")|
+      assert layout =~ ~s|addEventListener("change"|
+
+      # Only setTheme changed, at the script's indentation; the rest is as generated.
+      [head, tail] = String.split(original, ~r/^ *const setTheme.*?^ *\};\n/ms)
+      assert String.starts_with?(layout, head)
+      assert String.ends_with?(layout, tail)
+
+      assert layout =~
+               "\n        const setTheme = (theme) => {\n          if (theme === \"system\") {\n"
+
+      assert layout =~ ~s|window.addEventListener("phx:set-theme"|
+
+      # Running it again changes nothing.
+      output()
+      assert {:unchanged, @root_layout} in Install.install(ctx, [])
+      assert read(root, @root_layout) == layout
+    end
+
+    test "a dry run only lists it", %{ctx: ctx, root: root} do
+      Install.install(ctx, dry_run: true)
+
+      assert output() =~ "would update #{@root_layout}"
+      assert read(root, @root_layout) == File.read!(@root_1_8_0)
+    end
+
+    test "lists a theme script it doesn't recognize for changing by hand",
+         %{ctx: ctx, root: root} do
+      custom =
+        File.read!(@root_1_8_0)
+        |> String.replace(~s|localStorage.removeItem("phx:theme");|, ~s|localStorage.clear();|)
+
+      File.write!(Path.join(root, @root_layout), custom)
+
+      results = Install.install(ctx, [])
+
+      assert {:manual, @root_layout, [todo]} = List.keyfind(results, @root_layout, 1)
+      assert todo =~ "prefers-color-scheme"
+      assert read(root, @root_layout) == custom
+    end
+  end
+
+  test "the README documents the theme script the installer writes" do
+    readme = File.read!(Path.expand("../../../README.md", __DIR__))
+    assert readme =~ "```js\n" <> Install.set_theme_script() <> "```"
   end
 
   @tag gettext: false

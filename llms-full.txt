@@ -44,7 +44,7 @@ Field-aware controls: Input, Textarea, Select, Checkbox, RadioGroup, Switch, Sli
 
 ## Theming
 
-Override CSS custom properties; no build step:
+Override CSS custom properties on `:root`, in CSS loaded after Harmonium's; no build step. Every token, with its default and use, is in `node_modules/harmonium/dist/tokens.css`. Token names are stable within a major version; default values can change in any release (the changelog says so).
 
 ```css
 :root {
@@ -55,7 +55,11 @@ Override CSS custom properties; no build step:
 }
 ```
 
-Dark mode: components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
+- `brand-primary` fills primary buttons, badges, checked controls, the current page and progress bars. `text-accent` (brand-colored text), `focus-ring` (focus outlines and focused input borders) and `info` follow it when it's set on `:root`. Hover shades are computed. Keep `on-primary` (label color, white) at 4.5:1 on it, it at 4.5:1 as text on `bg` and `surface`, and `focus-ring` at 3:1 on every surface.
+- Harmonium doesn't load fonts: load the font you name in `font-family-sans`, and set `body { font-family: var(--harmonium-font-family-sans); }`, since most components inherit the page font. No component uses `font-family-mono` or `font-family-serif`.
+- Style your own UI with the tokens (`var(--harmonium-color-surface)`, `var(--harmonium-spacing-md)`), not hard-coded values, so themes and dark mode reach it.
+
+Dark mode: Harmonium doesn't turn it on by itself. Components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
 
 ```css
 [data-theme="dark"] {
@@ -79,9 +83,12 @@ Dark mode: components only use semantic color tokens, so overriding them is enou
   --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
+  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
   --harmonium-color-disabled: #5c5c5c;
 }
 ```
+
+This block sets its own `text-accent` and `focus-ring`: with a custom brand color, also set `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` (a lighter shade of the brand, at least 4.5:1 and 3:1 on `#1c1c1c` and `#262626`) in `[data-theme="dark"]`. To follow the system setting, set `data-theme` from `matchMedia('(prefers-color-scheme: dark)')` in a script at the top of `<head>` (Phoenix 1.8.8+ apps already have one in `root.html.heex`), so there's no flash of the light theme.
 
 ## Without React
 

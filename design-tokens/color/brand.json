@@ -2,9 +2,18 @@
   "color": {
     "$type": "color",
     "brand": {
-      "primary": { "$value": "#295DE5" },
-      "secondary": { "$value": "#6422EB" },
-      "tertiary": { "$value": "#501BBC" }
+      "primary": {
+        "$value": "#295DE5",
+        "$description": "Primary buttons and badges, checked controls, focus rings, the current page, the active step, selected tab underlines, progress bars; tinted behind info alerts, active nav items and primary tags. text-accent follows it."
+      },
+      "secondary": {
+        "$value": "#6422EB",
+        "$description": "Secondary buttons, badges and progress bars; tinted behind secondary tags. text-accent-secondary follows it."
+      },
+      "tertiary": {
+        "$value": "#501BBC",
+        "$description": "An extra brand color for your own CSS; no component uses it."
+      }
     }
   }
 }

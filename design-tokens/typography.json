@@ -2,9 +2,18 @@
   "font": {
     "family": {
       "$type": "fontFamily",
-      "sans": { "$value": "'Inter', system-ui, -apple-system, sans-serif" },
-      "serif": { "$value": "'Georgia', serif" },
-      "mono": { "$value": "'JetBrains Mono', 'Fira Code', monospace" }
+      "sans": {
+        "$value": "'Inter', system-ui, -apple-system, sans-serif",
+        "$description": "Every component's text. Harmonium doesn't load fonts: load the one you name. Set body's font-family to it too, since most components inherit the page font."
+      },
+      "serif": {
+        "$value": "'Georgia', serif",
+        "$description": "For your own CSS; no component uses it."
+      },
+      "mono": {
+        "$value": "'JetBrains Mono', 'Fira Code', monospace",
+        "$description": "For your own CSS, such as code samples; no component uses it."
+      }
     },
     "size": {
       "$type": "dimension",

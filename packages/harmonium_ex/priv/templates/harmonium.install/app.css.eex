@@ -40,8 +40,15 @@ a {
   --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
+  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
   --harmonium-color-disabled: #5c5c5c;
 }
+
+/* Your theme: override Harmonium's tokens here, below the dark theme. For
+   example, a brand color in :root and a lighter shade of it in
+   [data-theme="dark"]. How, with the contrast to check:
+   https://hexdocs.pm/harmonium/readme.html#theming
+   Every token: https://github.com/revelrylabs/harmonium/blob/main/TOKENS.md */
 
 /* The theme toggle in layouts.ex: mark the active choice. */
 [data-theme-source="system"] .theme-toggle [data-phx-theme="system"],

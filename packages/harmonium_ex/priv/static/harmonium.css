@@ -16,9 +16,9 @@
   --harmonium-color-gray-700: #3d3d3d;
   --harmonium-color-gray-800: #2a2a2a;
   --harmonium-color-gray-900: #1a1a1a;
-  --harmonium-color-brand-primary: #295de5;
-  --harmonium-color-brand-secondary: #6422eb;
-  --harmonium-color-brand-tertiary: #501bbc;
+  --harmonium-color-brand-primary: #295de5; /** Primary buttons and badges, checked controls, focus rings, the current page, the active step, selected tab underlines, progress bars; tinted behind info alerts, active nav items and primary tags. text-accent follows it. */
+  --harmonium-color-brand-secondary: #6422eb; /** Secondary buttons, badges and progress bars; tinted behind secondary tags. text-accent-secondary follows it. */
+  --harmonium-color-brand-tertiary: #501bbc; /** An extra brand color for your own CSS; no component uses it. */
   --harmonium-color-success: #00a67f;
   --harmonium-color-warning: #d94011;
   --harmonium-color-error: #d10034;
@@ -58,9 +58,9 @@
   --harmonium-spacing-xl: 32px;
   --harmonium-spacing-2xl: 48px;
   --harmonium-spacing-3xl: 72px;
-  --harmonium-font-family-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --harmonium-font-family-serif: 'Georgia', serif;
-  --harmonium-font-family-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --harmonium-font-family-sans: 'Inter', system-ui, -apple-system, sans-serif; /** Every component's text. Harmonium doesn't load fonts: load the one you name. Set body's font-family to it too, since most components inherit the page font. */
+  --harmonium-font-family-serif: 'Georgia', serif; /** For your own CSS; no component uses it. */
+  --harmonium-font-family-mono: 'JetBrains Mono', 'Fira Code', monospace; /** For your own CSS, such as code samples; no component uses it. */
   --harmonium-font-size-xs: 0.75rem;
   --harmonium-font-size-sm: 0.875rem;
   --harmonium-font-size-base: 1rem;
@@ -78,11 +78,12 @@
   --harmonium-line-height-tight: 1.1;
   --harmonium-line-height-base: 1.5;
   --harmonium-line-height-relaxed: 1.75;
-  --harmonium-color-info: var(--harmonium-color-brand-primary);
-  --harmonium-color-bg: var(--harmonium-color-white);
-  --harmonium-color-text: var(--harmonium-color-gray-800);
+  --harmonium-color-info: var(--harmonium-color-brand-primary); /** Follows brand-primary. For your own CSS; info alerts use brand-primary and text-accent. */
+  --harmonium-color-bg: var(--harmonium-color-white); /** Page background: set body's background to it. */
+  --harmonium-color-text: var(--harmonium-color-gray-800); /** Body text: set body's color to it. */
   --harmonium-color-text-accent: var(--harmonium-color-brand-primary); /** Brand-colored text: active nav items, selected tabs, toggles and options, info alerts, primary text. At least 4.5:1 on bg, surface, surface-raised and their 10% brand tint. */
   --harmonium-color-text-accent-secondary: var(--harmonium-color-brand-secondary); /** Secondary-brand text, such as secondary tags. At least 4.5:1 on bg, surface, surface-raised and their 12% tint. */
+  --harmonium-color-focus-ring: var(--harmonium-color-brand-primary); /** Focus indicators: focus-visible outlines, and the border and halo of a focused input. Follows brand-primary. Keep it at least 3:1 against bg, surface, surface-raised, surface-hover and surface-active. */
   --harmonium-color-text-inverse: var(--harmonium-color-white); /** Text on surface-inverse (tooltips, neutral toasts). */
   --harmonium-color-surface: var(--harmonium-color-white);
   --harmonium-color-surface-raised: var(--harmonium-color-white); /** Floating layers: menus, popovers, dropdown lists, dialogs, drawers. */
@@ -92,9 +93,9 @@
   --harmonium-color-surface-neutral: var(--harmonium-color-gray-100); /** Neutral chips and placeholders: neutral badges/tags, skeletons, progress tracks, avatars. */
   --harmonium-color-surface-strong: var(--harmonium-color-gray-200); /** Stronger neutral fill: slider/switch tracks, spinner ring, pending stepper connector. */
   --harmonium-color-surface-inverse: var(--harmonium-color-gray-800); /** Inverted surface for tooltips and neutral toasts; pair with text-inverse. */
-  --harmonium-color-border: var(--harmonium-color-gray-300);
-  --harmonium-color-on-primary: var(--harmonium-color-white);
-  --harmonium-color-on-secondary: var(--harmonium-color-white);
+  --harmonium-color-border: var(--harmonium-color-gray-300); /** Borders of inputs, cards, tables and outline buttons. */
+  --harmonium-color-on-primary: var(--harmonium-color-white); /** Text and icons on a brand-primary fill: primary buttons and badges, the current page, the active step, checkbox checks, the checked switch thumb. Keep it at least 4.5:1 on brand-primary. */
+  --harmonium-color-on-secondary: var(--harmonium-color-white); /** Text on a brand-secondary fill: secondary buttons and badges. Keep it at least 4.5:1 on brand-secondary. */
   --harmonium-color-disabled: var(--harmonium-color-gray-300);
 }
 
@@ -144,7 +145,7 @@
 }
 
 .hm-accordion-trigger:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -216,6 +217,7 @@
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-lg);
   line-height: 1;
   opacity: 0.7;
@@ -292,6 +294,7 @@
   background: transparent;
   color: var(--harmonium-color-text);
   cursor: pointer;
+  font-family: inherit;
   transition: background-color var(--harmonium-transition-duration-base) ease;
 }
 
@@ -547,7 +550,7 @@
 }
 
 .hm-breadcrumbs-link:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -586,7 +589,7 @@
 }
 
 .hm-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -789,14 +792,14 @@ a.hm-button[aria-disabled='true'] {
   display: block;
   width: 5px;
   height: 9px;
-  border: solid var(--harmonium-color-white);
+  border: solid var(--harmonium-color-on-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .hm-checkbox-input:focus-visible + .hm-checkbox-indicator,
 .hm-checkbox-indicator:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -851,8 +854,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-combobox-input:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-combobox-input::placeholder {
@@ -1129,7 +1132,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-data-grid-wrapper:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1169,7 +1172,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-data-grid-sort-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1230,8 +1233,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-date-picker:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-date-picker[aria-invalid='true'] {
@@ -1472,7 +1475,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-file-upload:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1762,8 +1765,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-input:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-input[aria-invalid='true'] {
@@ -1831,7 +1834,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-menu-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -1910,8 +1913,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-multi-select-control:focus-within {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-multi-select-tag {
@@ -1934,6 +1937,7 @@ a.hm-button[aria-disabled='true'] {
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
   color: var(--harmonium-color-text-muted);
   padding: 0;
@@ -2064,8 +2068,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-number-input:focus-within {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-number-input-input {
@@ -2198,7 +2202,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-pagination-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -2449,7 +2453,21 @@ a.hm-button[aria-disabled='true'] {
 .hm-progress-bar > .hm-progress-label {
   margin-top: 0;
   padding-right: var(--harmonium-spacing-xs);
-  color: var(--harmonium-color-white);
+}
+
+/*
+ * The label sits on the fill, so it takes the fill's "on" color. Status fills
+ * are too light for text (white on success is 3.1:1), so a bar with a label
+ * uses the darker text shade as its fill and the page background as the label
+ * color, like Badge: at least 4.5:1 in light and dark mode.
+ */
+.hm-progress[data-variant='primary'] .hm-progress-bar > .hm-progress-label { color: var(--harmonium-color-on-primary); }
+.hm-progress[data-variant='secondary'] .hm-progress-bar > .hm-progress-label { color: var(--harmonium-color-on-secondary); }
+.hm-progress[data-variant='success'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-success); }
+.hm-progress[data-variant='warning'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-warning); }
+.hm-progress[data-variant='error'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-error); }
+.hm-progress:is([data-variant='success'], [data-variant='warning'], [data-variant='error']) .hm-progress-bar > .hm-progress-label {
+  color: var(--harmonium-color-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2534,7 +2552,7 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-radio-input:focus-visible + .hm-radio-indicator,
 .hm-radio-indicator:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -2611,8 +2629,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-select:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-select[aria-invalid='true'] {
@@ -2801,7 +2819,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-sidebar-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -2935,7 +2953,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-slider-input:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3003,7 +3021,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-slider-thumb:has(:focus-visible) {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3412,6 +3430,12 @@ a.hm-button[aria-disabled='true'] {
   background: var(--harmonium-color-brand-primary);
 }
 
+/* The thumb sits on the brand color, like a primary button's label. */
+.hm-switch-input:checked + .hm-switch-track .hm-switch-thumb,
+.hm-switch-track[data-checked] .hm-switch-thumb {
+  background: var(--harmonium-color-on-primary);
+}
+
 .hm-switch[data-size='sm'] .hm-switch-input:checked + .hm-switch-track .hm-switch-thumb,
 .hm-switch[data-size='sm'] .hm-switch-track[data-checked] .hm-switch-thumb {
   transform: translateX(14px);
@@ -3429,7 +3453,7 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-switch-input:focus-visible + .hm-switch-track,
 .hm-switch-track:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3473,7 +3497,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-table-responsive:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3562,7 +3586,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-table-row-link:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3606,7 +3630,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-tabs-trigger:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -3615,7 +3639,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-tabs-content:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3703,6 +3727,7 @@ a.hm-button[aria-disabled='true'] {
   cursor: pointer;
   padding: 0;
   margin-left: 2px;
+  font-family: inherit;
   font-size: inherit;
   line-height: 1;
   color: inherit;
@@ -3743,8 +3768,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-textarea:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-textarea[aria-invalid='true'] {
@@ -3804,8 +3829,8 @@ a.hm-button[aria-disabled='true'] {
 .hm-time-picker:focus {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-time-picker[aria-invalid='true'] {
@@ -3909,6 +3934,7 @@ a.hm-button[aria-disabled='true'] {
   border: none;
   color: inherit;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-lg);
   line-height: 1;
   opacity: 0.7;
@@ -3989,7 +4015,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-toggle-group-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
   z-index: 1;
 }

@@ -78,7 +78,13 @@ Write tests with Vitest, `@testing-library/react` and `@testing-library/user-eve
 
 ## Design tokens
 
-Tokens are W3C DTCG JSON files in `design-tokens/`. Style Dictionary turns them into `--harmonium-*` CSS custom properties in `packages/harmonium/src/tokens/tokens.css` (generated, not committed). After editing a token, run `pnpm --filter harmonium run tokens` (or `pnpm build`).
+Tokens are W3C DTCG JSON files in `design-tokens/`. Style Dictionary turns them into `--harmonium-*` CSS custom properties in `packages/harmonium/src/tokens/tokens.css` (generated, not committed). After editing a token, run `pnpm --filter harmonium run tokens` (or `pnpm build`). Give a new token a `$description` saying where it's used; it ends up in `tokens.css` and `TOKENS.md`.
+
+Token names are public API: apps theme Harmonium by overriding them, and an override of a name that's gone stops applying without any error. `TOKENS.md` at the repo root lists every token with its default; `pnpm docs:llms` writes it from `tokens.css`, and `pnpm docs:llms --check` (CI) fails until it matches. So a removed, renamed or changed token shows up in the pull request's diff, and `pnpm docs:llms` names any token that was removed or renamed.
+
+- **Removing or renaming a token** breaks apps that override it: use a `major` changeset, and add a MIGRATION.md note with the old and new names. To rename within a major version, keep the old token as an alias of the new one instead (`"$value": "{color.new-name}"`), so it becomes `--harmonium-old-name: var(--harmonium-new-name)`.
+- **Changing a default value** (a color, a size) changes how every app that doesn't override it looks: say so in the changeset, with the old and new values, so the changelog does.
+- **Adding a token** needs a changeset that names it.
 
 ## The plain-HTML stylesheet
 
@@ -86,7 +92,7 @@ The build also writes `dist/harmonium.css`: the same styles as global `hm-*` cla
 
 ## The Phoenix installer
 
-`mix harmonium.install` (`packages/harmonium_ex/lib/mix/tasks/harmonium.install.ex`) switches a new Phoenix 1.8 app from Tailwind to Harmonium, writing the templates in `packages/harmonium_ex/priv/templates/harmonium.install/`. It replaces a file without asking only when the file's fingerprint is in its `@pristine` list of files `mix phx.new` generates. The **Phoenix installer** workflow runs `packages/harmonium_ex/scripts/phoenix_smoke.sh` weekly with the latest `phx_new`: for a default app and for each `mix phx.new` flag the installer supports, it generates an app, runs the installer and `mix phx.gen.live`, and runs the app's tests. Run it locally with `packages/harmonium_ex/scripts/phoenix_smoke.sh [work-dir [flags]]`. When a Phoenix release changes a generated file, the script fails: compare the new file with the templates, update them if the generators need something new, and add the fingerprints `mix harmonium.install --fingerprints` prints in the new app to `@pristine`.
+`mix harmonium.install` (`packages/harmonium_ex/lib/mix/tasks/harmonium.install.ex`) switches a new Phoenix 1.8 app from Tailwind to Harmonium, writing the templates in `packages/harmonium_ex/priv/templates/harmonium.install/`. It replaces a file without asking only when the file's fingerprint is in its `@pristine` list of files `mix phx.new` generates. The **Phoenix installer** workflow runs `packages/harmonium_ex/scripts/phoenix_smoke.sh` weekly with the latest `phx_new`: for a default app and for each `mix phx.new` flag the installer supports, it generates an app, runs the installer and `mix phx.gen.live`, and runs the app's tests. Run it locally with `packages/harmonium_ex/scripts/phoenix_smoke.sh [work-dir [flags]]`. To try an older Phoenix without replacing your `phx_new`, install it into its own archives directory first: `export MIX_ARCHIVES=$(mktemp -d) && mix archive.install hex phx_new 1.8.0 --force`, then run the script in that shell. When a Phoenix release changes a generated file, the script fails: compare the new file with the templates, update them if the generators need something new, and add the fingerprints `mix harmonium.install --fingerprints` prints in the new app to `@pristine`. The installer also edits one file it doesn't replace: in `root.html.heex`, it swaps the theme script's `setTheme` that Phoenix 1.8.0 to 1.8.7 generate (matched line by line) for one that sets `data-theme` from the system setting, as 1.8.8 and later do. If a release changes that script again, check it with Harmonium's dark theme, and update `theme_script/2` and its fixture in `test/fixtures/` if needed.
 
 ## Elixir examples, docs and the example app
 

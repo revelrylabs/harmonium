@@ -74,6 +74,7 @@
   cursor: pointer;
   padding: 0;
   margin-left: 2px;
+  font-family: inherit;
   font-size: inherit;
   line-height: 1;
   color: inherit;

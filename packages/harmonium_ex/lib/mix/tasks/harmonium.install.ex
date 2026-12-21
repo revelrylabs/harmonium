@@ -31,6 +31,10 @@ defmodule Mix.Tasks.Harmonium.Install do
       alongside `js/app.js`
     * points Harmonium's form errors at your Gettext backend and updates the
       CSS guidelines in `AGENTS.md`
+    * in apps from Phoenix 1.8.0 to 1.8.7, fixes the theme script in
+      `root.html.heex` so the System theme follows the operating system's
+      dark mode (their script drops `data-theme` instead, which shows the
+      light theme); later releases already do this
 
   Apps generated with `--no-tailwind`, `--no-live` or `--no-gettext` work
   too. Without Tailwind, it also adds the `heroicons` dependency, the script
@@ -268,7 +272,7 @@ defmodule Mix.Tasks.Harmonium.Install do
       {:replace, "#{web}/controllers/page_html/home.html.heex", "home.html.heex"},
       {:replace, "assets/css/app.css", "app.css"},
       {:edit, "#{web}/components/layouts/root.html.heex",
-       [&remove_default_css/2, &theme_script/2]},
+       [&remove_default_css/2, &add_theme_script/2, &theme_script/2]},
       {:delete, "assets/vendor/heroicons.js", "heroicons.js"},
       {:delete, "assets/vendor/daisyui.js", "daisyui.js"},
       {:delete, "assets/vendor/daisyui-theme.js", "daisyui-theme.js"},
@@ -644,7 +648,7 @@ defmodule Mix.Tasks.Harmonium.Install do
   end
 
   # The script behind the theme toggle, also missing with --no-tailwind.
-  defp theme_script(content, ctx) do
+  defp add_theme_script(content, ctx) do
     pattern = ~r{^[ \t]*</head>}m
 
     cond do
@@ -845,6 +849,81 @@ defmodule Mix.Tasks.Harmonium.Install do
 
       true ->
         {:manual, "remove the tailwind watcher"}
+    end
+  end
+
+  # The theme script `mix phx.new` writes in root.html.heex. Phoenix 1.8.0 to
+  # 1.8.7 remove data-theme for "system", leaving it to daisyUI's
+  # prefers-color-scheme CSS; Harmonium's dark theme only applies with
+  # data-theme="dark", so System would always be light. 1.8.8 and later set
+  # data-theme from the system setting (and data-theme-source, which the theme
+  # toggle in layouts.ex uses to mark the active choice); this is that, as
+  # documented in the README's "Dark mode" section.
+  @old_set_theme """
+  const setTheme = (theme) => {
+    if (theme === "system") {
+      localStorage.removeItem("phx:theme");
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      localStorage.setItem("phx:theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  };
+  """
+
+  @set_theme """
+  const setTheme = (theme) => {
+    if (theme === "system") {
+      localStorage.removeItem("phx:theme");
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme-source", "system");
+    } else {
+      localStorage.setItem("phx:theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-theme-source", "user");
+    }
+  };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.getAttribute("data-theme-source") === "system") {
+      setTheme("system");
+    }
+  });
+  """
+
+  @doc false
+  def set_theme_script, do: @set_theme
+
+  defp theme_script(content, _ctx) do
+    # The generated lines, at any indentation; captures the first line's.
+    pattern =
+      @old_set_theme
+      |> String.split("\n", trim: true)
+      |> Enum.map_join("\n[ \\t]*", &Regex.escape(String.trim(&1)))
+      |> then(&Regex.compile!("^([ \\t]*)" <> &1, "m"))
+
+    cond do
+      content =~ "data-theme-source" ->
+        :done
+
+      Regex.match?(pattern, content) ->
+        {:ok,
+         Regex.replace(
+           pattern,
+           content,
+           fn _, indent ->
+             @set_theme
+             |> String.split("\n", trim: true)
+             |> Enum.map_join("\n", &(indent <> &1))
+           end,
+           global: false
+         )}
+
+      true ->
+        {:manual,
+         "make the System theme follow the operating system: set data-theme to \"dark\" or " <>
+           "\"light\" from matchMedia(\"(prefers-color-scheme: dark)\") in the theme script " <>
+           "(see \"Dark mode\" in Harmonium's README)"}
     end
   end
 
