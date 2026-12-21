@@ -17,6 +17,7 @@
  */
 import {existsSync, readFileSync, readdirSync} from 'fs'
 import {join} from 'path'
+import {toKebab} from './css-classes'
 
 const ROOT = join(import.meta.dirname, '..')
 const DIST = join(ROOT, 'dist')
@@ -91,11 +92,6 @@ for (const file of jsFiles) {
 }
 
 // Every component folder is importable as harmonium/<kebab-name>.
-const toKebab = (name: string) =>
-  name
-    .replace(/([a-z])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase()
 const componentDirs = readdirSync(join(ROOT, 'src', 'components'), {
   withFileTypes: true,
 }).filter(

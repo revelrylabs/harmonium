@@ -29,7 +29,10 @@ export function protect(css: string): {
 /** Remove comments, and the blank lines they leave; strings and url(...) are kept. */
 export function stripComments(css: string): string {
   return css
-    .replace(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g, (_, kept) => kept ?? '')
+    .replace(
+      /(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g,
+      (_, kept) => kept ?? '',
+    )
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{2,}/g, '\n\n')
     .replace(/\{\n\n/g, '{\n')
@@ -57,10 +60,13 @@ export function extractClassNames(css: string): string[] {
  */
 export function customPropertiesOf(css: string): string[] {
   const names = new Set([...css.matchAll(/var\((--[a-z-]+)/g)].map((m) => m[1]))
-  return [...names].sort().filter(
-    (name) =>
-      !/^--(harmonium-|anchor-|toast-swipe-)/.test(name) && !new RegExp(`(?<![\\w(-])${name}\\s*:`).test(css),
-  )
+  return [...names]
+    .sort()
+    .filter(
+      (name) =>
+        !/^--(harmonium-|anchor-|toast-swipe-)/.test(name) &&
+        !new RegExp(`(?<![\\w(-])${name}\\s*:`).test(css),
+    )
 }
 
 /** The plain-HTML class for a CSS Module class: Card's .root -> hm-card, .header -> hm-card-header. */
