@@ -209,7 +209,7 @@ gh issue comment <number> -R revelrylabs/harmonium --body "<approved text>"
 
 **For Phoenix bugs (Category F):**
 - Read the `hm_*` component in `packages/harmonium_ex/lib/harmonium/components.ex` and its test in `packages/harmonium_ex/test/harmonium/components_test.exs`
-- Compare its markup, classes, and ARIA with the React component, and check whether `priv/static/harmonium.css` matches `packages/harmonium/dist/harmonium.css` after `pnpm build`
+- Compare its markup, classes, and ARIA with the React component, and check whether `pnpm build` leaves `priv/static/*.css` unchanged
 
 If the user has Storybook running (`pnpm storybook`, http://localhost:6006) or the playground (`pnpm --filter @harmonium/playground dev`), you can reproduce the bug there. Don't start a server yourself without asking, and never use ports 4000 or 4100.
 
@@ -279,7 +279,7 @@ If the bug is purely visual (layout or color that jsdom can't see) and can't be 
 - Make the **minimal change** that fixes the bug. No drive-by refactors
 - Follow the conventions in `CONTRIBUTING.md` and the surrounding code: variants as enum props rendered as `data-*` attributes, `clsx` with the consumer's `className` last, consumer props merged with Base UI's `mergeProps`, Base UI primitives for interactive behavior, and semantic color tokens only
 - Keep public API stable. If the fix has to change a prop, export, class name, `data-*` attribute, CSS custom property, or token name, flag it to the user before making the change
-- If you change a component's markup or CSS, update the matching `hm_*` component in `harmonium_ex` if there is one, then after `pnpm build` copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css`
+- If you change a component's markup or CSS, update the matching `hm_*` component in `harmonium_ex` if there is one, and commit the `packages/harmonium_ex/priv/static/*.css` files that `pnpm build` refreshes
 - If you change JSDoc, run `pnpm docs:llms` to regenerate the generated docs. Never hand-edit `llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, or the component tables in `README.md` and `Introduction.mdx`
 
 ### Step 4: Verify the fix
@@ -328,7 +328,7 @@ mix test
 mix hex.build
 ```
 
-and confirm `packages/harmonium_ex/priv/static/harmonium.css` matches `packages/harmonium/dist/harmonium.css`.
+and confirm `git status` shows no uncommitted change in `packages/harmonium_ex/priv/static/*.css` after the build.
 
 ### Step 2: Review the diff
 

@@ -191,7 +191,7 @@ After all implementation tasks are complete:
 
 **Step 1: Regenerate and run the checks CI runs.**
 
-If you changed JSDoc or added a component, run `pnpm docs:llms` first. If you changed component markup or CSS, copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css` after the build. Then, from the repo root:
+If you changed JSDoc or added a component, run `pnpm docs:llms` first. If you changed component markup or CSS, commit the `packages/harmonium_ex/priv/static/*.css` files the build refreshes. Then, from the repo root:
 
 ```bash
 pnpm build

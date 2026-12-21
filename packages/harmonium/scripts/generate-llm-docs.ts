@@ -23,15 +23,15 @@
  * and each component's HEEx example from harmonium_ex/snippets/<Family>.heex
  * (also shown in Storybook, and compiled by the harmonium_ex tests). Every
  * React component family needs an hm_* function component or an entry, with
- * its reason, in harmonium_ex/parity.json; the coverage table in
- * harmonium_ex/README.md is written from both.
+ * its reason, in harmonium_ex/parity.json; the coverage table and the class
+ * reference in harmonium_ex/README.md are written from them.
  *
  * Hand-written prose lives in scripts/llm-docs/*.md.
  */
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
 import {join, relative, sep} from 'path'
 import ts from 'typescript'
-import {toKebab, protect, extractClassNames, extractDataAttributes, globalClassName} from './css-classes'
+import {toKebab, protect, extractClassNames, extractDataAttributes, customPropertiesOf, globalClassName} from './css-classes'
 import {noElixirVersion} from './llm-docs/parity-wording'
 
 const PKG = join(import.meta.dirname, '..')
@@ -91,8 +91,11 @@ interface Family {
   dataAttributesByClass: Record<string, string[]>
   /** Attributes that also take a per-breakpoint form (`data-gap` -> `data-gap-md`). */
   responsiveDataAttributes: string[]
+  /** Custom properties the markup sets inline (`--grid-columns`), besides the design tokens. */
+  customProperties: string[]
   /**
-   * Whether harmonium_ex has it: `Elixir` (hm_* function components), `CSS
+   * Whether harmonium_ex has it: `Elixir` (hm_* function components),
+   * `Partial` (some of its parts are still written as hm-* markup), `CSS
    * only` (its classes work on their own) or `Neither` (its behavior comes from
    * a Base UI primitive). Components only; the reason for a gap is in
    * harmonium_ex/parity.json.
@@ -100,7 +103,7 @@ interface Family {
   elixir?: ElixirStatus
 }
 
-type ElixirStatus = 'Elixir' | 'CSS only' | 'Neither'
+type ElixirStatus = 'Elixir' | 'Partial' | 'CSS only' | 'Neither'
 
 const BREAKPOINTS = ['sm', 'md', 'lg', 'xl']
 
@@ -263,6 +266,7 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       classes: [],
       dataAttributes: [],
       dataAttributesByClass: {},
+      customProperties: [],
       responsiveDataAttributes: [],
     })
   }
@@ -327,6 +331,7 @@ for (const family of families.values()) {
   for (const file of readdirSync(dir).sort()) {
     if (file.endsWith('.module.css')) {
       const {masked} = protect(readFileSync(join(dir, file), 'utf8'))
+      family.customProperties.push(...customPropertiesOf(masked))
       family.classes.push(...extractClassNames(masked).map((cls) => globalClassName(kebab, cls)))
       for (const [cls, attrs] of extractDataAttributes(masked)) {
         const global = globalClassName(kebab, cls)
@@ -440,7 +445,7 @@ const needsReact = (f: Family) => {
     .some((file) => /from '@base-ui\/react\/(?!merge-props'|use-render'|field')/.test(readFileSync(join(dir, file), 'utf8')))
 }
 
-type Parity = {family: Family; status: ElixirStatus; functions: string[]; reason?: string}
+type Parity = {family: Family; status: ElixirStatus; functions: string[]; reason?: string; byHand?: string[]}
 const parity: Parity[] = componentFamilies.map((family) => {
   const functions = elixirByFamily.get(family.name) ?? []
   const reason = reactOnly[family.name]
@@ -455,8 +460,12 @@ const parity: Parity[] = componentFamilies.map((family) => {
         `${family.name} has ${code(functions)} but no example: add packages/harmonium_ex/snippets/${family.name}.heex, mirroring the first story of its docs page.`,
       )
     }
-    family.elixir = 'Elixir'
-    return {family, status: 'Elixir', functions}
+    // Classes of its own that its example still writes by hand.
+    const written = [...(snippets.get(family.name) ?? '').matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+    const byHand = family.classes.filter((c) => written.includes(c))
+    const status = byHand.length ? 'Partial' : 'Elixir'
+    family.elixir = status
+    return {family, status, functions, byHand}
   }
   if (reason === undefined) {
     const fn = `hm_${toKebab(family.name).replace(/-/g, '_')}`
@@ -774,9 +783,10 @@ introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:dark-mode */}', '
 const parityRows = ordered.flatMap((f) => parity.filter((p) => p.family === f))
 const count = (status: Parity['status']) => parityRows.filter((p) => p.status === status).length
 const parityTable = [
-  `${count('Elixir')} of the ${parityRows.length} React components have an Elixir version. ${count('CSS only')} more work in HEEx with their \`hm-*\` classes from \`harmonium.css\`, and ${count('Neither')} need behavior that only the React version has so far.`,
+  `${count('Elixir')} of the ${parityRows.length} React components have an Elixir version, and ${count('Partial')} have one for some of their parts. ${count('CSS only')} more work in HEEx with their \`hm-*\` classes from \`harmonium.css\`, and ${count('Neither')} need behavior that only the React version has so far.`,
   '',
   '- **Elixir**: `hm_*` function components render it.',
+  '- **Partial**: function components render some of it; write the other parts as markup with their `hm-*` classes, as in its example.',
   '- **CSS only**: no function component yet; write the markup with its `hm-*` classes and `data-*` attributes.',
   '- **Neither**: its classes need behavior (keyboard, dragging, open and close) that only the React component has.',
   '',
@@ -784,18 +794,43 @@ const parityTable = [
   '|-----------|--------|---------------------------------|',
   ...parityRows.map((p) => {
     const detail = p.functions.length
-      ? code(p.functions)
+      ? `${code(p.functions)}${p.byHand?.length ? `. As markup: ${code(p.byHand)}` : ''}`
       : `${p.reason}${p.status === 'CSS only' ? `. Classes: ${code(p.family.classes)}` : ''}`
     return `| ${p.family.name} | ${p.status} | ${detail} |`
   }),
 ].join('\n')
+
+/** The class reference in harmonium_ex's README: every class, attribute and custom property the stylesheet uses. */
+const classTable = [
+  '| Component | CSS classes | Data attributes and custom properties |',
+  '|-----------|-------------|---------------------------------------|',
+  ...ordered
+    .filter((f) => f.classes.length)
+    .map((f) => {
+      const root = `hm-${toKebab(f.name)}`
+      const classes = [...f.classes].sort((a, b) => Number(b === root) - Number(a === root))
+      const details = [
+        f.dataAttributes.length ? dataAttributesLine(f) : '',
+        f.customProperties.length ? `Set inline: ${code(f.customProperties)}` : '',
+      ].filter(Boolean)
+      return `| ${f.name} | ${code(classes)} | ${details.join('. ') || '—'} |`
+    }),
+].join('\n')
+
 const exReadmePath = join(EX, 'README.md')
-const exReadme = region(
+let exReadme = region(
   readFileSync(exReadmePath, 'utf8'),
   'packages/harmonium_ex/README.md',
   '<!-- generated:parity -->',
   '<!-- /generated:parity -->',
   parityTable,
+)
+exReadme = region(
+  exReadme,
+  'packages/harmonium_ex/README.md',
+  '<!-- generated:classes -->',
+  '<!-- /generated:classes -->',
+  classTable,
 )
 
 /**

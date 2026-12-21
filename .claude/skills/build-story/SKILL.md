@@ -224,8 +224,8 @@ Parent epic: <epic-title> (#<epic-number>)
 - Build interactive behavior on Base UI primitives, not hand-rolled focus or keyboard handling.
 - Style only with semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so dark mode works. No hard-coded colors or sizes where a token exists. After editing `design-tokens/`, run `pnpm --filter harmonium run tokens`.
 - Write JSDoc per the `harmonium/require-docs` lint rule: a description on every exported component, `@example` and `@category` on the file's main component, a description on every exported interface member unless `@internal`, and `@default` when the default isn't in the parameter list.
-- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, the coverage table in `packages/harmonium_ex/README.md`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
-- If you change a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` so its markup, classes, and ARIA match React, and after `pnpm build` copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css`.
+- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, the coverage table and class reference in `packages/harmonium_ex/README.md`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
+- If you change a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` so its markup, classes, and ARIA match React, and commit the `packages/harmonium_ex/priv/static/*.css` files that `pnpm build` refreshes.
 - Any changed or removed prop, export, class name, `data-*` attribute, CSS custom property, or token name is a breaking change. Only make one if the story calls for it, and then add a `MIGRATION.md` note.
 - Use the parent epic's technical notes for architecture decisions. If the story is ambiguous, check the epic before asking.
 - If the story leaves a design question open (it may carry the `designy` label), decide it from the existing components, their CSS, and the tokens, and list the choices in the PR. Don't stop to ask.
@@ -286,7 +286,7 @@ mix test
 mix hex.build
 ```
 
-and confirm `packages/harmonium_ex/priv/static/harmonium.css` matches `packages/harmonium/dist/harmonium.css` (copy it over if not). If `pnpm docs:llms --check` fails, run `pnpm docs:llms` and commit the regenerated files.
+and confirm `git status` shows no uncommitted change in `packages/harmonium_ex/priv/static/*.css` after the build. If `pnpm docs:llms --check` fails, run `pnpm docs:llms` and commit the regenerated files.
 
 **6b. Read the diff:** `git diff` plus any new files from `git status`.
 

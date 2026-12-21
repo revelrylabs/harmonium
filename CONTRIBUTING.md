@@ -32,6 +32,8 @@ Run from the repo root:
 | `pnpm test` | Run the Vitest suite |
 | `pnpm --filter harmonium exec vitest run src/components/Button/Button.test.tsx` | Run one test file |
 | `pnpm --filter harmonium run test:watch` | Tests in watch mode |
+| `pnpm --filter @harmonium/ex test` | DOM tests for `harmonium.js`; `test:browser` runs the Playwright ones |
+| `mix test` (in `packages/harmonium_ex`) | The Elixir components' and installer's tests |
 | `pnpm lint` | ESLint, including the `require-docs` rule |
 | `pnpm size` | Check bundle sizes against their budgets (after `pnpm build`) |
 | `pnpm docs:llms` | Regenerate the LLM docs and component lists; `--check` fails if they're stale |
@@ -62,7 +64,7 @@ Conventions:
 
 ### JSDoc and the generated docs
 
-`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `Introduction.mdx`, the dark-mode block in both, and the component coverage table in `packages/harmonium_ex/README.md` are generated from the source by `packages/harmonium/scripts/generate-llm-docs.ts`. Don't edit them by hand: change the JSDoc (or the prose in `packages/harmonium/scripts/llm-docs/`), then run `pnpm docs:llms` and commit the result.
+`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `Introduction.mdx`, the dark-mode block in both, and the component coverage table and class reference in `packages/harmonium_ex/README.md` are generated from the source by `packages/harmonium/scripts/generate-llm-docs.ts`. Don't edit them by hand: change the JSDoc (or the prose in `packages/harmonium/scripts/llm-docs/`), then run `pnpm docs:llms` and commit the result.
 
 The `harmonium/require-docs` lint rule (`packages/harmonium/eslint-rules/require-docs.js`) requires:
 
