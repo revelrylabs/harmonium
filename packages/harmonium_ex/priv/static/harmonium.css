@@ -891,6 +891,9 @@ a.hm-button[aria-disabled='true'] {
 .hm-combobox-option:hover,
 .hm-combobox-option[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
+  /* Focus stays in the input: forced-colors mode paints this instead */
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .hm-combobox-option[aria-selected='true'],
@@ -1027,6 +1030,9 @@ a.hm-button[aria-disabled='true'] {
 .hm-command-palette-item:hover,
 .hm-command-palette-item[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
+  /* Focus stays in the input: forced-colors mode paints this instead */
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .hm-command-palette-empty {
@@ -1980,6 +1986,9 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-multi-select-option[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
+  /* Focus stays in the input: forced-colors mode paints this instead */
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 /*

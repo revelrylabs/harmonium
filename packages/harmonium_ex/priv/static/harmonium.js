@@ -124,8 +124,14 @@ function addLayer(layer) {
   }
 }
 
+/**
+ * Whether a key press belongs to an input method (e.g. Enter accepting
+ * Japanese text). Safari ends the composition first, but keeps keyCode 229.
+ */
+const isComposing = (event) => event.isComposing || event.keyCode === 229
+
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing)
+  if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event))
     return
   const top = layers.at(-1)
   if (!top || top.onEscape() === false) return
@@ -201,11 +207,20 @@ function setOpen(open, positioner, trigger) {
 }
 
 /**
- * A popup that `trigger` opens inside `root`: positioned on `side`, closed by
- * Escape, an outside press or focus leaving. `onToggle(open)` runs after it
- * opens and closes.
+ * A popup that `trigger` opens inside `root`: positioned on `side` of
+ * `anchor`, closed by Escape, an outside press or focus leaving.
+ * `onToggle(open)` runs after it opens and closes. `isField` marks a trigger
+ * you type in: the popup takes its width, and an outside press leaves it.
  */
-function popup({root, trigger, positioner, side, onToggle = () => {}}) {
+function popup({
+  root,
+  trigger,
+  anchor = trigger,
+  positioner,
+  side,
+  isField = false,
+  onToggle = () => {},
+}) {
   let cleanups = null
   const close = (returnFocus) => {
     if (!cleanups) return
@@ -218,7 +233,7 @@ function popup({root, trigger, positioner, side, onToggle = () => {}}) {
   const onPointerdown = (event) => {
     if (root.contains(event.target)) return
     close()
-    refocusIfLost(() => trigger.focus({preventScroll: true}))
+    if (!isField) refocusIfLost(() => trigger.focus({preventScroll: true}))
   }
   const onFocusout = (event) => {
     if (event.relatedTarget && !root.contains(event.relatedTarget)) close()
@@ -229,7 +244,7 @@ function popup({root, trigger, positioner, side, onToggle = () => {}}) {
     document.addEventListener('pointerdown', onPointerdown, true)
     root.addEventListener('focusout', onFocusout)
     cleanups = [
-      autoPosition(trigger, positioner, side),
+      autoPosition(anchor, positioner, side, {matchWidth: isField}),
       addLayer({onEscape: () => close(true)}),
       () => document.removeEventListener('pointerdown', onPointerdown, true),
       () => root.removeEventListener('focusout', onFocusout),
@@ -961,22 +976,27 @@ const PHX_REF = 'data-phx-ref-src'
  * input's own events are stopped, so typing doesn't.
  */
 class HmCombobox extends HmElement {
-  setup() {
+  parts() {
     const root = this.firstElementChild
-    const input = root && root.querySelector('[role="combobox"]')
-    const positioner = root && root.querySelector('[role="presentation"]')
-    const list = root && root.querySelector('[role="listbox"]')
-    if (!input || !positioner || !list) return
+    return [
+      root,
+      ...[
+        '[role="combobox"]',
+        '[role="presentation"]',
+        '[role="listbox"]',
+        '[data-hm-search]',
+      ].map((selector) => root?.querySelector(selector)),
+    ]
+  }
+
+  setup(root, input, positioner, list, button) {
     const multiple = this.localName === 'hm-multi-select'
-    const control = (multiple && input.parentElement) || input
+    const control = multiple ? input.parentElement : input
     const status = positioner.querySelector('[role="status"]')
     const announcer = root.querySelector(':scope > [role="status"]')
-    const button = root.querySelector('[data-hm-search]')
     const delay = Number(this.getAttribute('debounce'))
     const debounce = Number.isFinite(delay) && delay >= 0 ? delay : 300
     let highlighted = null
-    let closeOpen = null
-    let reposition = null
 
     // Name the list after the input, unless the page named it.
     if (!list.hasAttribute('aria-labelledby')) {
@@ -1001,7 +1021,7 @@ class HmCombobox extends HmElement {
     const options = () =>
       Array.from(list.querySelectorAll(OPTION)).filter((el) => !el.hidden)
     const message = (name, label) =>
-      (root.dataset[name] || '%{label}').replace('%{label}', label)
+      (root.dataset[name] || '%{label}').replace('%{label}', () => label)
     const announce = (text) => {
       if (announcer) announcer.textContent = text
     }
@@ -1031,7 +1051,7 @@ class HmCombobox extends HmElement {
         if (option.hasAttribute('data-highlighted') !== on)
           option.toggleAttribute('data-highlighted', on)
       }
-      if (current && closeOpen) {
+      if (current && isOpen()) {
         if (input.getAttribute('aria-activedescendant') !== current.id)
           input.setAttribute('aria-activedescendant', current.id)
       } else if (input.hasAttribute('aria-activedescendant')) {
@@ -1080,50 +1100,42 @@ class HmCombobox extends HmElement {
       })
     }
 
-    const canOpen = () => options().length > 0 || input.value.trim() !== ''
+    // The text the input shows when nothing is typed: a combobox's chosen
+    // label, or nothing in a multi select.
+    const restingText = () => (multiple ? '' : input.defaultValue)
 
-    const restoreText = () => {
+    // There is something to show: options, or the answer to what was typed.
+    const canOpen = () =>
+      options().length > 0 || (input.value === sent && sent.trim() !== '')
+
+    const {open, isOpen, ...listPopup} = popup({
+      root,
+      trigger: input,
+      anchor: control,
+      positioner,
+      side: 'bottom',
+      isField: true,
+      onToggle: (opened) => {
+        if (!opened) {
+          highlighted = null
+          reset()
+        }
+        sync()
+        if (opened) reannounce()
+      },
+    })
+
+    // Forgets what was typed, so a reply on its way doesn't open the list.
+    const reset = () => {
+      clearTimeout(timer)
+      timer = null
+      queued = false
+      sent = null
       if (input.value !== restingText()) input.value = restingText()
     }
-
-    // `keepText` leaves what the user typed, e.g. when moving to a tag.
-    const close = (keepText) => {
-      if (!closeOpen) return keepText || restoreText()
-      closeOpen()
-      closeOpen = null
-      reposition = null
-      positioner.hidden = true
-      positioner.removeAttribute('data-open')
-      input.setAttribute('aria-expanded', 'false')
-      input.removeAttribute('data-popup-open')
-      highlighted = null
-      sync()
-      if (!keepText) restoreText()
-    }
-
-    const open = () => {
-      if (closeOpen || input.disabled) return
-      positioner.hidden = false
-      positioner.setAttribute('data-open', '')
-      input.setAttribute('aria-expanded', 'true')
-      input.setAttribute('data-popup-open', '')
-      const place = () =>
-        autoPosition(control, positioner, 'bottom', {matchWidth: true})
-      let stop = place()
-      reposition = () => {
-        stop()
-        stop = place()
-      }
-      const onPointerdown = (event) => {
-        if (!root.contains(event.target)) close()
-      }
-      document.addEventListener('pointerdown', onPointerdown, true)
-      closeOpen = () => {
-        stop()
-        document.removeEventListener('pointerdown', onPointerdown, true)
-      }
-      sync()
-      reannounce()
+    const close = () => {
+      listPopup.close()
+      reset()
     }
 
     const setValue = (value, label) => {
@@ -1181,7 +1193,6 @@ class HmCombobox extends HmElement {
       tag.remove()
       notify(valueInput())
       sync()
-      if (reposition) reposition()
       announce(message('removedText', label))
     }
 
@@ -1190,20 +1201,15 @@ class HmCombobox extends HmElement {
       const label = option.textContent.trim()
       if (multiple) {
         if (!chosen().includes(value)) addTag(value, label)
-        input.value = ''
         highlighted = null
+        reset()
         sync()
-        if (reposition) reposition()
       } else {
         setValue(value, label)
         close()
       }
       announce(message('selectedText', label))
     }
-
-    // The text the input shows when nothing is typed: a combobox's chosen
-    // label, or nothing in a multi select.
-    const restingText = () => (multiple ? '' : input.defaultValue)
 
     // Searching. A click on a button LiveView is still waiting on is
     // dropped, so a query typed meanwhile is sent once the reply arrives.
@@ -1228,20 +1234,15 @@ class HmCombobox extends HmElement {
     }
     const search = () => {
       clearTimeout(timer)
-      timer = null
-      if (!button) {
-        if (input.value.trim() !== '') open()
-        return
-      }
       timer = setTimeout(send, debounce)
     }
-    if (button) {
-      const observer = new MutationObserver(() => {
+    this.observe(
+      button,
+      () => {
         if ((pending || queued) && !button.hasAttribute(PHX_REF)) settle()
-      })
-      observer.observe(button, {attributes: true, attributeFilter: [PHX_REF]})
-      this.onCleanup(() => observer.disconnect())
-    }
+      },
+      {attributes: true, attributeFilter: [PHX_REF]},
+    )
     this.onCleanup(() => clearTimeout(timer))
 
     // The text input only searches: keep its events from the form, so they
@@ -1259,8 +1260,11 @@ class HmCombobox extends HmElement {
       search()
     })
 
+    const previousKey = () =>
+      getComputedStyle(control).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+
     this.listen(input, 'keydown', (event) => {
-      if (input.disabled) return
+      if (input.disabled || isComposing(event)) return
       if (event.key === 'Tab') return close()
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
         return
@@ -1269,7 +1273,7 @@ class HmCombobox extends HmElement {
         case 'ArrowUp': {
           event.preventDefault()
           const delta = event.key === 'ArrowDown' ? 1 : -1
-          if (closeOpen) return move(delta)
+          if (isOpen()) return move(delta)
           if (!canOpen()) return
           open()
           const items = options()
@@ -1280,33 +1284,35 @@ class HmCombobox extends HmElement {
           return
         }
         case 'Enter': {
-          const current = closeOpen && sync()
+          const current = isOpen() && sync()
           if (!current) return
           event.preventDefault()
           choose(current)
           return
         }
-        // The first Escape closes the list (a combobox shows its chosen
-        // label again); with the list closed, Escape clears only the typed
-        // text. Neither removes the selection. With nothing to do, Escape
-        // bubbles (e.g. to close an enclosing dialog).
+        // The first Escape closes the list, as for any popup; then Escape
+        // clears only the typed text, never the selection. With nothing to
+        // do, it bubbles (e.g. to close an enclosing dialog).
         case 'Escape':
-          if (!closeOpen && input.value === restingText()) return
+          if (isOpen() || input.value === restingText()) return
           event.preventDefault()
           event.stopPropagation()
-          clearTimeout(timer)
-          timer = null
-          close()
+          reset()
           return
         case 'ArrowLeft':
+        case 'ArrowRight':
           if (
+            event.key === previousKey() &&
             multiple &&
             tags().length &&
             input.selectionStart === 0 &&
             input.selectionEnd === 0
           ) {
             event.preventDefault()
-            close(true)
+            // Keep what was typed while the tags have focus.
+            const typed = input.value
+            close()
+            input.value = typed
             tags().at(-1).focus()
           }
           return
@@ -1319,7 +1325,7 @@ class HmCombobox extends HmElement {
     })
 
     this.listen(input, 'click', () => {
-      if (!closeOpen && canOpen()) open()
+      if (canOpen()) open()
     })
 
     // Focus stays in the input while the pointer picks an option.
@@ -1333,8 +1339,14 @@ class HmCombobox extends HmElement {
       if (option && option.dataset.value !== highlighted) highlight(option)
     })
 
+    // Drop unchosen text on leaving (not when only the window loses focus).
     this.listen(root, 'focusout', (event) => {
-      if (event.relatedTarget && !root.contains(event.relatedTarget)) close()
+      if (
+        !isOpen() &&
+        !root.contains(event.relatedTarget) &&
+        document.activeElement !== event.target
+      )
+        reset()
     })
 
     if (multiple) {
@@ -1354,12 +1366,10 @@ class HmCombobox extends HmElement {
         const index = all.indexOf(tag)
         switch (event.key) {
           case 'ArrowLeft':
-            event.preventDefault()
-            all[Math.max(index - 1, 0)].focus()
-            return
           case 'ArrowRight':
             event.preventDefault()
-            if (index < all.length - 1) all[index + 1].focus()
+            if (event.key === previousKey()) all[Math.max(index - 1, 0)].focus()
+            else if (index < all.length - 1) all[index + 1].focus()
             else input.focus()
             return
           case 'Backspace':
@@ -1397,22 +1407,13 @@ class HmCombobox extends HmElement {
     }
 
     // New results, tags or status from the server.
-    const observer = new MutationObserver(() => {
-      sync()
-      if (reposition) reposition()
-    })
-    observer.observe(root, {
+    this.observe(root, sync, {
       subtree: true,
       childList: true,
-      characterData: true,
       attributes: true,
       attributeFilter: ['data-value'],
     })
-    this.onCleanup(() => observer.disconnect())
-    this.onCleanup(() => {
-      if (closeOpen) closeOpen()
-      closeOpen = null
-    })
+    this.onCleanup(listPopup.close)
     sync()
   }
 }

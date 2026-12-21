@@ -328,11 +328,13 @@ end
 # when the latest search results no longer include them.
 defp assign_flight(socket, params, action) do
   changeset = Flights.change_flight(%Flight{}, params)
+  departure = Ecto.Changeset.get_field(changeset, :departure)
+  crew = Ecto.Changeset.get_field(changeset, :crew) || []
 
   assign(socket,
     form: to_form(changeset, action: action),
-    departure: params["departure"] && Airports.get(params["departure"]),
-    crew: Crew.get_all(List.wrap(params["crew"]))
+    departure: departure && Airports.get(departure),
+    crew: Crew.get_all(crew)
   )
 end
 ```

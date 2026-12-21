@@ -707,6 +707,10 @@ if Code.ensure_loaded?(Phoenix.Component) do
       default: "%{label}, selected",
       doc: "Announced when an option is chosen."
 
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :disabled, :boolean, default: false
     attr :errors, :list, default: []
     attr :class, :any, default: nil
@@ -735,8 +739,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
             value={@label}
             placeholder={@placeholder}
             disabled={@disabled}
-            {combobox_input_aria(assigns)}
-            {@input_attrs}
+            {combobox_input_attrs(assigns)}
           />
           <.combobox_value name={@name} value={@value} disabled={@disabled} />
           <.combobox_popup
@@ -811,6 +814,10 @@ if Code.ensure_loaded?(Phoenix.Component) do
       default: "%{label}, removed",
       doc: "Announced when a tag is removed."
 
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :disabled, :boolean, default: false
     attr :errors, :list, default: []
     attr :class, :any, default: nil
@@ -865,8 +872,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
               placeholder={if @chosen == [], do: @placeholder, else: ""}
               data-placeholder={@placeholder}
               disabled={@disabled}
-              {combobox_input_aria(assigns)}
-              {@input_attrs}
+              {combobox_input_attrs(assigns)}
             />
           </div>
           <.combobox_popup
@@ -892,7 +898,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         do: raise(ArgumentError, "#{component} needs an id or a field")
 
       options = Enum.map(assigns.options, &combobox_option/1)
-      selected = assigns.selected |> List.wrap() |> Enum.map(&combobox_option/1)
+      selected = assigns.selected |> selected_options() |> Enum.map(&combobox_option/1)
 
       values =
         assigns.value
@@ -918,8 +924,8 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     # The combobox ARIA on the text input. The script owns `aria-expanded`,
     # `aria-activedescendant` and `data-popup-open`.
-    defp combobox_input_aria(assigns) do
-      %{
+    defp combobox_input_attrs(assigns) do
+      attrs(assigns.input_attrs,
         role: "combobox",
         "aria-expanded": "false",
         "aria-haspopup": "listbox",
@@ -927,13 +933,14 @@ if Code.ensure_loaded?(Phoenix.Component) do
         "aria-autocomplete": "list",
         "aria-invalid": assigns.invalid && "true",
         "aria-errormessage": assigns.invalid && error_id(assigns.id),
+        "aria-describedby": assigns.described && description_id(assigns.id),
         autocomplete: "off",
         autocorrect: "off",
         autocapitalize: "none",
         spellcheck: "false",
         "phx-mounted":
           JS.ignore_attributes(["aria-expanded", "aria-activedescendant", "data-popup-open"])
-      }
+      )
     end
 
     # A submitted value. A text input with `hidden` rather than
@@ -974,7 +981,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         data-side="bottom"
         data-empty={@kind == "combobox" and @shown == []}
         hidden
-        phx-mounted={JS.ignore_attributes(["hidden", "style", "data-side", "data-open"])}
+        phx-mounted={ignore_positioner()}
       >
         <div class={"hm-#{@kind}-popup"} role="presentation">
           <div
@@ -1010,6 +1017,13 @@ if Code.ensure_loaded?(Phoenix.Component) do
         </div>
       </div>
       """
+    end
+
+    # One option may itself be a keyword list.
+    defp selected_options(selected) do
+      if Keyword.keyword?(selected) and Keyword.has_key?(selected, :value),
+        do: [selected],
+        else: List.wrap(selected)
     end
 
     defp combobox_option({label, value}), do: combobox_option(label, value)

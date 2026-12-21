@@ -3,6 +3,7 @@ import {Combobox as BaseCombobox} from '@base-ui/react/combobox'
 import {mergeProps} from '@base-ui/react/merge-props'
 import {clsx} from 'clsx'
 import {useFieldContext} from '../Field'
+import {isExpanded} from '../../utils/isExpanded'
 import styles from './Combobox.module.css'
 
 /** An option of a `Combobox`. */
@@ -31,9 +32,6 @@ export interface ComboboxProps
   /** Whether the combobox is disabled */
   disabled?: boolean
 }
-
-const isOpen = (input: HTMLElement) =>
-  input.getAttribute('aria-expanded') === 'true'
 
 const toBaseValue = (value: string | undefined) =>
   value === undefined ? undefined : value === '' ? null : value
@@ -112,7 +110,7 @@ export const Combobox =React.forwardRef<HTMLDivElement, ComboboxProps>(
               // Escape with the list closed would clear the selection in
               // Base UI. Keep it (remove it only by clearing the text) and
               // let the key bubble, e.g. to close an enclosing dialog.
-              if (event.key === 'Escape' && !isOpen(event.currentTarget)) {
+              if (event.key === 'Escape' && !isExpanded(event.currentTarget)) {
                 event.preventBaseUIHandler()
               }
             }}

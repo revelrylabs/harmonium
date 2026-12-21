@@ -3,6 +3,7 @@ import {Combobox as BaseCombobox} from '@base-ui/react/combobox'
 import {mergeProps} from '@base-ui/react/merge-props'
 import {clsx} from 'clsx'
 import {useFieldContext} from '../Field'
+import {isExpanded} from '../../utils/isExpanded'
 import styles from './MultiSelect.module.css'
 
 /** An option of a `MultiSelect`. */
@@ -152,10 +153,7 @@ export const MultiSelect =React.forwardRef<HTMLDivElement, MultiSelectProps>(
               onKeyDown={(event) => {
                 // Escape with the list closed would remove every tag in Base
                 // UI. Clear only the typed text, and let the key bubble.
-                if (
-                  event.key === 'Escape' &&
-                  event.currentTarget.getAttribute('aria-expanded') !== 'true'
-                ) {
+                if (event.key === 'Escape' && !isExpanded(event.currentTarget)) {
                   event.preventBaseUIHandler()
                   setQuery('')
                 }

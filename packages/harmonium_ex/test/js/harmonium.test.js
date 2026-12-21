@@ -1309,6 +1309,74 @@ describe('<hm-combobox>', () => {
     }
   }
 
+  function type(input, text) {
+    input.value = text
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+  }
+
+  it('stays closed when the reply comes after a choice', async () => {
+    vi.useFakeTimers()
+    const {input, button, hidden, options, isOpen} = setup({options: AIRPORTS})
+    const label = AIRPORTS[0][0]
+    button.addEventListener('click', () =>
+      button.setAttribute('data-phx-ref-src', 'phx-1'),
+    )
+    type(input, label)
+    vi.advanceTimersByTime(300)
+    input.click()
+    options()[0].click()
+    expect(hidden.value).toBe('KLFT')
+    button.removeAttribute('data-phx-ref-src')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(isOpen()).toBe(false)
+  })
+
+  it('does not search for text that a choice replaced', () => {
+    vi.useFakeTimers()
+    const {input, button, options} = setup({options: AIRPORTS})
+    const onClick = vi.fn()
+    button.addEventListener('click', onClick)
+    type(input, 'Laf')
+    input.click()
+    options()[0].click()
+    vi.advanceTimersByTime(1000)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('has nothing to show before a search, even with a value', () => {
+    const {input, isOpen} = setup({value: 'KLFT', label: AIRPORTS[0][0]})
+    input.click()
+    key(input, 'ArrowDown')
+    expect(isOpen()).toBe(false)
+  })
+
+  it('leaves Enter to an input method that is composing', () => {
+    const {input, hidden, isOpen} = setup({options: AIRPORTS})
+    key(input, 'ArrowDown')
+    key(input, 'Enter', {isComposing: true})
+    key(input, 'Enter', {keyCode: 229})
+    expect(hidden.value).toBe('')
+    expect(isOpen()).toBe(true)
+  })
+
+  it('announces a label with a $ as it is', () => {
+    const {host, input, options} = setup({options: [["Dollar $& '$1'", 'usd']]})
+    input.click()
+    options()[0].click()
+    expect(host.querySelector('#dep-announce').textContent).toBe(
+      "Dollar $& '$1', selected",
+    )
+  })
+
+  it('works after LiveView replaces its elements and keeps the wrapper', async () => {
+    const {host} = setup({options: AIRPORTS})
+    const root = host.querySelector('.hm-combobox')
+    root.replaceWith(root.cloneNode(true))
+    await flush()
+    host.querySelector('#dep').click()
+    expect(host.querySelector('.hm-combobox-positioner').hidden).toBe(false)
+  })
+
   it('names the list after the input label', () => {
     const {list} = setup({options: AIRPORTS})
     expect(list.getAttribute('aria-label')).toBe('Departure')
@@ -1657,6 +1725,20 @@ describe('<hm-multi-select>', () => {
       announced: () => host.querySelector('#crew-announce').textContent,
     }
   }
+
+  it('swaps the arrow keys in right-to-left text', () => {
+    const {host, input} = setup({tags: CREW.slice(0, 2)})
+    host.querySelector('.hm-multi-select-control').style.direction = 'rtl'
+    key(input, 'ArrowLeft')
+    expect(document.activeElement).toBe(input)
+    key(input, 'ArrowRight')
+    expect(document.activeElement.dataset.value).toBe('dana')
+    key(document.activeElement, 'ArrowRight')
+    expect(document.activeElement.dataset.value).toBe('marcus')
+    key(document.activeElement, 'ArrowLeft')
+    key(document.activeElement, 'ArrowLeft')
+    expect(document.activeElement).toBe(input)
+  })
 
   it('adds tags for chosen options, submits each value and keeps the list open', () => {
     const {input, form, positioner, tags, submitted, visible, announced} =

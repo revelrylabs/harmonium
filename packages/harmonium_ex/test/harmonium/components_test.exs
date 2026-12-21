@@ -1486,6 +1486,26 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "#flight_departure-announce", "phx-update") == "ignore"
     end
 
+    test "hm_combobox takes one keyword list as selected" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_combobox
+          id="dep"
+          value="KLFT"
+          selected={[label: "Lafayette", value: "KLFT"]}
+          on_search="search"
+          described
+          aria-label="Departure"
+        />
+        """)
+
+      assert html_attr(html, "#dep", "value") == "Lafayette"
+      assert html_attr(html, "#dep", "aria-describedby") == "dep-description"
+      assert html_attr(html, "#dep", "aria-label") == "Departure"
+    end
+
     test "hm_combobox labels the value from selected when it isn't among the options" do
       assigns = %{form: flight_form(%{"departure" => "KLFT"})}
 
