@@ -311,12 +311,12 @@ Ecto `:date` and `:time` fields cast as they are.
 ```heex
 <.form for={@form} phx-change="validate" phx-submit="save">
   <.hm_field field={@form[:departs_on]}>
-    <.hm_field_label>Departure date</.hm_field_label>
+    <.hm_field_label field={@form[:departs_on]}>Departure date</.hm_field_label>
     <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
     <.hm_field_error field={@form[:departs_on]} />
   </.hm_field>
   <.hm_field field={@form[:departs_at]}>
-    <.hm_field_label>Departure time</.hm_field_label>
+    <.hm_field_label field={@form[:departs_at]}>Departure time</.hm_field_label>
     <.hm_time_picker field={@form[:departs_at]} />
     <.hm_field_error field={@form[:departs_at]} />
   </.hm_field>

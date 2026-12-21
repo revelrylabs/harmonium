@@ -483,7 +483,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
     typed one as invalid (validate it on the server too).
 
         <.hm_field field={@form[:departs_on]}>
-          <.hm_field_label>Departure date</.hm_field_label>
+          <.hm_field_label field={@form[:departs_on]}>Departure date</.hm_field_label>
           <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
           <.hm_field_error field={@form[:departs_on]} />
         </.hm_field>
@@ -495,6 +495,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :min, :any, default: nil, doc: "The earliest date: a `Date` or an ISO string."
     attr :max, :any, default: nil, doc: "The latest date: a `Date` or an ISO string."
     attr :errors, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :size, :string, default: "md", values: ~w(sm md lg)
     attr :class, :any, default: nil
     attr :rest, :global, include: @input_attrs -- ~w(min max)
@@ -522,6 +527,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :min, :any, default: nil, doc: "The earliest time: a `Time` or a string."
     attr :max, :any, default: nil, doc: "The latest time: a `Time` or a string."
     attr :errors, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :size, :string, default: "md", values: ~w(sm md lg)
     attr :class, :any, default: nil
     attr :rest, :global, include: @input_attrs -- ~w(min max)
@@ -552,9 +562,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         max={@max}
         class={[@class_name, @class]}
         data-size={@size}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
-        {@rest}
+        {@control}
       />
       """
     end

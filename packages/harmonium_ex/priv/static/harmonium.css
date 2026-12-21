@@ -1236,6 +1236,10 @@ a.hm-button[aria-disabled='true'] {
   border-color: var(--harmonium-color-error);
 }
 
+.hm-date-picker[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-error) 20%, transparent);
+}
+
 .hm-date-picker:disabled {
   opacity: var(--harmonium-opacity-disabled);
   cursor: not-allowed;
@@ -2613,6 +2617,10 @@ a.hm-button[aria-disabled='true'] {
   border-color: var(--harmonium-color-error);
 }
 
+.hm-select[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-error) 20%, transparent);
+}
+
 .hm-select:disabled {
   opacity: var(--harmonium-opacity-disabled);
   cursor: not-allowed;
@@ -3741,6 +3749,10 @@ a.hm-button[aria-disabled='true'] {
   border-color: var(--harmonium-color-error);
 }
 
+.hm-textarea[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-error) 20%, transparent);
+}
+
 .hm-textarea:disabled {
   opacity: var(--harmonium-opacity-disabled);
   cursor: not-allowed;
@@ -3796,6 +3808,10 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-time-picker[aria-invalid='true'] {
   border-color: var(--harmonium-color-error);
+}
+
+.hm-time-picker[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-error) 20%, transparent);
 }
 
 .hm-time-picker:disabled {
