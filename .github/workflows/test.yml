@@ -28,12 +28,12 @@ jobs:
       # Builds every package, Storybook included (packages/docs), so a docs
       # page or story that doesn't build fails the pull request.
       - run: pnpm build
-      # The build refreshes harmonium_ex's copy of the stylesheet; fail when the
-      # refreshed copy wasn't committed.
-      - name: Check harmonium_ex's harmonium.css is up to date
+      # The build refreshes harmonium_ex's copies of the stylesheets; fail when
+      # a refreshed copy wasn't committed.
+      - name: Check harmonium_ex's stylesheets are up to date
         run: |
-          if ! git diff --exit-code -- packages/harmonium_ex/priv/static/harmonium.css; then
-            echo "::error file=packages/harmonium_ex/priv/static/harmonium.css::harmonium.css is out of date. Run pnpm build and commit it."
+          if ! git diff --exit-code -- "packages/harmonium_ex/priv/static/*.css"; then
+            echo "::error::packages/harmonium_ex/priv/static has an out-of-date stylesheet. Run pnpm build and commit it."
             exit 1
           fi
       # Fails when a bundle-size budget in packages/harmonium/scripts/check-size.ts

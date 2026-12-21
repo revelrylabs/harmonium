@@ -140,7 +140,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--harmonium-color-backdrop);
     z-index: var(--harmonium-z-index-modal);
     transition: opacity var(--harmonium-transition-duration-slow) ease;
   }

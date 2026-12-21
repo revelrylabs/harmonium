@@ -9,13 +9,11 @@ on:
     paths:
       - packages/harmonium_ex/**
       - .tool-versions
-      - packages/harmonium/scripts/llm-docs/dark-mode.css
       - .github/workflows/elixir.yml
   pull_request:
     paths:
       - packages/harmonium_ex/**
       - .tool-versions
-      - packages/harmonium/scripts/llm-docs/dark-mode.css
       - .github/workflows/elixir.yml
   workflow_call:
 

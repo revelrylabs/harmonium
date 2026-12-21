@@ -1,6 +1,6 @@
 # Harmonium
 
-[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.2_KB_JS_%2B_12.6_KB_CSS-blue)](#bundle-size)
+[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.3_KB_JS_%2B_12.7_KB_CSS-blue)](#bundle-size)
 
 **Ship products, not utility classes.**
 
@@ -87,7 +87,7 @@ Success, warning and error also come in two shades: a fill (`--harmonium-color-s
 
 ### Dark mode
 
-Harmonium doesn't turn on dark mode by itself: its stylesheet has light values only, and no `prefers-color-scheme` rule. Components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
+Harmonium doesn't turn on dark mode by itself: its stylesheet has light values only, and no `prefers-color-scheme` rule. Components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and import `harmonium/dark.css` after Harmonium's stylesheet (and before your own overrides). It holds these values:
 
 <!-- generated:dark-mode -->
 ```css
@@ -120,7 +120,7 @@ Harmonium doesn't turn on dark mode by itself: its stylesheet has light values o
 
 Set your page background from the tokens too (`body { background: var(--harmonium-color-bg); color: var(--harmonium-color-text); }`). Brand colors aren't changed by this block (see [Brand color](#brand-color)).
 
-To follow the system setting, set `data-theme` from a small script at the top of `<head>`. It runs before the page is drawn, so there's no flash of the light theme, and the block above stays the only copy of the dark values:
+To follow the system setting, set `data-theme` from a small script at the top of `<head>`. It runs before the page is drawn, so there's no flash of the light theme, and the dark values stay in one place:
 
 ```html
 <script>
@@ -132,7 +132,7 @@ To follow the system setting, set `data-theme` from a small script at the top of
 </script>
 ```
 
-A CSS-only version needs the block twice: once in `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }` and once in `[data-theme="dark"]` for an explicit choice.
+A CSS-only version needs your own copy of the block, twice: once in `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }` and once in `[data-theme="dark"]` for an explicit choice.
 
 ### Upgrades
 
@@ -159,8 +159,8 @@ import 'harmonium/styles.layer.css' // instead of 'harmonium/styles.css'
 | Feature | Harmonium | MUI | Chakra UI | Mantine | shadcn/ui | Radix Themes |
 |---------|-----------|-----|-----------|---------|-----------|--------------|
 | **JS for one Button (gzip)** | 0.5 KB | 37.6 KB | 61.3 KB (with `ChakraProvider`) | 15.1 KB (with `MantineProvider`) | Varies (you own source) | 23.6 KB (with `Theme`) |
-| **JS for all components (gzip)** | 126.2 KB (15.9 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
-| **CSS (gzip)** | 12.6 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
+| **JS for all components (gzip)** | 126.3 KB (16.0 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
+| **CSS (gzip)** | 12.7 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
 | **Components** | 50 | 60+ | 50+ | 60+ | ~40 (copy-paste) | ~30 |
 | **Install & use** | `npm install`, import | `npm install`, import | `npm install`, import | `npm install`, import | CLI copies source into your repo | `npm install`, import |
 | **Styling approach** | CSS Modules (zero runtime) | Emotion (JS runtime) | Emotion (JS runtime) | Static CSS (zero runtime) | Tailwind utility classes | Static CSS (zero runtime) |
@@ -183,10 +183,10 @@ Every number here is measured, not estimated. CI measures Harmonium on every pul
 
 | What your app imports | JS (gzip) | CSS (gzip) |
 |---|--:|--:|
-| `Button` | 0.5 KB | 12.6 KB, all components |
+| `Button` | 0.5 KB | 12.7 KB, all components |
 | `Dialog` | 23.4 KB | |
 | `AppShell` (its mobile drawer is a Base UI Dialog) | 24.1 KB | |
-| Every component | 126.2 KB (15.9 KB is Harmonium, the rest is Base UI) | |
+| Every component | 126.3 KB (16.0 KB is Harmonium, the rest is Base UI) | |
 
 How: each case is a one-line app (`export {Button} from 'harmonium'`) bundled with esbuild the way a production build would bundle it: through the package's `exports` and `sideEffects`, tree-shaken, minified, `NODE_ENV=production`, with React left out because your app already has it. Dependencies such as Base UI are included, because your app ships them. The stylesheet is measured as published. Sizes are gzip level 9.
 

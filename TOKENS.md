@@ -15,14 +15,15 @@ A default of `var(--harmonium-…)` follows that token: set `--harmonium-color-b
 | `--harmonium-color-brand-primary` | `#295de5` | Primary buttons and badges, checked controls, focus rings, the current page, the active step, selected tab underlines, progress bars; tinted behind info alerts, active nav items and primary tags. text-accent follows it. |
 | `--harmonium-color-brand-secondary` | `#6422eb` | Secondary buttons, badges and progress bars; tinted behind secondary tags. text-accent-secondary follows it. |
 | `--harmonium-color-brand-tertiary` | `#501bbc` | An extra brand color for your own CSS; no component uses it. |
-| `--harmonium-color-success` | `#00a67f` |  |
-| `--harmonium-color-warning` | `#d94011` |  |
-| `--harmonium-color-error` | `#d10034` |  |
+| `--harmonium-color-success` | `#00a67f` | Success fills and borders: progress bars; tinted behind success alerts and tags. For text, use text-success. |
+| `--harmonium-color-warning` | `#d94011` | Warning fills and borders: progress bars; tinted behind warning alerts and tags. For text, use text-warning. |
+| `--harmonium-color-error` | `#d10034` | Error fills and borders: invalid inputs, progress bars; tinted behind error alerts and tags. For text, use text-error. |
 | `--harmonium-color-text-muted` | `#636363` | Secondary text. At least 4.5:1 on bg, surface, surface-raised, surface-muted and surface-neutral. |
 | `--harmonium-color-text-placeholder` | `#767676` | Input placeholders. At least 4.5:1 on surface and surface-raised. |
 | `--harmonium-color-text-success` | `#047857` | Success text (alerts, tags, stats). success is for fills and borders; this darker shade is at least 4.5:1 on bg, surface and the 12% success tint. |
 | `--harmonium-color-text-warning` | `#b4340c` | Warning text. At least 4.5:1 on bg, surface and the 12% warning tint. |
 | `--harmonium-color-text-error` | `#c0002f` | Error text: field errors, danger menu items, error alerts and tags. At least 4.5:1 on bg, surface and the 12% error tint. |
+| `--harmonium-color-backdrop` | `rgba(0, 0, 0, 0.5)` | Dims the page behind a dialog, drawer, command palette or the phone sidebar. |
 | `--harmonium-color-info` | `var(--harmonium-color-brand-primary)` | Follows brand-primary. For your own CSS; info alerts use brand-primary and text-accent. |
 | `--harmonium-color-bg` | `var(--harmonium-color-white)` | Page background: set body's background to it. |
 | `--harmonium-color-text` | `var(--harmonium-color-gray-800)` | Body text: set body's color to it. |
@@ -41,7 +42,7 @@ A default of `var(--harmonium-…)` follows that token: set `--harmonium-color-b
 | `--harmonium-color-border` | `var(--harmonium-color-gray-300)` | Borders of inputs, cards, tables and outline buttons. |
 | `--harmonium-color-on-primary` | `var(--harmonium-color-white)` | Text and icons on a brand-primary fill: primary buttons and badges, the current page, the active step, checkbox checks, the checked switch thumb. Keep it at least 4.5:1 on brand-primary. |
 | `--harmonium-color-on-secondary` | `var(--harmonium-color-white)` | Text on a brand-secondary fill: secondary buttons and badges. Keep it at least 4.5:1 on brand-secondary. |
-| `--harmonium-color-disabled` | `var(--harmonium-color-gray-300)` |  |
+| `--harmonium-color-disabled` | `var(--harmonium-color-gray-300)` | For your own CSS; disabled components fade with opacity-disabled instead. |
 
 ## Gray scale
 

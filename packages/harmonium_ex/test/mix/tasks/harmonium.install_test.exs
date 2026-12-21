@@ -97,7 +97,7 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     css = read(root, "assets/css/app.css")
     assert css =~ ~s|@import "../../deps/harmonium/priv/static/harmonium.css";|
     assert css =~ ~s|@import "phoenix-colocated/my_app/colocated.css";|
-    assert css =~ ~s|[data-theme="dark"]|
+    assert css =~ ~s|@import "../../deps/harmonium/priv/static/dark.css";|
     refute css =~ ~r/tailwind|daisyui/i
 
     refute File.exists?(Path.join(root, "assets/vendor/heroicons.js"))
@@ -613,17 +613,5 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     renamed = String.replace(core, "MyAppWeb", "ShopWeb")
     assert Install.fingerprint(renamed, shop) == Install.fingerprint(core, ctx)
     refute Install.fingerprint(renamed <> "# mine", shop) == Install.fingerprint(core, ctx)
-  end
-
-  # app.css carries the dark theme from the docs (llm-docs/dark-mode.css).
-  @dark_mode Path.expand("../../../../harmonium/scripts/llm-docs/dark-mode.css", __DIR__)
-  if File.exists?(@dark_mode) do
-    test "the app.css template has the documented dark theme" do
-      template =
-        Path.expand("../../../priv/templates/harmonium.install/app.css.eex", __DIR__)
-        |> File.read!()
-
-      assert template =~ String.trim(File.read!(@dark_mode))
-    end
   end
 end

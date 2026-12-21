@@ -1,9 +1,18 @@
 {
   "color": {
     "$type": "color",
-    "success": { "$value": "#00A67F" },
-    "warning": { "$value": "#D94011" },
-    "error": { "$value": "#D10034" },
+    "success": {
+      "$value": "#00A67F",
+      "$description": "Success fills and borders: progress bars; tinted behind success alerts and tags. For text, use text-success."
+    },
+    "warning": {
+      "$value": "#D94011",
+      "$description": "Warning fills and borders: progress bars; tinted behind warning alerts and tags. For text, use text-warning."
+    },
+    "error": {
+      "$value": "#D10034",
+      "$description": "Error fills and borders: invalid inputs, progress bars; tinted behind error alerts and tags. For text, use text-error."
+    },
     "info": {
       "$value": "{color.brand.primary}",
       "$description": "Follows brand-primary. For your own CSS; info alerts use brand-primary and text-accent."
@@ -93,6 +102,13 @@
       "$value": "{color.white}",
       "$description": "Text on a brand-secondary fill: secondary buttons and badges. Keep it at least 4.5:1 on brand-secondary."
     },
-    "disabled": { "$value": "{color.gray.300}" }
+    "disabled": {
+      "$value": "{color.gray.300}",
+      "$description": "For your own CSS; disabled components fade with opacity-disabled instead."
+    },
+    "backdrop": {
+      "$value": "rgba(0, 0, 0, 0.5)",
+      "$description": "Dims the page behind a dialog, drawer, command palette or the phone sidebar."
+    }
   }
 }

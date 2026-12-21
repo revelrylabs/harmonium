@@ -23,6 +23,17 @@ export function protect(css: string): {masked: string; restore: (s: string) => s
   return {masked, restore}
 }
 
+/** Remove comments, and the blank lines they leave; strings and url(...) are kept. */
+export function stripComments(css: string): string {
+  return css
+    .replace(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g, (_, kept) => kept ?? '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{2,}/g, '\n\n')
+    .replace(/\{\n\n/g, '{\n')
+    .replace(/;\n\n(?=[ \t]+[a-z-]+:)/g, ';\n')
+    .trim()
+}
+
 /**
  * Extract all class names from a CSS file (e.g., .root, .header, .body)
  */

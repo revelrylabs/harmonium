@@ -89,12 +89,7 @@ end
 defmodule Example.Layouts do
   use Phoenix.Component
 
-  # The dark theme's token overrides, shared with the React docs.
-  @dark_mode File.read!(Path.expand("../../harmonium/scripts/llm-docs/dark-mode.css", __DIR__))
-
   def root(assigns) do
-    assigns = assign(assigns, :dark_mode, @dark_mode)
-
     ~H"""
     <!DOCTYPE html>
     <html lang="en">
@@ -107,9 +102,7 @@ defmodule Example.Layouts do
           if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"
         </script>
         <link rel="stylesheet" href="/harmonium/harmonium.css" />
-        <style>
-          <%= Phoenix.HTML.raw(@dark_mode) %>
-        </style>
+        <link rel="stylesheet" href="/harmonium/dark.css" />
         <style>
           body {
             margin: 0;

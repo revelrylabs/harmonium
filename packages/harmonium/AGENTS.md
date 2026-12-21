@@ -61,7 +61,7 @@ Override CSS custom properties on `:root`, in CSS loaded after Harmonium's; no b
 - Harmonium doesn't load fonts: load the font you name in `font-family-sans`, and set `body { font-family: var(--harmonium-font-family-sans); }`, since most components inherit the page font. No component uses `font-family-mono` or `font-family-serif`.
 - Style your own UI with the tokens (`var(--harmonium-color-surface)`, `var(--harmonium-spacing-md)`), not hard-coded values, so themes and dark mode reach it.
 
-Dark mode: Harmonium doesn't turn it on by itself. Components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
+Dark mode: Harmonium doesn't turn it on by itself. Components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and `import 'harmonium/dark.css'` after `harmonium/styles.css`. It holds these values:
 
 ```css
 [data-theme="dark"] {
@@ -90,7 +90,7 @@ Dark mode: Harmonium doesn't turn it on by itself. Components only use semantic 
 }
 ```
 
-This block sets its own `text-accent` and `focus-ring`: with a custom brand color, also set `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` (a lighter shade of the brand, at least 4.5:1 and 3:1 on `#1c1c1c` and `#262626`) in `[data-theme="dark"]`. To follow the system setting, set `data-theme` from `matchMedia('(prefers-color-scheme: dark)')` in a script at the top of `<head>` (Phoenix 1.8.8+ apps already have one in `root.html.heex`), so there's no flash of the light theme.
+It sets its own `text-accent` and `focus-ring`: with a custom brand color, also set `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` (a lighter shade of the brand, at least 4.5:1 and 3:1 on `#1c1c1c` and `#262626`) in `[data-theme="dark"]`. To follow the system setting, set `data-theme` from `matchMedia('(prefers-color-scheme: dark)')` in a script at the top of `<head>` (Phoenix 1.8.8+ apps already have one in `root.html.heex`), so there's no flash of the light theme.
 
 ## Without React
 

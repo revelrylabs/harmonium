@@ -21,7 +21,7 @@ defmodule Mix.Tasks.Harmonium.Install do
     * replaces `layouts.ex` (the app layout, flash group and theme toggle)
       and the home page with Harmonium versions
     * replaces `assets/css/app.css` with one that imports Harmonium's
-      stylesheet and holds its dark theme, and removes
+      stylesheets (with its dark theme), and removes
       `assets/vendor/heroicons.js`
     * imports `harmonium.js` in `assets/js/app.js`, and
       `Harmonium.Components` in the `html_helpers` of your web module
@@ -552,6 +552,11 @@ defmodule Mix.Tasks.Harmonium.Install do
         harmonium_css:
           relative(
             Path.join(ctx.harmonium, "priv/static/harmonium.css"),
+            Path.join(ctx.root, "assets/css")
+          ),
+        dark_css:
+          relative(
+            Path.join(ctx.harmonium, "priv/static/dark.css"),
             Path.join(ctx.root, "assets/css")
           ),
         colocated_css: current =~ "phoenix-colocated/"

@@ -16,6 +16,7 @@
 import {appendFileSync, readFileSync, writeFileSync} from 'fs'
 import {join} from 'path'
 import {gzipSync} from 'zlib'
+import {transform} from 'esbuild'
 import {bundleApp} from './size-utils'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -26,6 +27,8 @@ interface Case {
   /** One-line app entry (bundled), or a dist file (measured as is). */
   code?: string
   file?: string
+  /** A script outside this package (minified, as an app's build does). */
+  script?: string
   /** Packages replaced by a stand-in besides React. */
   exclude?: string[]
   /** Budget in KB, gzipped. About 10% above the size when it was set. */
@@ -45,6 +48,9 @@ const CASES: Case[] = [
   },
   {name: 'All components + Base UI', code: "export * from 'harmonium'", limit: 136, badge: 'js'},
   {name: 'styles.css (tokens + all components)', file: 'dist/index.css', limit: 13.5, badge: 'css'},
+  // For apps without React, Phoenix apps included.
+  {name: 'harmonium.css (plain HTML)', file: 'dist/harmonium.css', limit: 14},
+  {name: 'harmonium.js (Phoenix, minified)', script: '../harmonium_ex/priv/static/harmonium.js', limit: 9},
   // 10% of half a kilobyte is a few dozen bytes, so these round up to 0.6 KB.
   {name: "import {Button} from 'harmonium'", code: "export {Button} from 'harmonium'", limit: 0.6},
   {name: "import {Button} from 'harmonium/button'", code: "export {Button} from 'harmonium/button'", limit: 0.6},
@@ -68,6 +74,10 @@ const CASES: Case[] = [
 
 async function measure(c: Case): Promise<Buffer> {
   if (c.file) return readFileSync(join(ROOT, c.file))
+  if (c.script) {
+    const source = readFileSync(join(ROOT, c.script), 'utf8')
+    return Buffer.from((await transform(source, {minify: true, format: 'esm'})).code)
+  }
   const result = await bundleApp(c.code!, ROOT, c.exclude)
   // Guard against measuring source files instead of the built package.
   const notDist = Object.keys(result.metafile.inputs).filter(

@@ -123,6 +123,8 @@ In `assets/css/app.css`:
 
 ```css
 @import "../../deps/harmonium/priv/static/harmonium.css";
+/* Optional: the dark theme, for pages with data-theme="dark" on <html>. */
+@import "../../deps/harmonium/priv/static/dark.css";
 ```
 
 ### Option B: Static plug
@@ -140,6 +142,7 @@ Then in your root layout:
 
 ```html
 <link rel="stylesheet" href="/vendor/harmonium.css" />
+<link rel="stylesheet" href="/vendor/dark.css" />
 ```
 
 ## Usage
@@ -747,7 +750,7 @@ Harmonium is themed with CSS custom properties (`--harmonium-*`), so there's
 nothing to compile and no Harmonium file to edit. Put your overrides in
 `assets/css/app.css`, after the `@import` of `harmonium.css`; the app.css
 the installer writes already has that order. Which components each token
-reaches, the contrast to check and the dark-mode block are in
+reaches, the contrast to check and the dark theme's values are in
 [Theming](https://github.com/revelrylabs/harmonium#theming) in the main
 README, and every token with its default is in
 [TOKENS.md](https://github.com/revelrylabs/harmonium/blob/main/TOKENS.md).
@@ -755,8 +758,8 @@ README, and every token with its default is in
 ### Brand color
 
 For a brand color of `#0B6E4F`, add this to `assets/css/app.css`, below the
-`[data-theme="dark"]` block the installer put there (both blocks use the same
-selector, so the later one wins):
+`@import`s (`dark.css` uses the same `[data-theme="dark"]` selector, so the
+later one wins):
 
 ```css
 :root {
@@ -776,7 +779,7 @@ the active sidebar item, selected tabs, checked controls, info alerts,
 primary tags and progress bars. Hover and pressed shades are computed from
 it.
 
-Dark mode needs its own text and focus colors. The dark-mode block sets
+Dark mode needs its own text and focus colors. `dark.css` sets
 `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` to a
 light blue, so without the second rule links, the active nav item and focus
 rings stay blue; and `#0B6E4F` itself is too dark to read, or to see as a
@@ -852,10 +855,10 @@ before text can render.
 ### Dark mode
 
 Harmonium doesn't turn on dark mode by itself: `harmonium.css` has the light
-theme only. The dark theme is the `[data-theme="dark"]` block in your
-`app.css` (the installer adds it; without the installer, copy it from the
-[main README](https://github.com/revelrylabs/harmonium#dark-mode)), and it
-applies when `<html>` has `data-theme="dark"`.
+theme only. The dark theme is `dark.css`, imported after it in your `app.css`
+(the installer does this; without the installer, add
+`@import "../../deps/harmonium/priv/static/dark.css";`), and it applies when
+`<html>` has `data-theme="dark"`.
 
 In an app the installer set up, the System / Light / Dark toggle in the
 header (`theme_toggle` in `layouts.ex`) sets that attribute through the
@@ -899,9 +902,8 @@ or renames one says so in the changelog and in
 [MIGRATION.md](https://github.com/revelrylabs/harmonium/blob/main/MIGRATION.md).
 Default values can change in any release, and the
 [changelog](https://github.com/revelrylabs/harmonium/blob/main/packages/harmonium/CHANGELOG.md)
-says when they do. The dark-mode block in your `app.css` is your copy, so
-an upgrade doesn't change it; when the changelog lists new dark-mode
-values, copy them in.
+says when they do. Light and dark values both update with the package,
+because `app.css` imports them.
 
 ## Class Reference
 

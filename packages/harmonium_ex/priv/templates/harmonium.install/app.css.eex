@@ -2,6 +2,7 @@
    into priv/static/assets/css/app.css (see the esbuild config in
    config/config.exs). https://hexdocs.pm/harmonium */
 @import "<%= @harmonium_css %>";
+@import "<%= @dark_css %>"; /* applies when <html> has data-theme="dark" */
 <%= if @colocated_css do %>@import "phoenix-colocated/<%= @app %>/colocated.css";
 <% end %>
 body {
@@ -16,35 +17,7 @@ a {
   color: var(--harmonium-color-text-accent);
 }
 
-/* Dark theme: Harmonium's components only use semantic color tokens, so
-   overriding them is enough. The theme toggle in layouts.ex and the script
-   in root.html.heex set data-theme on <html>. */
-[data-theme="dark"] {
-  color-scheme: dark; /* native controls, scrollbars and date/time pickers */
-  --harmonium-color-bg: #141414;
-  --harmonium-color-surface: #1c1c1c;
-  --harmonium-color-surface-raised: #262626;  /* menus, popovers, dialogs, drawers */
-  --harmonium-color-surface-muted: #232323;   /* filled cards, striped rows */
-  --harmonium-color-surface-hover: #313131;
-  --harmonium-color-surface-active: #3b3b3b;
-  --harmonium-color-surface-neutral: #333333; /* neutral badges/tags, skeletons, tracks */
-  --harmonium-color-surface-strong: #4a4a4a;  /* switch/slider tracks, spinner ring */
-  --harmonium-color-surface-inverse: #ececec; /* tooltips, info toasts */
-  --harmonium-color-text: #ececec;
-  --harmonium-color-text-muted: #a3a3a3;
-  --harmonium-color-text-placeholder: #909090;
-  --harmonium-color-text-accent: #8aabff;      /* active nav, selected tabs; lighten your brand color here */
-  --harmonium-color-text-accent-secondary: #b39cff;
-  --harmonium-color-text-success: #3ccf9e;
-  --harmonium-color-text-warning: #ff9466;
-  --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
-  --harmonium-color-text-inverse: #1a1a1a;
-  --harmonium-color-border: #4f4f4f;
-  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
-  --harmonium-color-disabled: #5c5c5c;
-}
-
-/* Your theme: override Harmonium's tokens here, below the dark theme. For
+/* Your theme: override Harmonium's tokens here. For
    example, a brand color in :root and a lighter shade of it in
    [data-theme="dark"]. How, with the contrast to check:
    https://hexdocs.pm/harmonium/readme.html#theming
