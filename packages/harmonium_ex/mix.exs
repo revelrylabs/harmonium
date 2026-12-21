@@ -28,6 +28,8 @@ defmodule Harmonium.MixProject do
       # LIVE_VIEW is set in CI, to test the oldest version supported.
       {:phoenix_live_view, System.get_env("LIVE_VIEW", "~> 1.1"), optional: true},
       {:lazy_html, ">= 0.1.0", only: :test},
+      # What LiveView encodes `JS` commands with, as in a Phoenix app.
+      {:jason, "~> 1.4", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]
   end

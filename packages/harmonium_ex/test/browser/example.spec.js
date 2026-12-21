@@ -10,6 +10,9 @@ let errors
 test.beforeEach(async ({page}) => {
   errors = []
   page.on('pageerror', (error) => errors.push(error.message))
+  // Playwright starts catching file pickers in the background when the first
+  // listener is added; add one here so it's ready before a test opens one.
+  page.on('filechooser', () => {})
   await page.goto('/')
   await page.waitForSelector('.phx-connected')
 })

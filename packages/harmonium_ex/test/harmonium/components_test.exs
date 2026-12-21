@@ -817,7 +817,7 @@ defmodule Harmonium.ComponentsTest do
   describe "app shell, top bar and sidebar" do
     defp ignored_attrs(html, selector) do
       [mounted] = html |> LazyHTML.query(selector) |> LazyHTML.attribute("phx-mounted")
-      [["ignore_attrs", %{"attrs" => attrs}]] = JSON.decode!(mounted)
+      [["ignore_attrs", %{"attrs" => attrs}]] = Jason.decode!(mounted)
       attrs
     end
 
@@ -1385,7 +1385,7 @@ defmodule Harmonium.ComponentsTest do
         html |> LazyHTML.query(".hm-table-responsive") |> LazyHTML.attribute("phx-mounted")
 
       assert [["ignore_attrs", %{"attrs" => ~w(tabindex role aria-label aria-labelledby)}]] =
-               JSON.decode!(mounted)
+               Jason.decode!(mounted)
     end
 
     test "hm_table shows the empty slot in a full-width row when there are no rows" do
@@ -1478,7 +1478,7 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "#u-1 td:first-child", "phx-click") == nil
 
       assert [["navigate", %{"href" => "/users/1"}]] =
-               JSON.decode!(html_attr(html, "#u-1 td:nth-child(2)", "phx-click"))
+               Jason.decode!(html_attr(html, "#u-1 td:nth-child(2)", "phx-click"))
 
       assert html_attr(html, "#u-1 td:last-child", "phx-click") == nil
       assert count(html, "button.hm-table-row-link") == 0
@@ -1495,7 +1495,7 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "#u-2 td:first-child > a", "data-phx-link") == "patch"
 
       assert [["patch", %{"href" => "/users?open=2"}]] =
-               JSON.decode!(html_attr(html, "#u-2 td:nth-child(2)", "phx-click"))
+               Jason.decode!(html_attr(html, "#u-2 td:nth-child(2)", "phx-click"))
     end
 
     test "hm_table rows without a row action aren't clickable" do
@@ -2307,7 +2307,7 @@ defmodule Harmonium.ComponentsTest do
 
     defp mounted_attrs(html, selector) do
       [mounted] = html |> LazyHTML.query(selector) |> LazyHTML.attribute("phx-mounted")
-      [["ignore_attrs", %{"attrs" => attrs}]] = JSON.decode!(mounted)
+      [["ignore_attrs", %{"attrs" => attrs}]] = Jason.decode!(mounted)
       attrs
     end
 
