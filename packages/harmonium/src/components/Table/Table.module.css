@@ -39,3 +39,66 @@
 .root[data-hoverable] .body .row:hover {
   background: var(--harmonium-color-surface-hover);
 }
+
+/*
+ * Plain-HTML and Phoenix table extras; React's Table doesn't render these.
+ * The empty-state row sits in its own <tbody> right after the body and shows
+ * only while the body has no rows, so a LiveView stream shows it again once
+ * its last row is deleted.
+ */
+.body:has(> .row) + .empty {
+  display: none;
+}
+
+.empty .cell {
+  padding: var(--harmonium-spacing-lg) var(--harmonium-spacing-md);
+  color: var(--harmonium-color-text-muted);
+  text-align: center;
+}
+
+/* Rows that respond to a click (Phoenix `row_click`) */
+.row[data-clickable] {
+  cursor: pointer;
+}
+
+/*
+ * Header text for screen readers only (e.g. the actions column's name). Not
+ * absolutely positioned: that would escape the scroll container and widen
+ * the page.
+ */
+.visuallyHidden {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The first cell's link or button in a clickable row (Phoenix `row_navigate`,
+ * `row_patch`, `row_click`), so keyboard and screen reader users can open
+ * the row too.
+ */
+.rowLink {
+  padding: 0;
+  border: 0;
+  border-radius: var(--harmonium-radius-sm);
+  background: none;
+  color: var(--harmonium-color-text-accent);
+  font: inherit;
+  font-weight: var(--harmonium-font-weight-medium);
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+.rowLink:focus-visible {
+  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline-offset: 2px;
+}

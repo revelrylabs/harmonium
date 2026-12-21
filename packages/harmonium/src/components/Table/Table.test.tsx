@@ -26,6 +26,62 @@ describe('Table', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument()
   })
 
+  it('scopes header cells to their column in the head and their row in the body', () => {
+    render(
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader>Name</TableHeader>
+            <TableHeader>Amount</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableHeader>Alice</TableHeader>
+            <TableCell>$120</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+    expect(screen.getByRole('columnheader', {name: 'Name'})).toHaveAttribute('scope', 'col')
+    expect(screen.getByRole('columnheader', {name: 'Amount'})).toHaveAttribute('scope', 'col')
+    expect(screen.getByRole('rowheader', {name: 'Alice'})).toHaveAttribute('scope', 'row')
+    expect(screen.getByRole('cell', {name: '$120'})).not.toHaveAttribute('scope')
+  })
+
+  it('does not scope a heading that spans columns to its row', () => {
+    render(
+      <table>
+        <TableBody>
+          <TableRow>
+            <TableHeader colSpan={2}>Louisiana</TableHeader>
+          </TableRow>
+        </TableBody>
+      </table>,
+    )
+    expect(screen.getByText('Louisiana')).not.toHaveAttribute('scope')
+  })
+
+  it('lets scope be overridden, and sets none outside a head or body', () => {
+    render(
+      <table>
+        <TableHead>
+          <TableRow>
+            <TableHeader scope="colgroup">Totals</TableHeader>
+          </TableRow>
+        </TableHead>
+        <tbody>
+          <tr>
+            <TableHeader>Plain</TableHeader>
+            <td>1</td>
+          </tr>
+        </tbody>
+      </table>,
+    )
+    expect(screen.getByText('Totals')).toHaveAttribute('scope', 'colgroup')
+    expect(screen.getByText('Plain')).not.toHaveAttribute('scope')
+  })
+
   it('applies striped attribute', () => {
     render(<Table striped data-testid="table"><tbody><tr><td>A</td></tr></tbody></Table>)
     expect(screen.getByTestId('table')).toHaveAttribute('data-striped')

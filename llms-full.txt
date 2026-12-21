@@ -104,6 +104,8 @@ Interactive components (dialogs, menus, comboboxes, tabs) need your own JavaScri
 
 Plain HTML classes: `hm-stack`
 
+Data attributes: `data-align`, `data-direction`, `data-gap`, `data-justify`, `data-wrap` on `hm-stack`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-direction-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`, `data-justify-{sm,md,lg,xl}`, `data-wrap-{sm,md,lg,xl}`
+
 ### Stack
 
 Lays out items in a column (or a row with `direction="horizontal"`) with consistent gaps. Props take a single value or a responsive object (`{base: 'vertical', md: 'horizontal'}`).
@@ -134,6 +136,8 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-group`
 
+Data attributes: `data-align`, `data-gap`, `data-grow`, `data-justify`, `data-wrap` on `hm-group`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`, `data-grow-{sm,md,lg,xl}`, `data-justify-{sm,md,lg,xl}`, `data-wrap-{sm,md,lg,xl}`
+
 ### Group
 
 Lays out items in a row. Props take a single value or a responsive object (`{base: true, md: false}`).
@@ -163,7 +167,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-grid`, `hm-grid-col`
 
-Data attributes: `data-responsive-columns`, `data-responsive-span`
+Data attributes: `data-align`, `data-gap`, `data-responsive-columns` on `hm-grid`; `data-responsive-span` on `hm-grid-col`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`
 
 ### Grid
 
@@ -202,7 +206,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-separator`
 
-Data attributes: `data-orientation`, `data-spacing`
+Data attributes: `data-orientation`, `data-spacing` on `hm-separator`
 
 ### Separator
 
@@ -227,6 +231,8 @@ Also accepts the props of `React.HTMLAttributes<HTMLHRElement>`.
 `import {Container} from 'harmonium/container'` (or from `'harmonium'`)
 
 Plain HTML classes: `hm-container`
+
+Data attributes: `data-padding`, `data-size` on `hm-container`. Per breakpoint: `data-padding-{sm,md,lg,xl}`, `data-size-{sm,md,lg,xl}`
 
 ### Container
 
@@ -254,7 +260,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-app-shell`, `hm-app-shell-backdrop`, `hm-app-shell-close-button`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-menu-button`, `hm-app-shell-sidebar`
 
-Data attributes: `data-sidebar-collapsed`, `data-sidebar-open`
+Data attributes: `data-sidebar-collapsed`, `data-sidebar-open` on `hm-app-shell`; `data-ending-style`, `data-open`, `data-starting-style` on `hm-app-shell-backdrop`, `hm-app-shell-sidebar`
 
 ### AppShell
 
@@ -328,7 +334,7 @@ Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 
 Plain HTML classes: `hm-sidebar`, `hm-sidebar-item`, `hm-sidebar-item-icon`, `hm-sidebar-item-label`, `hm-sidebar-section`, `hm-sidebar-section-label`
 
-Data attributes: `data-collapsed`, `data-width`
+Data attributes: `data-collapsed`, `data-width` on `hm-sidebar`; `data-active` on `hm-sidebar-item`
 
 ### Sidebar
 
@@ -381,7 +387,7 @@ Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 
 Plain HTML classes: `hm-show`
 
-Data attributes: `data-above`, `data-below`
+Data attributes: `data-above`, `data-below` on `hm-show`
 
 ### Show
 
@@ -407,7 +413,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-typography-heading`, `hm-typography-text`
 
-Data attributes: `data-color`, `data-size`, `data-truncate`, `data-weight`
+Data attributes: `data-size` on `hm-typography-heading`, `hm-typography-text`; `data-color`, `data-truncate`, `data-weight` on `hm-typography-text`
 
 ### Text
 
@@ -453,7 +459,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLHeadingElement>`.
 
 Plain HTML classes: `hm-field`, `hm-field-description`, `hm-field-error`, `hm-field-label`
 
-Data attributes: `data-error`
+Data attributes: `data-error` on `hm-field`
 
 ### Field
 
@@ -525,7 +531,7 @@ Fields:
 
 Plain HTML classes: `hm-input`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-input`
 
 ### Input
 
@@ -575,7 +581,7 @@ Also accepts the props of `React.TextareaHTMLAttributes<HTMLTextAreaElement>`.
 
 Plain HTML classes: `hm-select`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-select`
 
 ### Select
 
@@ -606,6 +612,8 @@ Also accepts the props of `Omit<React.SelectHTMLAttributes<HTMLSelectElement>, '
 
 Plain HTML classes: `hm-checkbox`, `hm-checkbox-indicator`, `hm-checkbox-input`, `hm-checkbox-label`
 
+Data attributes: `data-checked`, `data-disabled` on `hm-checkbox-indicator`
+
 ### Checkbox
 
 A checkbox with a label.
@@ -632,6 +640,8 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 `import {Radio, RadioGroup} from 'harmonium/radio'` (or from `'harmonium'`)
 
 Plain HTML classes: `hm-radio`, `hm-radio-group`, `hm-radio-indicator`, `hm-radio-input`, `hm-radio-label`, `hm-radio-legend`, `hm-radio-options`
+
+Data attributes: `data-checked`, `data-disabled` on `hm-radio-indicator`
 
 ### Radio
 
@@ -679,7 +689,7 @@ Also accepts the props of `Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement
 
 Plain HTML classes: `hm-switch`, `hm-switch-input`, `hm-switch-label`, `hm-switch-thumb`, `hm-switch-track`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-switch`; `data-checked`, `data-disabled` on `hm-switch-track`
 
 ### Switch
 
@@ -709,7 +719,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 Plain HTML classes: `hm-slider`, `hm-slider-control`, `hm-slider-input`, `hm-slider-thumb`, `hm-slider-track`, `hm-slider-value`
 
-Data attributes: `data-size`
+Data attributes: `data-disabled`, `data-size` on `hm-slider`
 
 ### Slider
 
@@ -741,7 +751,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 Plain HTML classes: `hm-number-input`, `hm-number-input-button`, `hm-number-input-input`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-number-input`
 
 ### NumberInput
 
@@ -779,6 +789,8 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 `import {Combobox} from 'harmonium/combobox'` (or from `'harmonium'`)
 
 Plain HTML classes: `hm-combobox`, `hm-combobox-empty`, `hm-combobox-input`, `hm-combobox-list`, `hm-combobox-option`, `hm-combobox-popup`, `hm-combobox-positioner`
+
+Data attributes: `data-highlighted`, `data-selected` on `hm-combobox-option`; `data-empty` on `hm-combobox-positioner`
 
 ### Combobox
 
@@ -824,7 +836,7 @@ Fields:
 
 Plain HTML classes: `hm-date-picker`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-date-picker`
 
 ### DatePicker
 
@@ -851,7 +863,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 Plain HTML classes: `hm-time-picker`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-time-picker`
 
 ### TimePicker
 
@@ -878,7 +890,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 Plain HTML classes: `hm-file-upload`, `hm-file-upload-icon`, `hm-file-upload-input`, `hm-file-upload-placeholder`
 
-Data attributes: `data-disabled`, `data-drag-active`
+Data attributes: `data-disabled`, `data-drag-active` on `hm-file-upload`
 
 ### FileUpload
 
@@ -912,6 +924,8 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'
 `import {MultiSelect} from 'harmonium/multi-select'` (or from `'harmonium'`)
 
 Plain HTML classes: `hm-multi-select`, `hm-multi-select-control`, `hm-multi-select-empty`, `hm-multi-select-input`, `hm-multi-select-list`, `hm-multi-select-option`, `hm-multi-select-popup`, `hm-multi-select-positioner`, `hm-multi-select-tag`, `hm-multi-select-tag-remove`
+
+Data attributes: `data-disabled` on `hm-multi-select`; `data-highlighted` on `hm-multi-select-option`; `data-empty` on `hm-multi-select-positioner`
 
 ### MultiSelect
 
@@ -956,7 +970,7 @@ Fields:
 
 Plain HTML classes: `hm-button`
 
-Data attributes: `data-expanded`, `data-size`, `data-variant`
+Data attributes: `data-expanded`, `data-size`, `data-variant` on `hm-button`
 
 ### Button
 
@@ -985,7 +999,7 @@ Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 
 Plain HTML classes: `hm-toggle-group`, `hm-toggle-group-item`
 
-Data attributes: `data-size`, `data-state`
+Data attributes: `data-size` on `hm-toggle-group`; `data-pressed`, `data-state` on `hm-toggle-group-item`
 
 ### ToggleGroup
 
@@ -1027,7 +1041,7 @@ Also accepts the props of `Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, '
 
 Plain HTML classes: `hm-card`, `hm-card-body`, `hm-card-footer`, `hm-card-header`
 
-Data attributes: `data-padding`, `data-variant`
+Data attributes: `data-padding`, `data-variant` on `hm-card`
 
 ### Card
 
@@ -1074,7 +1088,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-badge`
 
-Data attributes: `data-size`, `data-variant`
+Data attributes: `data-size`, `data-variant` on `hm-badge`
 
 ### Badge
 
@@ -1100,7 +1114,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 Plain HTML classes: `hm-alert`, `hm-alert-content`, `hm-alert-dismiss`
 
-Data attributes: `data-variant`
+Data attributes: `data-variant` on `hm-alert`
 
 ### Alert
 
@@ -1129,7 +1143,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-progress`, `hm-progress-bar`, `hm-progress-label`
 
-Data attributes: `data-size`, `data-variant`
+Data attributes: `data-size`, `data-variant` on `hm-progress`
 
 ### Progress
 
@@ -1157,7 +1171,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-spinner`, `hm-spinner-circle`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-spinner`
 
 ### Spinner
 
@@ -1183,7 +1197,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 Plain HTML classes: `hm-avatar`, `hm-avatar-fallback`, `hm-avatar-image`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-avatar`
 
 ### Avatar
 
@@ -1211,7 +1225,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 Plain HTML classes: `hm-skeleton`
 
-Data attributes: `data-variant`
+Data attributes: `data-variant` on `hm-skeleton`
 
 ### Skeleton
 
@@ -1238,7 +1252,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-tag`, `hm-tag-icon`, `hm-tag-label`, `hm-tag-remove`
 
-Data attributes: `data-size`, `data-variant`
+Data attributes: `data-size`, `data-variant` on `hm-tag`
 
 ### Tag
 
@@ -1267,7 +1281,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 Plain HTML classes: `hm-empty-state`, `hm-empty-state-action`, `hm-empty-state-description`, `hm-empty-state-icon`, `hm-empty-state-title`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-empty-state`
 
 ### EmptyState
 
@@ -1299,7 +1313,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-stat`, `hm-stat-change`, `hm-stat-header`, `hm-stat-icon`, `hm-stat-label`, `hm-stat-value`
 
-Data attributes: `data-trend`
+Data attributes: `data-trend` on `hm-stat-change`
 
 ### Stat
 
@@ -1330,7 +1344,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-tabs`, `hm-tabs-content`, `hm-tabs-list`, `hm-tabs-trigger`
 
-Data attributes: `data-state`
+Data attributes: `data-active`, `data-state` on `hm-tabs-trigger`
 
 ### Tabs
 
@@ -1391,7 +1405,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-accordion`, `hm-accordion-chevron`, `hm-accordion-content`, `hm-accordion-header`, `hm-accordion-item`, `hm-accordion-trigger`
 
-Data attributes: `data-state`
+Data attributes: `data-state` on `hm-accordion-chevron`; `data-panel-open` on `hm-accordion-trigger`
 
 ### Accordion
 
@@ -1493,7 +1507,7 @@ Also accepts the props of `React.AnchorHTMLAttributes<HTMLAnchorElement>`.
 
 Plain HTML classes: `hm-pagination`, `hm-pagination-button`, `hm-pagination-ellipsis`
 
-Data attributes: `data-active`
+Data attributes: `data-active` on `hm-pagination-button`
 
 ### Pagination
 
@@ -1520,7 +1534,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
 Plain HTML classes: `hm-top-bar`, `hm-top-bar-inner`, `hm-top-bar-section`
 
-Data attributes: `data-align`, `data-fixed`
+Data attributes: `data-fixed` on `hm-top-bar`; `data-align` on `hm-top-bar-section`
 
 ### TopBar
 
@@ -1555,9 +1569,9 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 `import {Table, TableHead, TableBody, TableRow, TableHeader, TableCell} from 'harmonium/table'` (or from `'harmonium'`)
 
-Plain HTML classes: `hm-table`, `hm-table-body`, `hm-table-cell`, `hm-table-head`, `hm-table-header-cell`, `hm-table-responsive`, `hm-table-row`
+Plain HTML classes: `hm-table`, `hm-table-body`, `hm-table-cell`, `hm-table-empty`, `hm-table-head`, `hm-table-header-cell`, `hm-table-responsive`, `hm-table-row`, `hm-table-row-link`, `hm-table-visually-hidden`
 
-Data attributes: `data-hoverable`, `data-striped`
+Data attributes: `data-hoverable`, `data-striped` on `hm-table`; `data-clickable` on `hm-table-row`
 
 ### Table
 
@@ -1584,13 +1598,13 @@ Also accepts the props of `React.TableHTMLAttributes<HTMLTableElement>`.
 
 ### TableHead
 
-The `<thead>` of a `Table`.
+The `<thead>` of a `Table`. Its `TableHeader`s get `scope="col"`.
 
 Also accepts the props of `HTMLAttributes<HTMLTableSectionElement>`.
 
 ### TableBody
 
-The `<tbody>` of a `Table`.
+The `<tbody>` of a `Table`. Its `TableHeader`s get `scope="row"`.
 
 Also accepts the props of `HTMLAttributes<HTMLTableSectionElement>`.
 
@@ -1602,7 +1616,7 @@ Also accepts the props of `HTMLAttributes<HTMLTableRowElement>`.
 
 ### TableHeader
 
-A header cell (`<th>`) of a `Table`.
+A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope="col"`) or a row header in `TableBody` (`scope="row"`, unless its `colSpan` makes it a heading for the rows below). Pass `scope` to override it.
 
 Also accepts the props of `ThHTMLAttributes<HTMLTableCellElement>`.
 
@@ -1620,7 +1634,7 @@ Also accepts the props of `TdHTMLAttributes<HTMLTableCellElement>`.
 
 Plain HTML classes: `hm-data-grid`, `hm-data-grid-body`, `hm-data-grid-cell`, `hm-data-grid-head`, `hm-data-grid-header-cell`, `hm-data-grid-row`, `hm-data-grid-sort-button`, `hm-data-grid-sort-icon`, `hm-data-grid-wrapper`
 
-Data attributes: `data-hoverable`, `data-striped`
+Data attributes: `data-hoverable`, `data-striped` on `hm-data-grid`
 
 ### DataGrid
 
@@ -1694,7 +1708,7 @@ type SortDirection = 'asc' | 'desc' | null
 
 Plain HTML classes: `hm-dialog`, `hm-dialog-body`, `hm-dialog-footer`, `hm-dialog-header`, `hm-dialog-overlay`
 
-Data attributes: `data-size`
+Data attributes: `data-size` on `hm-dialog`
 
 ### Dialog
 
@@ -1745,7 +1759,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-drawer`, `hm-drawer-overlay`
 
-Data attributes: `data-side`, `data-size`
+Data attributes: `data-side`, `data-size` on `hm-drawer`
 
 ### Drawer
 
@@ -1775,6 +1789,8 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-tooltip`, `hm-tooltip-content`, `hm-tooltip-positioner`
 
+Data attributes: `data-side` on `hm-tooltip-content`
+
 ### Tooltip
 
 A short description shown when its child is hovered or focused. The child must be focusable (for example a `Button`); it gets `aria-describedby` pointing at the tooltip, merged with any it already has. Closes on Escape.
@@ -1800,6 +1816,8 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'content'>
 `import {Popover} from 'harmonium/popover'` (or from `'harmonium'`)
 
 Plain HTML classes: `hm-popover`, `hm-popover-content`, `hm-popover-positioner`, `hm-popover-trigger`
+
+Data attributes: `data-side` on `hm-popover-content`
 
 ### Popover
 
@@ -1828,7 +1846,7 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'content'>
 
 Plain HTML classes: `hm-menu`, `hm-menu-item`, `hm-menu-label`, `hm-menu-positioner`, `hm-menu-separator`
 
-Data attributes: `data-variant`
+Data attributes: `data-side` on `hm-menu`; `data-disabled`, `data-highlighted`, `data-variant` on `hm-menu-item`
 
 ### Menu
 
@@ -1883,7 +1901,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-command-palette`, `hm-command-palette-empty`, `hm-command-palette-group-label`, `hm-command-palette-input`, `hm-command-palette-item`, `hm-command-palette-list`, `hm-command-palette-overlay`
 
-Data attributes: `data-highlighted`
+Data attributes: `data-highlighted` on `hm-command-palette-item`
 
 ### CommandPalette
 
@@ -1928,7 +1946,7 @@ Fields:
 
 Plain HTML classes: `hm-toast-container`, `hm-toast-dismiss`, `hm-toast-message`, `hm-toast-toast`
 
-Data attributes: `data-position`, `data-variant`
+Data attributes: `data-position` on `hm-toast-container`; `data-ending-style`, `data-starting-style`, `data-swipe-direction`, `data-swiping`, `data-variant` on `hm-toast-toast`
 
 ### ToastProvider
 
@@ -1979,7 +1997,7 @@ Fields:
 
 Plain HTML classes: `hm-stepper`, `hm-stepper-connector`, `hm-stepper-content`, `hm-stepper-description`, `hm-stepper-indicator`, `hm-stepper-label`, `hm-stepper-step`
 
-Data attributes: `data-orientation`, `data-state`
+Data attributes: `data-orientation` on `hm-stepper`; `data-state` on `hm-stepper-connector`, `hm-stepper-indicator`
 
 ### Stepper
 
@@ -2023,7 +2041,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 Plain HTML classes: `hm-pricing-table`, `hm-pricing-table-amount`, `hm-pricing-table-card`, `hm-pricing-table-card-footer`, `hm-pricing-table-card-header`, `hm-pricing-table-card-price`, `hm-pricing-table-feature`, `hm-pricing-table-feature-check`, `hm-pricing-table-features`, `hm-pricing-table-period`
 
-Data attributes: `data-featured`, `data-included`
+Data attributes: `data-featured` on `hm-pricing-table-card`; `data-included` on `hm-pricing-table-feature`
 
 ### PricingTable
 
@@ -2135,7 +2153,7 @@ type Breakpoint = keyof typeof breakpoints
 A prop value that can change with screen width: a single value, or an object keyed by breakpoint (`{base: 'sm', md: 'lg'}`), where each key applies from that breakpoint up.
 
 ```ts
-type ResponsiveValue<T> = T | {base?: T; sm?: T; md?: T; lg?: T; xl?: T}
+type ResponsiveValue<T> = T | ({base?: T} & {[key in Breakpoint]?: T})
 ```
 
 ---

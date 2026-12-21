@@ -17,13 +17,16 @@
   color: var(--harmonium-color-text);
   font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
+  /* Page links (plain HTML, harmonium_ex) */
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--harmonium-transition-duration-fast) ease,
     border-color var(--harmonium-transition-duration-fast) ease;
 }
 
-.button:hover:not(:disabled) {
+/* Not the current page: its text would lose contrast on the hover color */
+.button:hover:not(:disabled, [data-active]) {
   background: var(--harmonium-color-surface-hover);
 }
 

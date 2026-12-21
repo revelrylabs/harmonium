@@ -421,6 +421,109 @@ also be a `Phoenix.LiveView.JS` command, e.g.
 Without `harmonium.js`, the input shows the chosen label and the form
 submits the current value, but you can't search.
 
+### Tables, Pagination and Breadcrumbs
+
+`hm_table`, `hm_pagination` and `hm_breadcrumbs` render React's markup and
+need no JavaScript (`harmonium.js` only refines the table's scroll
+container, below). `hm_table` follows the `table` in Phoenix's generated
+`core_components`, so LiveView streams work: inserting or deleting a row
+changes only that row on the page. Pagination links patch the LiveView, so
+`handle_params/3` loads the page without a full page load:
+
+```elixir
+@per_page 10
+
+def mount(_params, _session, socket), do: {:ok, socket}
+
+def handle_params(params, _uri, socket) do
+  total_pages = max(1, ceil(Accounts.count_users() / @per_page))
+  page = params |> Map.get("page", "1") |> String.to_integer() |> max(1) |> min(total_pages)
+
+  {:noreply,
+   socket
+   |> assign(page: page, total_pages: total_pages)
+   |> stream(:users, Accounts.list_users(page: page, per_page: @per_page), reset: true)}
+end
+
+def handle_event("delete", %{"id" => id}, socket) do
+  user = Accounts.get_user!(id)
+  {:ok, _} = Accounts.delete_user(user)
+  {:noreply, stream_delete(socket, :users, user)}
+end
+```
+
+```heex
+<.hm_breadcrumbs>
+  <:item navigate={~p"/requests"}>Supply requests</:item>
+  <:item navigate={~p"/requests/#{@request}"}>200 cases of water to KBTR</:item>
+  <:item>Flight 3</:item>
+</.hm_breadcrumbs>
+
+<.hm_heading level={1} id="users-title">Users</.hm_heading>
+
+<.hm_table
+  id="users"
+  rows={@streams.users}
+  row_navigate={fn {_id, user} -> ~p"/users/#{user}" end}
+  aria-labelledby="users-title"
+  striped
+  hoverable
+>
+  <:col :let={{_id, user}} label="Name">{user.name}</:col>
+  <:col :let={{_id, user}} label="Email">{user.email}</:col>
+  <:col :let={{_id, user}} label="Role">{user.role}</:col>
+  <:action :let={{_id, user}}>
+    <.hm_button
+      variant="ghost"
+      size="sm"
+      phx-click="delete"
+      phx-value-id={user.id}
+      aria-label={"Delete #{user.name}"}
+    >
+      Delete
+    </.hm_button>
+  </:action>
+  <:empty>No users yet.</:empty>
+</.hm_table>
+
+<.hm_pagination page={@page} total_pages={@total_pages} patch={&~p"/users?page=#{&1}"} />
+```
+
+- `hm_table` puts `id` on the `<tbody>` (with `phx-update="stream"` for a
+  stream) and other attributes on the `<table>`. Rows get their ids from
+  the stream, or from `row_id` for a list. `row_item` maps each row before
+  the slots get it.
+- Clickable rows: `row_navigate` or `row_patch` (a function from a row to
+  a path) turn the first column's content into a link to it, so keyboard
+  and screen reader users can open the row, and a click anywhere else in
+  the row (outside `action`) follows it too. `row_click`, as in
+  `core_components`, takes a function from a row to a `phx-click` event or
+  `JS` command; the first column's content becomes a button that runs it.
+  Keep other links and buttons out of the first column (put them in
+  `action`), so controls aren't nested.
+- The `action` slot fills a last column whose header is read only by
+  screen readers (`actions_label`, "Actions").
+- The `empty` slot shows in a full-width row while there are no rows,
+  including after a stream's last row is deleted.
+- `responsive` (on by default) scrolls a wide table sideways inside its
+  container instead of widening the page. While it overflows, the
+  container is a keyboard Tab stop, so it can be scrolled without a mouse,
+  and, when the table has an `aria-label` or `aria-labelledby`, a region
+  with that name. The server renders it focusable, so scrolling works
+  without JavaScript; `harmonium.js` removes the Tab stop while the table
+  fits, as React does.
+- `hm_pagination` shows at most `max_visible` (5) page numbers, always the
+  first and last, with an ellipsis for skipped pages. The current page has
+  `aria-current="page"`. "Previous" on the first page and "Next" on the
+  last are disabled buttons, which can't be focused. Pages are links from
+  `patch`, `navigate` or `href`, each a function from a page number to its
+  path; or, with `on_page_change="paginate"`, buttons that send the event
+  with `"page"`. `label`, `previous_label` and `next_label` rename them.
+- In `hm_breadcrumbs`, every item but the current page is a link
+  (`navigate`, `patch` or `href`, plus any other link attribute). The
+  current page is the last item unless one sets `current`; it has
+  `aria-current="page"` and is not a link. `separator` defaults to `/`.
+
 ## Interactive components
 
 Dialog, drawer, popover, tooltip, toast, menu, combobox, multi select and
@@ -457,6 +560,7 @@ LiveView patches in later:
 | `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs; F6 moves focus to the toasts |
 | `<hm-menu>` | `hm_menu` | Menu button pattern: Enter, Space or ArrowDown open on the first item (ArrowUp on the last); arrow keys wrap, Home/End, typeahead, disabled items skipped; Enter or Space clicks the item (so `phx-click` and links run) and closes; Escape or an outside click close and return focus to the trigger, Tab closes and moves on; positioned like the popover |
 | `<hm-combobox>`, `<hm-multi-select>` | `hm_combobox`, `hm_multi_select` | Typing sends the query to `on_search` after `debounce` ms (waiting for LiveView's reply before sending the next one) and opens the results below the input, at its width, flipping and staying on screen; WAI-ARIA combobox: ArrowDown/ArrowUp move the highlight (`aria-activedescendant`, `data-highlighted`), Enter or a click chooses, fills the hidden input(s) and fires the form's `phx-change`, and the choice is announced; Escape closes, then clears the typed text (never the selection); Tab and an outside click close; multi select adds and removes tags, arrow keys move between tags, Backspace or Delete removes one |
+| `<hm-scroll-region>` | `hm_table` (`responsive`) | Keeps the scroll container a Tab stop (and a named region) only while the table overflows, watching it resize, as React's `Table` does |
 | `<hm-app-shell>` | `hm_app_shell` | Below 768px the menu button opens the sidebar as a modal drawer (`role="dialog"`, named "Navigation" unless you give it an `aria-label`): focus moves in and stays, page scroll locks, a collapsed sidebar shows its labels; its close button, Escape, a backdrop click, choosing a sidebar item or widening past 768px close it and return focus to the menu button |
 | `<hm-sidebar>` | `hm_sidebar` | While `collapsed`, gives each item its label as a tooltip (`title`) |
 
@@ -479,7 +583,8 @@ plain HTML and CSS. Dialogs and drawers still render, but only your own
 buttons close them, and focus isn't managed. Toasts still show and dismiss from
 their button, but don't time out. Popovers, tooltips and dropdown menus stay
 closed, comboboxes and multi selects can't search (they still show and submit
-their value), and on phones the app shell's sidebar stays hidden.
+their value), on phones the app shell's sidebar stays hidden, and a responsive
+table's scroll container stays a Tab stop even when the table fits.
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.
@@ -518,7 +623,9 @@ Override CSS custom properties:
 | Switch | `.hm-switch` (`-input`, `-track`, `-thumb`, `-label`) | `data-size`; `data-disabled` on the track |
 | Badge | `.hm-badge` | `data-variant`, `data-size` |
 | Alert | `.hm-alert` | `data-variant` |
-| Table | `.hm-table` | `data-striped`, `data-hoverable` |
+| Table | `.hm-table` (`-responsive`, `-head`, `-body`, `-row`, `-header-cell`, `-cell`, `-row-link`, `-empty`, `-visually-hidden`) | `data-striped`, `data-hoverable`; `data-clickable` on rows |
+| Pagination | `.hm-pagination` (`-button`, `-ellipsis`) | `data-active` and `aria-current="page"` on the current page |
+| Breadcrumbs | `.hm-breadcrumbs` (`-list`, `-item`, `-link`, `-active`, `-separator`) | `aria-current="page"` on the current page |
 | Progress | `.hm-progress` | `data-variant`, `data-size` |
 | Spinner | `.hm-spinner` | `data-size` |
 | Separator | `.hm-separator` | `data-orientation`, `data-spacing` |

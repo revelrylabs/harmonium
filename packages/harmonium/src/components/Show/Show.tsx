@@ -1,7 +1,7 @@
 import * as React from 'react'
 import {clsx} from 'clsx'
 import styles from './Show.module.css'
-import type {Breakpoint} from '../../utils/responsive'
+import type {Breakpoint} from '../../tokens/breakpoints'
 
 export interface ShowProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Show content at this breakpoint and above */

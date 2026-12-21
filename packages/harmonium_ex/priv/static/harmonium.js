@@ -17,6 +17,8 @@
 //   <hm-app-shell> hm_app_shell: the sidebar drawer below 768px (focus trap,
 //                 Escape / backdrop / item click close, scroll lock)
 //   <hm-sidebar>  hm_sidebar: names a collapsed sidebar's items on hover
+//   <hm-scroll-region> hm_table: its scroll container is a keyboard-focusable
+//                 (and, when named, region) stop only while it overflows
 //
 // The positioning functions are exported for the tests; nothing here is public
 // API but the elements.
@@ -302,6 +304,14 @@ function viewportSize() {
   }
 }
 
+/** Runs `callback` when one of `elements` changes size, until stopped. */
+function onResize(callback, ...elements) {
+  if (typeof ResizeObserver === 'undefined') return () => {}
+  const observer = new ResizeObserver(callback)
+  for (const element of elements) observer.observe(element)
+  return () => observer.disconnect()
+}
+
 /**
  * Positions `positioner` (position: fixed) next to `anchor` on `side` and
  * keeps it there on scroll, resize and when either changes size. Sets
@@ -347,12 +357,9 @@ export function autoPosition(anchor, positioner, side, {matchWidth} = {}) {
   update()
   window.addEventListener('scroll', update, true)
   window.addEventListener('resize', update)
-  const sizes =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-  sizes?.observe(anchor)
-  sizes?.observe(positioner)
+  const stopResize = onResize(update, anchor, positioner)
   return () => {
-    sizes?.disconnect()
+    stopResize()
     window.removeEventListener('scroll', update, true)
     window.removeEventListener('resize', update)
   }
@@ -1633,6 +1640,66 @@ class HmSidebar extends HmElement {
   }
 }
 
+// The attributes that make a scroll container a focusable, named region.
+const REGION_ATTRS = ['tabindex', 'role', 'aria-label', 'aria-labelledby']
+
+/**
+ * <hm-scroll-region> wraps a scroll container (hm_table's responsive wrapper)
+ * that the server renders as a focusable region, so keyboard users can scroll
+ * it without this script. As React's Table does, it keeps the container a
+ * Tab stop (and a named region) only while it overflows, and drops those
+ * attributes while everything fits. The component keeps them across LiveView
+ * re-renders with `JS.ignore_attributes`.
+ */
+class HmScrollRegion extends HmElement {
+  // The table, too: it can grow without its container resizing (more rows).
+  parts() {
+    const el = this.firstElementChild
+    return [el, el?.firstElementChild]
+  }
+
+  setup(el, content) {
+    // The attributes the server rendered, restored while it overflows.
+    const region = new Map(
+      REGION_ATTRS.filter((name) => el.hasAttribute(name)).map((name) => [
+        name,
+        el.getAttribute(name),
+      ]),
+    )
+    // Idempotent, so it can also undo a patch that put the attributes back
+    // (LiveView's first render after connecting, before ignore_attributes).
+    const sync = () => {
+      const overflowing =
+        el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight
+      for (const name of REGION_ATTRS) {
+        const value = overflowing ? region.get(name) : undefined
+        if (value === undefined) {
+          if (el.hasAttribute(name)) el.removeAttribute(name)
+        } else if (el.getAttribute(name) !== value) {
+          el.setAttribute(name, value)
+        }
+      }
+    }
+    sync()
+    const onChange = (records) => {
+      // A new value from the server (the table renamed) is kept.
+      for (const {attributeName} of records) {
+        const value = el.getAttribute(attributeName)
+        if (value !== null) region.set(attributeName, value)
+      }
+      sync()
+    }
+    this.onCleanup(() => {
+      for (const [name, value] of region) el.setAttribute(name, value)
+    })
+    this.observe(el, onChange, {
+      attributes: true,
+      attributeFilter: REGION_ATTRS,
+    })
+    this.onCleanup(onResize(sync, el, content))
+  }
+}
+
 const elements = {
   'hm-overlay': HmOverlay,
   'hm-popover': HmPopover,
@@ -1643,6 +1710,7 @@ const elements = {
   'hm-multi-select': HmMultiSelect,
   'hm-app-shell': HmAppShell,
   'hm-sidebar': HmSidebar,
+  'hm-scroll-region': HmScrollRegion,
 }
 
 // Importing twice (e.g. a bundle and a <script> tag) is harmless.

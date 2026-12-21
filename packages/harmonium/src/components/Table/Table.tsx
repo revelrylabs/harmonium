@@ -119,21 +119,28 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
 
 Table.displayName = 'Table'
 
-/** The `<thead>` of a `Table`. */
+/** The section a `TableHeader` is in, which sets its default `scope`. */
+const TableSectionContext = React.createContext<'head' | 'body' | undefined>(undefined)
+
+/** The `<thead>` of a `Table`. Its `TableHeader`s get `scope="col"`. */
 export const TableHead = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({className, ...props}, ref) => (
-  <thead ref={ref} className={clsx(styles.head, className)} {...props} />
+  <TableSectionContext.Provider value="head">
+    <thead ref={ref} className={clsx(styles.head, className)} {...props} />
+  </TableSectionContext.Provider>
 ))
 TableHead.displayName = 'TableHead'
 
-/** The `<tbody>` of a `Table`. */
+/** The `<tbody>` of a `Table`. Its `TableHeader`s get `scope="row"`. */
 export const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({className, ...props}, ref) => (
-  <tbody ref={ref} className={clsx(styles.body, className)} {...props} />
+  <TableSectionContext.Provider value="body">
+    <tbody ref={ref} className={clsx(styles.body, className)} {...props} />
+  </TableSectionContext.Provider>
 ))
 TableBody.displayName = 'TableBody'
 
@@ -146,13 +153,22 @@ export const TableRow = React.forwardRef<
 ))
 TableRow.displayName = 'TableRow'
 
-/** A header cell (`<th>`) of a `Table`. */
+/**
+ * A header cell (`<th>`) of a `Table`: a column header in `TableHead`
+ * (`scope="col"`) or a row header in `TableBody` (`scope="row"`, unless its
+ * `colSpan` makes it a heading for the rows below). Pass `scope` to override
+ * it.
+ */
 export const TableHeader = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
->(({className, ...props}, ref) => (
-  <th ref={ref} className={clsx(styles.headerCell, className)} {...props} />
-))
+>(({className, ...props}, ref) => {
+  const section = React.useContext(TableSectionContext)
+  const heading = Number(props.colSpan) > 1
+  const scope =
+    section === 'head' ? 'col' : section === 'body' && !heading ? 'row' : undefined
+  return <th ref={ref} scope={scope} className={clsx(styles.headerCell, className)} {...props} />
+})
 TableHeader.displayName = 'TableHeader'
 
 /** A data cell (`<td>`) of a `Table`. */

@@ -2167,13 +2167,16 @@ a.hm-button[aria-disabled='true'] {
   color: var(--harmonium-color-text);
   font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
+  /* Page links (plain HTML, harmonium_ex) */
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--harmonium-transition-duration-fast) ease,
     border-color var(--harmonium-transition-duration-fast) ease;
 }
 
-.hm-pagination-button:hover:not(:disabled) {
+/* Not the current page: its text would lose contrast on the hover color */
+.hm-pagination-button:hover:not(:disabled, [data-active]) {
   background: var(--harmonium-color-surface-hover);
 }
 
@@ -3488,6 +3491,69 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-table[data-hoverable] .hm-table-body .hm-table-row:hover {
   background: var(--harmonium-color-surface-hover);
+}
+
+/*
+ * Plain-HTML and Phoenix table extras; React's Table doesn't render these.
+ * The empty-state row sits in its own <tbody> right after the body and shows
+ * only while the body has no rows, so a LiveView stream shows it again once
+ * its last row is deleted.
+ */
+.hm-table-body:has(> .hm-table-row) + .hm-table-empty {
+  display: none;
+}
+
+.hm-table-empty .hm-table-cell {
+  padding: var(--harmonium-spacing-lg) var(--harmonium-spacing-md);
+  color: var(--harmonium-color-text-muted);
+  text-align: center;
+}
+
+/* Rows that respond to a click (Phoenix `row_click`) */
+.hm-table-row[data-clickable] {
+  cursor: pointer;
+}
+
+/*
+ * Header text for screen readers only (e.g. the actions column's name). Not
+ * absolutely positioned: that would escape the scroll container and widen
+ * the page.
+ */
+.hm-table-visually-hidden {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The first cell's link or button in a clickable row (Phoenix `row_navigate`,
+ * `row_patch`, `row_click`), so keyboard and screen reader users can open
+ * the row too.
+ */
+.hm-table-row-link {
+  padding: 0;
+  border: 0;
+  border-radius: var(--harmonium-radius-sm);
+  background: none;
+  color: var(--harmonium-color-text-accent);
+  font: inherit;
+  font-weight: var(--harmonium-font-weight-medium);
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hm-table-row-link:hover {
+  text-decoration: underline;
+}
+
+.hm-table-row-link:focus-visible {
+  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline-offset: 2px;
 }
 
 

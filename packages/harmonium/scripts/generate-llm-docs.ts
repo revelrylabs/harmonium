@@ -21,7 +21,7 @@
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
 import {join, relative, sep} from 'path'
 import ts from 'typescript'
-import {toKebab, protect, extractClassNames, globalClassName} from './css-classes'
+import {toKebab, protect, extractClassNames, extractDataAttributes, globalClassName} from './css-classes'
 
 const PKG = join(import.meta.dirname, '..')
 const ROOT = join(PKG, '..', '..')
@@ -74,8 +74,15 @@ interface Family {
   entries: Entry[]
   /** Plain-HTML classes from harmonium.css. */
   classes: string[]
+  /** Every `data-*` attribute the components set or the styles use. */
   dataAttributes: string[]
+  /** The plain-HTML class each styled `data-*` attribute goes on: class -> attributes. */
+  dataAttributesByClass: Record<string, string[]>
+  /** Attributes that also take a per-breakpoint form (`data-gap` -> `data-gap-md`). */
+  responsiveDataAttributes: string[]
 }
+
+const BREAKPOINTS = ['sm', 'md', 'lg', 'xl']
 
 const problems: string[] = []
 
@@ -217,6 +224,8 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       entries: [],
       classes: [],
       dataAttributes: [],
+      dataAttributesByClass: {},
+      responsiveDataAttributes: [],
     })
   }
   const family = families.get(familyName)!
@@ -275,18 +284,44 @@ for (const family of families.values()) {
   const dir = join(SRC, 'components', family.name)
   if (!existsSync(dir)) continue
   if (!family.category) problems.push(`${family.name}: no export has a @category tag`)
-  for (const file of readdirSync(dir)) {
+  const kebab = toKebab(family.name)
+  const byClass = new Map<string, Set<string>>()
+  for (const file of readdirSync(dir).sort()) {
     if (file.endsWith('.module.css')) {
       const {masked} = protect(readFileSync(join(dir, file), 'utf8'))
-      const kebab = toKebab(family.name)
       family.classes.push(...extractClassNames(masked).map((cls) => globalClassName(kebab, cls)))
+      for (const [cls, attrs] of extractDataAttributes(masked)) {
+        const global = globalClassName(kebab, cls)
+        byClass.set(global, new Set([...(byClass.get(global) ?? []), ...attrs]))
+      }
     } else if (/\.tsx$/.test(file) && !file.includes('.test.')) {
-      const found = readFileSync(join(dir, file), 'utf8').match(/\bdata-[a-z-]+(?==)/g) ?? []
-      family.dataAttributes.push(...found)
+      const source = readFileSync(join(dir, file), 'utf8')
+      for (const match of source.matchAll(/\bdata-[a-z-]+(?==)/g)) {
+        family.dataAttributes.push(match[0])
+        // The class of the JSX element it is set on, when the tag names one.
+        const tag = source.slice(source.lastIndexOf('<', match.index), match.index)
+        const cls = tag.match(/\bstyles\.([a-zA-Z0-9]+)/)?.[1]
+        if (!cls) continue
+        const global = globalClassName(kebab, cls)
+        byClass.set(global, new Set([...(byClass.get(global) ?? []), match[0]]))
+      }
     }
   }
+  // Fold per-breakpoint forms (data-gap-md) into their attribute (data-gap).
+  const all = new Set([...family.dataAttributes, ...[...byClass.values()].flatMap((a) => [...a])])
+  const base = (attr: string) => {
+    const m = attr.match(/^(data-.+)-([a-z]+)$/)
+    return m && BREAKPOINTS.includes(m[2]) && all.has(m[1]) ? m[1] : attr
+  }
+  const responsive = new Set([...all].filter((a) => base(a) !== a).map(base))
   family.classes = [...new Set(family.classes)].sort()
-  family.dataAttributes = [...new Set(family.dataAttributes)].sort()
+  family.dataAttributes = [...new Set([...all].map(base))].sort()
+  family.dataAttributesByClass = Object.fromEntries(
+    [...byClass]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([cls, attrs]) => [cls, [...new Set([...attrs].map(base))].sort()]),
+  )
+  family.responsiveDataAttributes = [...responsive].sort()
 }
 
 const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8'))
@@ -355,13 +390,40 @@ function renderEntry(e: Entry): string {
   return out.join('\n')
 }
 
+const code = (items: string[]) => items.map((c) => `\`${c}\``).join(', ')
+
+/**
+ * `data-*` attributes grouped by the classes they go on, root class first:
+ * "`data-striped` on `hm-table`; `data-clickable` on `hm-table-row`".
+ */
+function dataAttributesLine(f: Family): string {
+  const root = `hm-${toKebab(f.name)}`
+  const classesOf = new Map<string, string[]>()
+  for (const [cls, attrs] of Object.entries(f.dataAttributesByClass)) {
+    for (const attr of attrs) classesOf.set(attr, [...(classesOf.get(attr) ?? []), cls])
+  }
+  const groups = new Map<string, string[]>()
+  for (const attr of f.dataAttributes) {
+    const key = (classesOf.get(attr) ?? []).join(' ')
+    groups.set(key, [...(groups.get(key) ?? []), attr])
+  }
+  const rank = (key: string) => (key === root ? 0 : key ? 1 : 2)
+  const parts = [...groups]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([key, attrs]) => (key ? `${code(attrs)} on ${code(key.split(' '))}` : code(attrs)))
+  const responsive = f.responsiveDataAttributes.length
+    ? `. Per breakpoint: ${code(f.responsiveDataAttributes.map((a) => `${a}-{${BREAKPOINTS.join(',')}}`))}`
+    : ''
+  return parts.join('; ') + responsive
+}
+
 function renderFamily(f: Family): string {
   const values = f.entries.filter((e) => e.kind !== 'type').map((e) => e.name)
   const out = [`## ${familyTitle(f)}`, '']
   const alsoRoot = f.import === 'harmonium' ? '' : " (or from `'harmonium'`)"
   if (values.length) out.push(`\`import {${values.join(', ')}} from '${f.import}'\`${alsoRoot}`)
   if (f.classes.length) out.push('', `Plain HTML classes: ${f.classes.map((c) => `\`${c}\``).join(', ')}`)
-  if (f.dataAttributes.length) out.push('', `Data attributes: ${f.dataAttributes.map((c) => `\`${c}\``).join(', ')}`)
+  if (f.dataAttributes.length) out.push('', `Data attributes: ${dataAttributesLine(f)}`)
   for (const e of f.entries) out.push('', renderEntry(e))
   return out.join('\n')
 }

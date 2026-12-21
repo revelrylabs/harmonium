@@ -1,4 +1,4 @@
-export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl'
+import {breakpoints, type Breakpoint} from '../tokens/breakpoints'
 
 /**
  * A prop value that can change with screen width: a single value, or an
@@ -7,9 +7,9 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl'
  */
 export type ResponsiveValue<T> =
   | T
-  | {base?: T; sm?: T; md?: T; lg?: T; xl?: T}
+  | ({base?: T} & {[key in Breakpoint]?: T})
 
-const BREAKPOINTS: Breakpoint[] = ['sm', 'md', 'lg', 'xl']
+const BREAKPOINTS = Object.keys(breakpoints) as Breakpoint[]
 
 /**
  * Check if a value is a responsive object. Any plain object counts, so an
@@ -17,7 +17,7 @@ const BREAKPOINTS: Breakpoint[] = ['sm', 'md', 'lg', 'xl']
  */
 function isResponsiveObject<T>(
   value: ResponsiveValue<T>,
-): value is {base?: T; sm?: T; md?: T; lg?: T; xl?: T} {
+): value is Exclude<ResponsiveValue<T>, T> {
   if (value === null || value === undefined) return false
   if (typeof value !== 'object') return false
   return !Array.isArray(value)

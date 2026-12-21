@@ -169,6 +169,7 @@ function DataGridInner<T>(
             {columns.map((col) => (
               <th
                 key={col.key}
+                scope="col"
                 className={styles.headerCell}
                 style={col.width ? {width: col.width} : undefined}
                 aria-sort={

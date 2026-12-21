@@ -77,6 +77,19 @@ defmodule Harmonium.ComponentsTest do
         ~H|<.hm_empty_state_action class="x-consumer">Action</.hm_empty_state_action>|,
       hm_text: ~H|<.hm_text class="x-consumer">Text</.hm_text>|,
       hm_heading: ~H|<.hm_heading class="x-consumer">Heading</.hm_heading>|,
+      hm_table: ~H"""
+      <.hm_table id="t" class="x-consumer" rows={[1]}>
+        <:col :let={n} label="N">{n}</:col>
+      </.hm_table>
+      """,
+      hm_pagination:
+        ~H|<.hm_pagination class="x-consumer" page={1} total_pages={3} href={&"/?page=#{&1}"} />|,
+      hm_breadcrumbs: ~H"""
+      <.hm_breadcrumbs class="x-consumer">
+        <:item href="/">Home</:item>
+        <:item>Here</:item>
+      </.hm_breadcrumbs>
+      """,
       hm_data_grid_wrapper:
         ~H|<.hm_data_grid_wrapper class="x-consumer">Grid</.hm_data_grid_wrapper>|,
       hm_data_grid: ~H|<.hm_data_grid class="x-consumer">
@@ -1234,6 +1247,437 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, ".hm-file-upload", "data-disabled") == ""
       assert count(html, ".hm-file-upload > .hm-file-upload-placeholder") == 1
       assert count(html, ".hm-stat > .hm-stat-label + .hm-stat-value") == 1
+    end
+  end
+
+  describe "table, pagination and breadcrumbs" do
+    defp users(n) do
+      for i <- 1..n//1, do: %{id: i, name: "User #{i}", email: "u#{i}@example.com", role: "Pilot"}
+    end
+
+    defp texts_of(html, selector),
+      do: html |> LazyHTML.query(selector) |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+
+    test "hm_table renders header and body rows with React's classes" do
+      assigns = %{users: users(3)}
+
+      html =
+        parse(~H"""
+        <.hm_table id="users" rows={@users} row_id={&"user-#{&1.id}"} aria-label="Users" striped>
+          <:col :let={user} label="Name">{user.name}</:col>
+          <:col :let={user} label="Email" class="email">{user.email}</:col>
+          <:col :let={user} label="Role">{user.role}</:col>
+        </.hm_table>
+        """)
+
+      assert count(html, ".hm-table-responsive > table.hm-table") == 1
+      assert html_attr(html, "table", "data-striped") == ""
+      assert html_attr(html, "table", "data-hoverable") == nil
+      assert html_attr(html, "table", "aria-label") == "Users"
+
+      assert texts_of(html, "thead.hm-table-head > tr.hm-table-row > th") == [
+               "Name",
+               "Email",
+               "Role"
+             ]
+
+      assert html |> LazyHTML.query("th.hm-table-header-cell") |> LazyHTML.attribute("scope") ==
+               ~w(col col col)
+
+      assert html_attr(html, "tbody.hm-table-body", "id") == "users"
+      assert html_attr(html, "tbody.hm-table-body", "phx-update") == nil
+
+      assert html |> LazyHTML.query("tbody > tr.hm-table-row") |> LazyHTML.attribute("id") ==
+               ~w(user-1 user-2 user-3)
+
+      assert count(html, "tbody td.hm-table-cell") == 9
+      assert texts_of(html, "td.email") == ~w(u1@example.com u2@example.com u3@example.com)
+      assert count(html, ".hm-table-empty") == 0
+    end
+
+    test "hm_table's responsive wrapper is a focusable region named like the table" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_table id="a" rows={[]} aria-label="Users"><:col label="N" /></.hm_table>
+        <.hm_table id="b" rows={[]} aria-labelledby="title"><:col label="N" /></.hm_table>
+        <.hm_table id="c" rows={[]}><:col label="N" /></.hm_table>
+        <.hm_table id="d" rows={[]} responsive={false}><:col label="N" /></.hm_table>
+        """)
+
+      wrappers = LazyHTML.query(html, ".hm-table-responsive")
+      assert LazyHTML.attribute(wrappers, "tabindex") == ~w(0 0 0)
+      assert LazyHTML.attribute(wrappers, "role") == ~w(region region)
+      assert LazyHTML.attribute(wrappers, "aria-label") == ["Users"]
+      assert LazyHTML.attribute(wrappers, "aria-labelledby") == ["title"]
+      assert count(html, ".hm-table") == 4
+      assert count(html, ".hm-table-responsive > .hm-table") == 3
+
+      # harmonium.js keeps the Tab stop only while the table overflows, and
+      # LiveView leaves those attributes to it.
+      assert count(html, "hm-scroll-region[style='display: contents'] > .hm-table-responsive") ==
+               3
+
+      [mounted | _] =
+        html |> LazyHTML.query(".hm-table-responsive") |> LazyHTML.attribute("phx-mounted")
+
+      assert [["ignore_attrs", %{"attrs" => ~w(tabindex role aria-label aria-labelledby)}]] =
+               JSON.decode!(mounted)
+    end
+
+    test "hm_table shows the empty slot in a full-width row when there are no rows" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_table id="users" rows={[]}>
+          <:col label="Name" />
+          <:col label="Email" />
+          <:action>Edit</:action>
+          <:empty>No users yet.</:empty>
+        </.hm_table>
+        """)
+
+      assert count(html, "tbody.hm-table-body > tr") == 0
+      assert count(html, "tbody.hm-table-body + tbody.hm-table-empty") == 1
+      assert html_attr(html, ".hm-table-empty td.hm-table-cell", "colspan") == "3"
+      assert texts_of(html, ".hm-table-empty td") == ["No users yet."]
+
+      html =
+        parse(~H"""
+        <.hm_table id="users" rows={[1]}>
+          <:col :let={n} label="N">{n}</:col>
+          <:empty>No users yet.</:empty>
+        </.hm_table>
+        """)
+
+      assert count(html, ".hm-table-empty") == 0
+    end
+
+    test "hm_table with a stream sets phx-update and takes row ids from the stream" do
+      assigns = %{
+        streams: %{users: Phoenix.LiveView.LiveStream.new(:users, "0", users(2), [])}
+      }
+
+      html =
+        parse(~H"""
+        <.hm_table id="users" rows={@streams.users} row_click={fn {id, _} -> "show-#{id}" end}>
+          <:col :let={{_id, user}} label="Name">{user.name}</:col>
+          <:action :let={{id, _user}}><button phx-value-id={id}>Delete</button></:action>
+          <:empty>No users yet.</:empty>
+        </.hm_table>
+        """)
+
+      assert html_attr(html, "tbody#users", "phx-update") == "stream"
+
+      assert html |> LazyHTML.query("tbody#users > tr") |> LazyHTML.attribute("id") ==
+               ~w(users-1 users-2)
+
+      assert html |> LazyHTML.query("tbody#users > tr") |> LazyHTML.attribute("data-clickable") ==
+               ["", ""]
+
+      assert html_attr(html, "#users-1 td:first-child", "phx-click") == "show-users-1"
+
+      # The first column is a button that runs the same click, for the keyboard.
+      assert html_attr(html, "#users-1 td:first-child > button.hm-table-row-link", "phx-click") ==
+               "show-users-1"
+
+      assert html_attr(html, "#users-1 td:first-child > button", "type") == "button"
+      assert texts_of(html, "#users-1 td:first-child > button") == ["User 1"]
+      assert count(html, "#users-1 td:last-child .hm-table-row-link") == 0
+      assert html_attr(html, "#users-1 td:last-child button", "phx-value-id") == "users-1"
+      assert html_attr(html, "#users-1 td:last-child", "phx-click") == nil
+      assert count(html, "#users-1 td:last-child > .hm-group[data-gap=sm]") == 1
+      assert texts_of(html, "thead th .hm-table-visually-hidden") == ["Actions"]
+
+      # A stream's rows aren't known on later renders, so its empty row is
+      # always rendered; CSS shows it only while the body has no rows.
+      assert count(html, "tbody#users + tbody.hm-table-empty") == 1
+    end
+
+    test "hm_table's row_navigate and row_patch link the first column and click the rest" do
+      assigns = %{users: users(2)}
+
+      html =
+        parse(~H"""
+        <.hm_table id="u" rows={@users} row_id={&"u-#{&1.id}"} row_navigate={&"/users/#{&1.id}"}>
+          <:col :let={user} label="Name">{user.name}</:col>
+          <:col :let={user} label="Email">{user.email}</:col>
+          <:action><button>Delete</button></:action>
+        </.hm_table>
+        """)
+
+      assert html_attr(html, "#u-1 td:first-child > a.hm-table-row-link", "href") == "/users/1"
+      assert html_attr(html, "#u-1 td:first-child > a", "data-phx-link") == "redirect"
+      assert texts_of(html, "#u-2 td:first-child > a") == ["User 2"]
+      assert html_attr(html, "#u-1", "data-clickable") == ""
+      # The link cell has no phx-click, so a click on the link isn't followed twice.
+      assert html_attr(html, "#u-1 td:first-child", "phx-click") == nil
+
+      assert [["navigate", %{"href" => "/users/1"}]] =
+               JSON.decode!(html_attr(html, "#u-1 td:nth-child(2)", "phx-click"))
+
+      assert html_attr(html, "#u-1 td:last-child", "phx-click") == nil
+      assert count(html, "button.hm-table-row-link") == 0
+
+      html =
+        parse(~H"""
+        <.hm_table id="u" rows={@users} row_id={&"u-#{&1.id}"} row_patch={&"/users?open=#{&1.id}"}>
+          <:col :let={user} label="Name">{user.name}</:col>
+          <:col :let={user} label="Email">{user.email}</:col>
+        </.hm_table>
+        """)
+
+      assert html_attr(html, "#u-2 td:first-child > a", "href") == "/users?open=2"
+      assert html_attr(html, "#u-2 td:first-child > a", "data-phx-link") == "patch"
+
+      assert [["patch", %{"href" => "/users?open=2"}]] =
+               JSON.decode!(html_attr(html, "#u-2 td:nth-child(2)", "phx-click"))
+    end
+
+    test "hm_table rows without a row action aren't clickable" do
+      assigns = %{users: users(1)}
+
+      html =
+        parse(~H"""
+        <.hm_table id="u" rows={@users}>
+          <:col :let={user} label="Name">{user.name}</:col>
+        </.hm_table>
+        """)
+
+      assert count(html, ".hm-table-row-link") == 0
+      assert count(html, "[data-clickable]") == 0
+      assert count(html, "[phx-click]") == 0
+    end
+
+    test "hm_table takes one row action, as a function" do
+      assigns = %{}
+
+      assert_raise ArgumentError, ~r/only one of row_click, row_navigate or row_patch/, fn ->
+        rendered_to_string(~H"""
+        <.hm_table id="u" rows={[1]} row_click={& &1} row_navigate={&"/#{&1}"}>
+          <:col label="N" />
+        </.hm_table>
+        """)
+      end
+
+      assert_raise ArgumentError, ~r/row_navigate must be a function/, fn ->
+        rendered_to_string(~H"""
+        <.hm_table id="u" rows={[1]} row_navigate="/users"><:col label="N" /></.hm_table>
+        """)
+      end
+    end
+
+    test "hm_table passes rows through row_item" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_table id="t" rows={[{1, "a"}]} row_item={&elem(&1, 1)}>
+          <:col :let={letter} label="Letter">{letter}</:col>
+        </.hm_table>
+        """)
+
+      assert texts_of(html, "tbody td") == ["a"]
+    end
+
+    defp pagination(page, total, opts \\ []) do
+      assigns = %{page: page, total: total, max: Keyword.get(opts, :max_visible, 5)}
+
+      parse(~H"""
+      <.hm_pagination
+        page={@page}
+        total_pages={@total}
+        max_visible={@max}
+        patch={&"/users?page=#{&1}"}
+      />
+      """)
+    end
+
+    defp page_items(html) do
+      html
+      |> LazyHTML.query(".hm-pagination > *")
+      |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+    end
+
+    test "hm_pagination renders patch links with the current page announced" do
+      html = pagination(2, 4)
+
+      assert html_attr(html, "nav.hm-pagination", "aria-label") == "Pagination"
+      assert page_items(html) == ["‹", "1", "2", "3", "4", "›"]
+
+      assert html |> LazyHTML.query("a.hm-pagination-button") |> LazyHTML.attribute("href") ==
+               Enum.map([1, 1, 2, 3, 4, 3], &"/users?page=#{&1}")
+
+      assert html
+             |> LazyHTML.query("a.hm-pagination-button")
+             |> LazyHTML.attribute("data-phx-link")
+             |> Enum.uniq() == ["patch"]
+
+      assert html_attr(html, "[aria-current]", "aria-current") == "page"
+      assert texts_of(html, "a[aria-current=page][data-active]") == ["2"]
+      assert html_attr(html, "a[aria-label='Previous page']", "href") == "/users?page=1"
+      assert html_attr(html, "a[aria-label='Next page']", "href") == "/users?page=3"
+      assert count(html, "button") == 0
+    end
+
+    test "hm_pagination disables Previous on the first page and Next on the last" do
+      html = pagination(1, 4)
+      assert html_attr(html, "button[aria-label='Previous page']", "disabled") == ""
+
+      assert html_attr(html, "button[aria-label='Previous page']", "class") ==
+               "hm-pagination-button"
+
+      assert count(html, "a[aria-label='Previous page']") == 0
+      assert count(html, "a[aria-label='Next page']") == 1
+
+      html = pagination(4, 4)
+      assert html_attr(html, "button[aria-label='Next page']", "disabled") == ""
+      assert count(html, "a[aria-label='Next page']") == 0
+      assert count(html, "a[aria-label='Previous page']") == 1
+
+      html = pagination(1, 1)
+      assert count(html, "button[disabled]") == 2
+      assert page_items(html) == ["‹", "1", "›"]
+    end
+
+    test "hm_pagination windows the pages with ellipses, as React does" do
+      assert page_items(pagination(1, 20)) == ["‹", "1", "2", "3", "4", "…", "20", "›"]
+      assert page_items(pagination(10, 20)) == ["‹", "1", "…", "9", "10", "11", "…", "20", "›"]
+      assert page_items(pagination(20, 20)) == ["‹", "1", "…", "17", "18", "19", "20", "›"]
+      assert page_items(pagination(4, 20)) == ["‹", "1", "…", "3", "4", "5", "…", "20", "›"]
+      assert page_items(pagination(3, 20)) == ["‹", "1", "2", "3", "4", "…", "20", "›"]
+      assert page_items(pagination(5, 10, max_visible: 2)) == ["‹", "5", "6", "›"]
+      assert page_items(pagination(10, 10, max_visible: 1)) == ["‹", "10", "›"]
+      assert count(pagination(10, 20), "[aria-hidden=true].hm-pagination-ellipsis") == 2
+    end
+
+    test "hm_pagination clamps out-of-range pages" do
+      html = pagination(9, 4)
+      assert texts_of(html, "[aria-current=page]") == ["4"]
+      assert count(html, "button[aria-label='Next page'][disabled]") == 1
+
+      html = pagination(0, 0)
+      assert texts_of(html, "[aria-current=page]") == ["1"]
+    end
+
+    test "hm_pagination takes navigate, href, labels and replace" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_pagination
+          page={2}
+          total_pages={3}
+          navigate={&"/p/#{&1}"}
+          replace
+          label="Pages"
+          previous_label="Précédent"
+          next_label="Suivant"
+          id="pages"
+        />
+        """)
+
+      assert html_attr(html, "nav#pages", "aria-label") == "Pages"
+      assert html_attr(html, "a[aria-label='Précédent']", "href") == "/p/1"
+      assert html_attr(html, "a[aria-label='Suivant']", "data-phx-link") == "redirect"
+      assert html_attr(html, "a[aria-label='Suivant']", "data-phx-link-state") == "replace"
+
+      html = parse(~H|<.hm_pagination page={2} total_pages={3} href={&"/p/#{&1}"} />|)
+      assert html_attr(html, "a[aria-current]", "href") == "/p/2"
+      assert html_attr(html, "a[aria-current]", "data-phx-link") == nil
+    end
+
+    test "hm_pagination with on_page_change renders buttons that send the page" do
+      assigns = %{}
+
+      html = parse(~H|<.hm_pagination page={1} total_pages={3} on_page_change="paginate" />|)
+
+      assert count(html, "a") == 0
+
+      assert html
+             |> LazyHTML.query("button:not([disabled])")
+             |> LazyHTML.attribute("phx-value-page") ==
+               ~w(1 2 3 2)
+
+      assert html_attr(html, "button[aria-current=page]", "phx-click") == "paginate"
+      assert html_attr(html, "button[aria-label='Previous page']", "phx-click") == nil
+
+      assert html |> LazyHTML.query("button") |> LazyHTML.attribute("type") |> Enum.uniq() == [
+               "button"
+             ]
+    end
+
+    test "hm_pagination needs exactly one target" do
+      assigns = %{}
+
+      assert_raise ArgumentError,
+                   ~r/exactly one of patch, navigate, href or on_page_change/,
+                   fn ->
+                     rendered_to_string(~H|<.hm_pagination page={1} total_pages={3} />|)
+                   end
+
+      assert_raise ArgumentError, ~r/exactly one/, fn ->
+        rendered_to_string(
+          ~H|<.hm_pagination page={1} total_pages={3} href={&"/#{&1}"} on_page_change="p" />|
+        )
+      end
+
+      assert_raise ArgumentError, ~r/patch must be a function/, fn ->
+        rendered_to_string(~H|<.hm_pagination page={1} total_pages={3} patch="/users" />|)
+      end
+    end
+
+    test "hm_breadcrumbs links each step except the current page" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_breadcrumbs>
+          <:item navigate="/requests">Supply requests</:item>
+          <:item patch="/requests/7" class="x-step" data-test="req">200 cases of water to KBTR</:item>
+          <:item>Flight 3</:item>
+        </.hm_breadcrumbs>
+        """)
+
+      assert html_attr(html, "nav.hm-breadcrumbs", "aria-label") == "Breadcrumb"
+
+      assert texts_of(html, "ol.hm-breadcrumbs-list > li.hm-breadcrumbs-item > :first-child") ==
+               ["Supply requests", "200 cases of water to KBTR", "Flight 3"]
+
+      assert html |> LazyHTML.query("a.hm-breadcrumbs-link") |> LazyHTML.attribute("href") ==
+               ["/requests", "/requests/7"]
+
+      assert html_attr(html, "a[href='/requests']", "data-phx-link") == "redirect"
+      assert html_attr(html, "a.x-step", "data-phx-link") == "patch"
+      assert html_attr(html, "a.x-step", "data-test") == "req"
+
+      assert String.trim(html_attr(html, "span[aria-current=page]", "class")) ==
+               "hm-breadcrumbs-link hm-breadcrumbs-active"
+
+      assert texts_of(html, "[aria-current]") == ["Flight 3"]
+      assert texts_of(html, ".hm-breadcrumbs-separator[aria-hidden=true]") == ["/", "/"]
+    end
+
+    test "hm_breadcrumbs takes current, a separator and a label" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_breadcrumbs separator="›" label="Fil d'Ariane">
+          <:item href="/">Home</:item>
+          <:item href="/flights/3" current target="_blank">Flight 3</:item>
+          <:item href="/flights/3/edit" current={false}>Edit</:item>
+        </.hm_breadcrumbs>
+        """)
+
+      assert html_attr(html, "nav", "aria-label") == "Fil d'Ariane"
+      assert texts_of(html, ".hm-breadcrumbs-separator") == ["›", "›"]
+      assert texts_of(html, "span[aria-current=page]") == ["Flight 3"]
+      assert html_attr(html, "span[aria-current=page]", "href") == nil
+      assert html_attr(html, "span[aria-current=page]", "target") == nil
+      assert html |> LazyHTML.query("a") |> LazyHTML.attribute("href") == ["/", "/flights/3/edit"]
     end
   end
 
