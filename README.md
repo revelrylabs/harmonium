@@ -118,7 +118,7 @@ import 'harmonium/styles.layer.css' // instead of 'harmonium/styles.css'
 | Feature | Harmonium | MUI | Chakra UI | Mantine | shadcn/ui | Radix Themes |
 |---------|-----------|-----|-----------|---------|-----------|--------------|
 | **JS for one Button (gzip)** | 0.5 KB | 37.6 KB | 61.3 KB (with `ChakraProvider`) | 15.1 KB (with `MantineProvider`) | Varies (you own source) | 23.6 KB (with `Theme`) |
-| **JS for all components (gzip)** | 126.1 KB (15.7 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
+| **JS for all components (gzip)** | 126.1 KB (15.8 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
 | **CSS (gzip)** | 12.9 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
 | **Components** | 50 | 60+ | 50+ | 60+ | ~40 (copy-paste) | ~30 |
 | **Install & use** | `npm install`, import | `npm install`, import | `npm install`, import | `npm install`, import | CLI copies source into your repo | `npm install`, import |
@@ -145,7 +145,7 @@ Every number here is measured, not estimated. CI measures Harmonium on every pul
 | `Button` | 0.5 KB | 12.9 KB, all components |
 | `Dialog` | 23.4 KB | |
 | `AppShell` (its mobile drawer is a Base UI Dialog) | 24.1 KB | |
-| Every component | 126.1 KB (15.7 KB is Harmonium, the rest is Base UI) | |
+| Every component | 126.1 KB (15.8 KB is Harmonium, the rest is Base UI) | |
 
 How: each case is a one-line app (`export {Button} from 'harmonium'`) bundled with esbuild the way a production build would bundle it: through the package's `exports` and `sideEffects`, tree-shaken, minified, `NODE_ENV=production`, with React left out because your app already has it. Dependencies such as Base UI are included, because your app ships them. The stylesheet is measured as published. Sizes are gzip level 9.
 
