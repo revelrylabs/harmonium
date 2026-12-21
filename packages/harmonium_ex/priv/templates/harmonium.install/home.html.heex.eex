@@ -1,0 +1,52 @@
+<Layouts.flash_group flash={@flash} />
+<main
+  class="hm-container"
+  data-size="md"
+  data-padding="lg"
+  style="padding-block: var(--harmonium-spacing-3xl)"
+>
+  <.hm_stack gap="lg">
+    <.hm_group justify="between" align="center" wrap>
+      <.hm_group gap="sm" align="center">
+        <img src={~p"/images/logo.svg"} width="48" alt="" />
+        <.hm_heading level={1} size="md">Phoenix Framework</.hm_heading>
+        <.hm_badge variant="warning" size="sm">v{Application.spec(:phoenix, :vsn)}</.hm_badge>
+      </.hm_group>
+      <Layouts.theme_toggle />
+    </.hm_group>
+
+    <.hm_heading level={2} size="3xl">
+      Peace of mind from prototype to production.
+    </.hm_heading>
+    <.hm_text color="muted">
+      Build rich, interactive web applications quickly, with less code and fewer moving parts. Join our growing community of developers using Phoenix to craft APIs, HTML5 apps and more, for fun or at scale.
+    </.hm_text>
+
+    <.hm_group gap="sm" wrap>
+      <.hm_button href="https://phoenix.hexdocs.pm/overview.html" variant="primary" size="md">
+        <.icon name="hero-book-open" /> Guides &amp; Docs
+      </.hm_button>
+      <.hm_button href="https://github.com/phoenixframework/phoenix" variant="outline" size="md">
+        <.icon name="hero-code-bracket" /> Source Code
+      </.hm_button>
+      <.hm_button href={"https://github.com/phoenixframework/phoenix/blob/v#{Application.spec(:phoenix, :vsn)}/CHANGELOG.md"} variant="outline" size="md">
+        <.icon name="hero-clock" /> Changelog
+      </.hm_button>
+    </.hm_group>
+
+    <.hm_group gap="xs" wrap>
+      <.hm_button href="https://elixirforum.com" class="hm-button" data-variant="ghost" data-size="md" variant="ghost" size="md">
+        <.icon name="hero-chat-bubble-left-right" /> Discuss on the Elixir Forum
+      </.hm_button>
+      <.hm_button href="https://discord.gg/elixir" variant="ghost" size="md">
+        <.icon name="hero-chat-bubble-oval-left" /> Join our Discord server
+      </.hm_button>
+      <.hm_button href="https://elixir-slack.community/" variant="ghost" size="md">
+        <.icon name="hero-hashtag" /> Join us on Slack
+      </.hm_button>
+      <.hm_button href="https://fly.io/docs/elixir/getting-started/" variant="ghost" size="md">
+        <.icon name="hero-rocket-launch" /> Deploy your application
+      </.hm_button>
+    </.hm_group>
+  </.hm_stack>
+</main>

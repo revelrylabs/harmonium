@@ -1051,6 +1051,8 @@ a.hm-button[aria-disabled='true'] {
 
 /* === Container === */
 .hm-container {
+  /* width: 100% includes the padding, so a padded container fits its parent */
+  box-sizing: border-box;
   width: 100%;
   margin-left: auto;
   margin-right: auto;

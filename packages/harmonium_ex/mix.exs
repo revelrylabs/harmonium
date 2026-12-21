@@ -41,7 +41,7 @@ defmodule Harmonium.MixProject do
         "npm (React)" => "https://www.npmjs.com/package/harmonium",
         "Storybook" => "https://revelrylabs.github.io/harmonium"
       },
-      files: ~w(lib priv/static .formatter.exs mix.exs README.md LICENSE)
+      files: ~w(lib priv/static priv/templates .formatter.exs mix.exs README.md LICENSE)
     ]
   end
 

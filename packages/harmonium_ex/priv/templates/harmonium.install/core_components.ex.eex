@@ -1,0 +1,578 @@
+defmodule <%= @web_module %>.CoreComponents do
+  @moduledoc """
+  Provides core UI components.
+
+  These are the components Phoenix's generators (`mix phx.gen.live`,
+  `mix phx.gen.html`, `mix phx.gen.auth`) call, with the same names and
+  attributes, rendered with [Harmonium](https://hexdocs.pm/harmonium). You
+  may customize them in any way you want, based on your application growth
+  and needs.
+
+  Harmonium's own components (`<.hm_button>`, `<.hm_card>`, `<.hm_table>`,
+  ...) are imported in every template too. See `Harmonium.Components` and
+  Harmonium's README for the full list. Style your own markup with
+  Harmonium's `hm-*` classes and `data-*` attributes, and with plain CSS in
+  `assets/css/app.css` using the `--harmonium-*` custom properties.
+
+    * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
+
+    * [Phoenix.Component](https://phoenix-live-view.hexdocs.pm/Phoenix.Component.html) -
+      the component system used by Phoenix. Some components, such as `<.link>`
+      and `<.form>`, are defined there.
+
+  """
+  use Phoenix.Component<%= if @gettext do %>
+  use Gettext, backend: <%= @web_module %>.Gettext<% end %>
+  import Harmonium.Components, except: [translate_error: 1]
+
+  alias Phoenix.LiveView.JS
+
+  @doc """
+  Renders flash notices as Harmonium toasts. Put them in a
+  `hm_toast_container/1`, as `<%= @web_module %>.Layouts.flash_group/1` does.
+
+  Info notices dismiss themselves after five seconds (pausing while hovered
+  or focused); errors stay until dismissed.
+
+  ## Examples
+
+      <.flash kind={:info} flash={@flash} />
+      <.flash
+        id="welcome-back"
+        kind={:info}
+        phx-mounted={show("#welcome-back") |> JS.remove_attribute("hidden")}
+        hidden
+      >
+        Welcome Back!
+      </.flash>
+  """
+  attr :id, :string, doc: "the optional id of flash container"
+  attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
+  attr :title, :string, default: nil
+  attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
+  attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
+
+  slot :inner_block, doc: "the optional inner block that renders the flash message"
+
+  def flash(assigns) do
+    assigns = assign_new(assigns, :id, fn -> "flash-#{assigns.kind}" end)
+
+    ~H"""
+    <div :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)} id={@id}<%= unless @live do %> role="alert" data-flash<% end %> {@rest}>
+      <.hm_toast<%= unless @live do %>
+        role={nil}<% end %>
+        variant={if @kind == :error, do: "error", else: "success"}
+        duration={if @kind == :error, do: 0, else: 5000}
+        on_dismiss={<%= if @live do %>JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")<% else %>%JS{}<% end %>}
+      >
+        <strong :if={@title} style="display: block">{@title}</strong>
+        {msg}
+      </.hm_toast>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders a button with navigation support.
+
+  `variant` is any of Harmonium's button variants; without one, the button
+  is `outline`. `size` is `sm`, `md` (the default) or `lg`. A `class` is
+  added to Harmonium's. `phx.gen.auth` passes its own button classes
+  instead of a variant: `btn-primary` makes the button `primary` (`outline`
+  with `btn-soft`), and `w-full` makes it full width.
+
+  ## Examples
+
+      <.button>Send!</.button>
+      <.button phx-click="go" variant="primary">Send!</.button>
+      <.button navigate={~p"/"}>Home</.button>
+  """
+  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
+  attr :class, :any, default: nil
+  attr :variant, :string, values: ~w(primary secondary outline ghost)
+  attr :size, :string, default: "md", values: ~w(sm md lg)
+  slot :inner_block, required: true
+
+  def button(assigns) do
+    classes = assigns.class |> List.wrap() |> List.flatten() |> Enum.flat_map(&class_names/1)
+
+    variant =
+      cond do
+        assigns[:variant] -> assigns[:variant]
+        "btn-primary" in classes and "btn-soft" not in classes -> "primary"
+        true -> "outline"
+      end
+
+    assigns = assign(assigns, variant: variant, expanded: "w-full" in classes)
+
+    ~H"""
+    <.hm_button variant={@variant} size={@size} expanded={@expanded} class={@class} {@rest}>
+      {render_slot(@inner_block)}
+    </.hm_button>
+    """
+  end
+
+  defp class_names(class) when is_binary(class), do: String.split(class)
+  defp class_names(_), do: []
+
+  @doc """
+  Renders an input with label and error messages.
+
+  A `Phoenix.HTML.FormField` may be passed as argument,
+  which is used to retrieve the input name, id, and values.
+  Otherwise all attributes may be passed explicitly.
+
+  ## Types
+
+  This function accepts all HTML input types, considering that:
+
+    * You may also set `type="select"` to render a `<select>` tag
+
+    * `type="checkbox"` is used exclusively to render boolean values
+
+    * For live file uploads, see `Phoenix.Component.live_file_input/1`
+
+  See https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
+  for more information. Unsupported types, such as radio, are best
+  written directly in your templates, with `Harmonium.Components.hm_radio_group/1`.
+
+  ## Examples
+
+  ```heex
+  <.input field={@form[:email]} type="email" />
+  <.input name="my-input" errors={["oh no!"]} />
+  ```
+
+  ## Select type
+
+  When using `type="select"`, you must pass the `options` and optionally
+  a `value` to mark which option should be preselected.
+
+  ```heex
+  <.input field={@form[:user_type]} type="select" options={["Admin": "admin", "User": "user"]} />
+  ```
+
+  For more information on what kind of data can be passed to `options` see
+  [`options_for_select`](https://phoenix-html.hexdocs.pm/Phoenix.HTML.Form.html#options_for_select/2).
+  """
+  attr :id, :any, default: nil
+  attr :name, :any
+  attr :label, :string, default: nil
+  attr :value, :any
+
+  attr :type, :string,
+    default: "text",
+    values: ~w(checkbox color date datetime-local email file month number password
+               search select tel text textarea time url week hidden)
+
+  attr :field, Phoenix.HTML.FormField,
+    doc: "a form field struct retrieved from the form, for example: @form[:email]"
+
+  attr :errors, :list, default: []
+  attr :checked, :boolean, doc: "the checked flag for checkbox inputs"
+  attr :prompt, :string, default: nil, doc: "the prompt for select inputs"
+  attr :options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2"
+  attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
+  attr :class, :any, default: nil, doc: "extra classes for the input"
+  attr :error_class, :any, default: nil, doc: "extra classes for the input when it has errors"
+
+  attr :rest, :global,
+    include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
+                multiple pattern placeholder readonly required rows size step)
+
+  def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
+    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
+
+    assigns
+    |> assign(field: nil, id: assigns.id || field.id)
+    |> assign(:errors, Enum.map(errors, &translate_error(&1)))
+    |> assign_new(:name, fn -> if assigns.multiple, do: field.name <> "[]", else: field.name end)
+    |> assign_new(:value, fn -> field.value end)
+    |> input()
+  end
+
+  def input(%{type: "hidden"} = assigns) do
+    ~H"""
+    <input type="hidden" id={@id} name={@name} value={@value} {@rest} />
+    """
+  end
+
+  def input(%{type: "checkbox"} = assigns) do
+    assigns =
+      assign_new(assigns, :checked, fn ->
+        Phoenix.HTML.Form.normalize_value("checkbox", assigns[:value])
+      end)
+
+    ~H"""
+    <div
+      class="hm-field"
+      data-error={@errors != []}
+      style="margin-bottom: var(--harmonium-spacing-md)"
+    >
+      <.hm_checkbox
+        id={@id}
+        name={@name}
+        checked={@checked}
+        label={@label}
+        errors={@errors}
+        class={[@class, @errors != [] && @error_class]}
+        {@rest}
+      />
+      <.error id={@id} errors={@errors} />
+    </div>
+    """
+  end
+
+  # The <select> is Harmonium.Components.hm_select/1's markup, written out
+  # because `size` is the number of visible options here. The hidden input
+  # submits an empty list when nothing is chosen.
+  def input(%{type: "select"} = assigns) do
+    ~H"""
+    <div
+      class="hm-field"
+      data-error={@errors != []}
+      style="margin-bottom: var(--harmonium-spacing-md)"
+    >
+      <.hm_field_label :if={@label} for={@id}>{@label}</.hm_field_label>
+      <input
+        :if={@multiple}
+        type="hidden"
+        name={@name}
+        value=""
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
+      <select
+        id={@id}
+        name={@name}
+        multiple={@multiple}
+        class={["hm-select", @class, @errors != [] && @error_class]}
+        data-size="md"
+        aria-invalid={@errors != [] && "true"}
+        aria-errormessage={@errors != [] && @id && "#{@id}-error"}
+        {@rest}
+      >
+        <option :if={@prompt} value="">{@prompt}</option>
+        {Phoenix.HTML.Form.options_for_select(@options, @value)}
+      </select>
+      <.error id={@id} errors={@errors} />
+    </div>
+    """
+  end
+
+  def input(%{type: "textarea"} = assigns) do
+    ~H"""
+    <div
+      class="hm-field"
+      data-error={@errors != []}
+      style="margin-bottom: var(--harmonium-spacing-md)"
+    >
+      <.hm_field_label :if={@label} for={@id}>{@label}</.hm_field_label>
+      <.hm_textarea
+        id={@id}
+        name={@name}
+        value={@value}
+        errors={@errors}
+        class={[@class, @errors != [] && @error_class]}
+        {@rest}
+      />
+      <.error id={@id} errors={@errors} />
+    </div>
+    """
+  end
+
+  # All other inputs text, datetime-local, url, password, etc. are handled here...
+  # The <input> is Harmonium.Components.hm_input/1's markup, written out (and
+  # inside the field's <div>, not a component's slot, which would add
+  # LiveView's root attribute first) so the tests phx.gen.auth generates,
+  # which match on the order of its attributes, pass.
+  def input(assigns) do
+    ~H"""
+    <div
+      class="hm-field"
+      data-error={@errors != []}
+      style="margin-bottom: var(--harmonium-spacing-md)"
+    >
+      <.hm_field_label :if={@label} for={@id}>{@label}</.hm_field_label>
+      <input
+        type={@type}
+        name={@name}
+        id={@id}
+        value={Phoenix.HTML.Form.normalize_value(@type, @value)}
+        class={["hm-input", @class, @errors != [] && @error_class]}
+        data-size="md"
+        aria-invalid={@errors != [] && "true"}
+        aria-errormessage={@errors != [] && @id && "#{@id}-error"}
+        {@rest}
+      />
+      <.error id={@id} errors={@errors} />
+    </div>
+    """
+  end
+
+  # Helper used by inputs to render form errors. The id matches the
+  # input's aria-errormessage.
+  attr :id, :any, required: true
+  attr :errors, :list, required: true
+
+  defp error(assigns) do
+    ~H"""
+    <.hm_field_error id={@id && "#{@id}-error"} errors={@errors} />
+    """
+  end
+
+  @doc """
+  Renders a header with title.
+  """
+  slot :inner_block, required: true
+  slot :subtitle
+  slot :actions
+
+  def header(assigns) do
+    ~H"""
+    <header
+      class="hm-group"
+      data-gap="lg"
+      data-align="center"
+      data-justify="between"
+      data-wrap
+      style="padding-bottom: var(--harmonium-spacing-md)"
+    >
+      <div
+        class="hm-stack"
+        data-direction="vertical"
+        data-gap="xs"
+        style="flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere"
+      >
+        <.hm_heading level={1} size="2xl">
+          {render_slot(@inner_block)}
+        </.hm_heading>
+        <.hm_text :if={@subtitle != []} size="sm" color="muted">
+          {render_slot(@subtitle)}
+        </.hm_text>
+      </div>
+      <div :if={@actions != []} class="hm-group" data-gap="sm" data-wrap>
+        {render_slot(@actions)}
+      </div>
+    </header>
+    """
+  end
+
+  @doc """
+  Renders a table with generic styling, with `Harmonium.Components.hm_table/1`.
+
+  With `row_click`, the first column's content is a button that runs it, so
+  keyboard users can open the row too.
+
+  ## Examples
+
+      <.table id="users" rows={@users}>
+        <:col :let={user} label="id">{user.id}</:col>
+        <:col :let={user} label="username">{user.username}</:col>
+      </.table>
+  """
+  attr :id, :string, required: true
+  attr :rows, :list, required: true
+  attr :row_id, :any, default: nil, doc: "the function for generating the row id"
+  attr :row_click, :any, default: nil, doc: "the function for handling phx-click on each row"
+
+  attr :row_item, :any,
+    default: &Function.identity/1,
+    doc: "the function for mapping each row before calling the :col and :action slots"
+
+  slot :col, required: true do
+    attr :label, :string
+  end
+
+  slot :action, doc: "the slot for showing user actions in the last table column"
+
+  def table(assigns) do
+    ~H"""
+    <.hm_table
+      id={@id}
+      rows={@rows}
+      row_id={@row_id}
+      row_click={@row_click}
+      row_item={@row_item}
+      actions_label={<%= if @gettext do %>gettext("Actions")<% else %>"Actions"<% end %>}
+      striped
+      hoverable={@row_click != nil}
+    >
+      <:col :let={item} :for={col <- @col} label={col[:label]}>{render_slot(col, item)}</:col>
+      <:action :let={item} :for={action <- @action}>{render_slot(action, item)}</:action>
+    </.hm_table>
+    """
+  end
+
+  @doc """
+  Renders a data list.
+
+  ## Examples
+
+      <.list>
+        <:item title="Title">{@post.title}</:item>
+        <:item title="Views">{@post.views}</:item>
+      </.list>
+  """
+  slot :item, required: true do
+    attr :title, :string, required: true
+  end
+
+  def list(assigns) do
+    ~H"""
+    <dl class="hm-stack" data-direction="vertical" data-gap="md" style="margin: 0">
+      <div :for={item <- @item} class="hm-stack" data-direction="vertical" data-gap="xs">
+        <dt class="hm-typography-text" data-size="sm" data-weight="semibold" data-color="muted">
+          {item.title}
+        </dt>
+        <dd class="hm-typography-text" data-size="md">{render_slot(item)}</dd>
+      </div>
+    </dl>
+    """
+  end
+
+  # Heroicons, read from the heroicons dependency when this module compiles
+  # and rendered as inline SVG, so they need no CSS. Phoenix fetches the
+  # dependency with `sparse: "optimized"`, so its path may end in optimized/.
+  heroicons_dir =
+    with path when is_binary(path) <- Mix.Project.deps_paths()[:heroicons] do
+      Enum.find([Path.join(path, "optimized"), path], &File.dir?(Path.join(&1, "24/outline")))
+    end
+
+  if heroicons_dir, do: @external_resource(heroicons_dir)
+
+  heroicon_styles = [
+    {"", "24/outline"},
+    {"-solid", "24/solid"},
+    {"-mini", "20/solid"},
+    {"-micro", "16/solid"}
+  ]
+
+  @heroicons (for {suffix, style} <- heroicon_styles,
+                  heroicons_dir,
+                  file <- Path.wildcard(Path.join([heroicons_dir, style, "*.svg"])),
+                  into: %{} do
+                [_, attrs, body] = Regex.run(~r{<svg([^>]*)>(.*)</svg>}s, File.read!(file))
+
+                attrs =
+                  for [_, key, value] <- Regex.scan(~r/([\w:-]+)="([^"]*)"/, attrs),
+                      key in ~w(viewBox fill stroke stroke-width),
+                      do: {key, value}
+
+                {"hero-" <> Path.basename(file, ".svg") <> suffix, {attrs, String.trim(body)}}
+              end)
+
+  @doc """
+  Renders a [Heroicon](https://heroicons.com).
+
+  Heroicons come in three styles – outline, solid, and mini.
+  By default, the outline style is used, but solid and mini may
+  be applied by using the `-solid` and `-mini` suffix.
+
+  Icons are read from the `deps/heroicons` directory when this module
+  compiles and rendered as inline SVG in the current text color. They are
+  `1em` square, so they follow the font size; give them a `class` to size or
+  color them with CSS.
+
+  An icon next to text is decorative and hidden from screen readers. Give an
+  icon that is a button's or link's only content a `label`, which names it
+  (`role="img"`). `hero-arrow-left` and `hero-x-mark` are labelled "Back"
+  and "Close" unless you pass a `label`, because generated pages use them
+  alone (the back button on show pages); pass `label=""` to hide them next
+  to text.
+
+  ## Examples
+
+      <.icon name="hero-x-mark" />
+      <.icon name="hero-arrow-path" class="spinning-icon" />
+      <.button phx-click="refresh"><.icon name="hero-arrow-path" label="Refresh" /></.button>
+  """
+  attr :name, :string, required: true
+  attr :class, :any, default: nil
+  attr :label, :string, doc: "the accessible name, for an icon without text next to it"
+
+  @icon_labels %{"hero-arrow-left" => "Back", "hero-x-mark" => "Close"}
+
+  def icon(%{name: "hero-" <> _} = assigns) do
+    label = Map.get_lazy(assigns, :label, fn -> @icon_labels[assigns.name] end)
+
+    case Map.fetch(@heroicons, assigns.name) do
+      {:ok, {attrs, body}} ->
+        assigns =
+          assign(assigns,
+            attrs: attrs,
+            body: Phoenix.HTML.raw(body),
+            label: if(label in [nil, ""], do: nil, else: label)
+          )
+
+        ~H"""
+        <svg
+          class={[@name, @class]}
+          width="1em"
+          height="1em"
+          role={@label && "img"}
+          aria-label={@label}
+          aria-hidden={!@label && "true"}
+          {@attrs}
+        >{@body}</svg>
+        """
+
+      _ ->
+        ~H"""
+        <span class={[@name, @class]} />
+        """
+    end
+  end
+
+  ## JS Commands
+
+  def show(js \\ %JS{}, selector) do
+    JS.show(js, to: selector)
+  end
+
+  def hide(js \\ %JS{}, selector) do
+    JS.hide(js, to: selector)
+  end
+
+  @doc """
+  Translates an error message using gettext.
+  """<%= if @gettext do %>
+  def translate_error({msg, opts}) do
+    # When using gettext, we typically pass the strings we want
+    # to translate as a static argument:
+    #
+    #     # Translate the number of files with plural rules
+    #     dngettext("errors", "1 file", "%{count} files", count)
+    #
+    # However the error messages in our forms and APIs are generated
+    # dynamically, so we need to translate them by calling Gettext
+    # with our gettext backend as first argument. Translations are
+    # available in the errors.po file (as we use the "errors" domain).
+    if count = opts[:count] do
+      Gettext.dngettext(<%= @web_module %>.Gettext, "errors", msg, msg, count, opts)
+    else
+      Gettext.dgettext(<%= @web_module %>.Gettext, "errors", msg, opts)
+    end
+  end<% else %>
+  def translate_error({msg, opts}) do
+    # You can make use of gettext to translate error messages by
+    # uncommenting and adjusting the following code:
+
+    # if count = opts[:count] do
+    #   Gettext.dngettext(<%= @web_module %>.Gettext, "errors", msg, msg, count, opts)
+    # else
+    #   Gettext.dgettext(<%= @web_module %>.Gettext, "errors", msg, opts)
+    # end
+
+    Enum.reduce(opts, msg, fn {key, value}, acc ->
+      String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
+    end)
+  end<% end %>
+
+  @doc """
+  Translates the errors for a field from a keyword list of errors.
+  """
+  def translate_errors(errors, field) when is_list(errors) do
+    for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
+  end
+end

@@ -83,6 +83,10 @@ Tokens are W3C DTCG JSON files in `design-tokens/`. Style Dictionary turns them 
 
 The build also writes `dist/harmonium.css`: the same styles as global `hm-*` classes (`.root` in `Card.module.css` becomes `.hm-card`, `.header` becomes `.hm-card-header`). `packages/harmonium_ex/priv/static/harmonium.css` is a committed copy that CI checks against the build, so commit it whenever component CSS changes. If you change a component's markup, update the matching `harmonium_ex` component too.
 
+## The Phoenix installer
+
+`mix harmonium.install` (`packages/harmonium_ex/lib/mix/tasks/harmonium.install.ex`) switches a new Phoenix 1.8 app from Tailwind to Harmonium, writing the templates in `packages/harmonium_ex/priv/templates/harmonium.install/`. It replaces a file without asking only when the file's fingerprint is in its `@pristine` list of files `mix phx.new` generates. The **Phoenix installer** workflow runs `packages/harmonium_ex/scripts/phoenix_smoke.sh` weekly with the latest `phx_new`: for a default app and for each `mix phx.new` flag the installer supports, it generates an app, runs the installer and `mix phx.gen.live`, and runs the app's tests. Run it locally with `packages/harmonium_ex/scripts/phoenix_smoke.sh [work-dir [flags]]`. When a Phoenix release changes a generated file, the script fails: compare the new file with the templates, update them if the generators need something new, and add the fingerprints `mix harmonium.install --fingerprints` prints in the new app to `@pristine`.
+
 ## Submitting changes
 
 1. Branch from `main` (or `8.x` for a v8 fix).
