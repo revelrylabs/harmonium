@@ -27,6 +27,11 @@ defmodule Harmonium.ComponentsTest do
       hm_input: ~H|<.hm_input class="x-consumer" />|,
       hm_textarea: ~H|<.hm_textarea class="x-consumer" />|,
       hm_select: ~H|<.hm_select class="x-consumer" options={["A", "B"]} />|,
+      hm_checkbox: ~H|<.hm_checkbox class="x-consumer" name="terms" label="I agree" />|,
+      hm_switch: ~H|<.hm_switch class="x-consumer" name="sms" label="Texts" />|,
+      hm_radio_group:
+        ~H|<.hm_radio_group class="x-consumer" id="role" name="role" legend="Role" options={["A"]} />|,
+      hm_radio: ~H|<.hm_radio class="x-consumer" name="role" value="a" label="A" />|,
       hm_combobox:
         ~H|<.hm_combobox class="x-consumer" id="c" options={["A"]} on_search="search" />|,
       hm_multi_select:
@@ -1334,6 +1339,24 @@ defmodule Harmonium.ComponentsTest do
       assert html |> LazyHTML.query("textarea") |> LazyHTML.text() == "Hello <world>"
     end
 
+    test "hm_select submits an empty value while nothing is chosen" do
+      assigns = %{form: to_form(%{}, as: "user")}
+
+      html =
+        parse(~H"""
+        <.hm_select field={@form[:role]} placeholder="Pick one" options={["admin"]} disabled form="f" />
+        <.hm_select field={@form[:tags]} multiple options={["a"]} />
+        <.hm_select field={@form[:plain]} options={["a"]} />
+        """)
+
+      role = "input[type=hidden][name='user[role]']"
+      assert html_attr(html, role, "value") == ""
+      assert html_attr(html, role, "disabled") == ""
+      assert html_attr(html, role, "form") == "f"
+      assert html_attr(html, "input[name='user[tags][]']", "value") == ""
+      assert count(html, "input") == 2
+    end
+
     test "hm_select renders options with the field value selected" do
       assigns = %{form: build_form(%{"role" => "admin"})}
 
@@ -1376,6 +1399,312 @@ defmodule Harmonium.ComponentsTest do
         """)
 
       assert html_attr(html, "option", "value") == "s"
+    end
+  end
+
+  describe "checkbox, radio group and switch" do
+    defp signup_form(params, errors \\ []), do: to_form(params, as: :signup, errors: errors)
+
+    test "hm_checkbox submits \"false\" unchecked and \"true\" checked" do
+      assigns = %{form: signup_form(%{"terms" => "false"})}
+
+      html =
+        parse(
+          ~H|<.hm_checkbox field={@form[:terms]} label="I agree to the pilot liability terms" />|
+        )
+
+      [hidden, box] = html |> LazyHTML.query("input") |> Enum.to_list()
+      assert LazyHTML.attribute(hidden, "type") == ["hidden"]
+      assert LazyHTML.attribute(hidden, "name") == ["signup[terms]"]
+      assert LazyHTML.attribute(hidden, "value") == ["false"]
+      assert LazyHTML.attribute(box, "type") == ["checkbox"]
+      assert LazyHTML.attribute(box, "name") == ["signup[terms]"]
+      assert LazyHTML.attribute(box, "value") == ["true"]
+      assert LazyHTML.attribute(box, "id") == ["signup_terms"]
+      assert LazyHTML.attribute(box, "class") == ["hm-checkbox-input"]
+      assert LazyHTML.attribute(box, "checked") == []
+
+      assert html_attr(
+               html,
+               "label.hm-checkbox > .hm-checkbox-input + .hm-checkbox-indicator",
+               "aria-hidden"
+             ) == "true"
+
+      assert html |> LazyHTML.query(".hm-checkbox-label") |> LazyHTML.text() |> String.trim() ==
+               "I agree to the pilot liability terms"
+    end
+
+    test "hm_checkbox is checked from the field value as Phoenix normalizes it" do
+      for {value, checked} <- [
+            {"true", true},
+            {true, true},
+            {"on", false},
+            {false, false},
+            {nil, false}
+          ] do
+        assigns = %{form: signup_form(%{"terms" => value})}
+        html = parse(~H|<.hm_checkbox field={@form[:terms]} />|)
+
+        assert html_attr(html, "input[type=checkbox]", "checked") != nil == checked,
+               "value #{inspect(value)}"
+      end
+
+      assigns = %{}
+      html = parse(~H|<.hm_checkbox name="t" value="false" checked />|)
+      assert html_attr(html, "input[type=checkbox]", "checked") == ""
+
+      html = parse(~H|<.hm_checkbox name="t" value="on" checked_value="on" />|)
+      assert html_attr(html, "input[type=checkbox]", "checked") == ""
+      assert html_attr(html, "input[type=checkbox]", "value") == "on"
+    end
+
+    test "hm_checkbox with unchecked_value nil submits nothing while unchecked" do
+      assigns = %{}
+
+      html =
+        parse(
+          ~H|<.hm_checkbox name="tags[]" checked_value="ops" unchecked_value={nil} checked>Ops</.hm_checkbox>|
+        )
+
+      assert count(html, "input[type=hidden]") == 0
+      assert html_attr(html, "input", "name") == "tags[]"
+      assert html_attr(html, "input", "value") == "ops"
+      assert html_attr(html, "input", "checked") == ""
+
+      assert html |> LazyHTML.query(".hm-checkbox-label") |> LazyHTML.text() |> String.trim() ==
+               "Ops"
+    end
+
+    test "hm_checkbox errors show once used, linked to hm_field_error" do
+      errors = [terms: {"must be accepted", [validation: :acceptance]}]
+      assigns = %{form: signup_form(%{}, errors)}
+
+      html =
+        parse(~H"""
+        <.hm_field field={@form[:terms]}>
+          <.hm_checkbox field={@form[:terms]} label="I agree" />
+          <.hm_field_error field={@form[:terms]} />
+        </.hm_field>
+        """)
+
+      assert html_attr(html, "input[type=checkbox]", "aria-invalid") == nil
+      assert html_attr(html, "input[type=checkbox]", "aria-errormessage") == nil
+      assert count(html, ".hm-field-error") == 0
+
+      assigns = %{form: signup_form(%{"terms" => "false"}, errors)}
+
+      html =
+        parse(~H"""
+        <.hm_field field={@form[:terms]}>
+          <.hm_checkbox field={@form[:terms]} label="I agree" />
+          <.hm_field_error field={@form[:terms]} />
+        </.hm_field>
+        """)
+
+      assert html_attr(html, ".hm-field", "data-error") == ""
+      assert html_attr(html, "input[type=checkbox]", "aria-invalid") == "true"
+      assert html_attr(html, "input[type=checkbox]", "aria-errormessage") == "signup_terms-error"
+      assert html_attr(html, ".hm-field-error", "id") == "signup_terms-error"
+
+      assert html |> LazyHTML.query(".hm-field-error") |> LazyHTML.text() |> String.trim() ==
+               "must be accepted"
+    end
+
+    test "hm_checkbox and hm_switch disable both inputs and route class, style and rest" do
+      assigns = %{}
+
+      for html <- [
+            parse(~H|<.hm_checkbox
+  name="t"
+  disabled
+  class="x"
+  style="margin: 0"
+  aria-describedby="help"
+  phx-click="go"
+  required
+  form="f"
+/>|),
+            parse(~H|<.hm_switch
+  name="t"
+  disabled
+  class="x"
+  style="margin: 0"
+  aria-describedby="help"
+  phx-click="go"
+  required
+  form="f"
+/>|)
+          ] do
+        assert html_attr(html, "label", "class") =~ ~r/^hm-(checkbox|switch) x$/
+        assert html_attr(html, "label", "style") == "margin: 0"
+        assert html_attr(html, "input[type=hidden]", "disabled") == ""
+        assert html_attr(html, "input[type=hidden]", "form") == "f"
+        assert html_attr(html, "input[type=checkbox]", "disabled") == ""
+        assert html_attr(html, "input[type=checkbox]", "aria-describedby") == "help"
+        assert html_attr(html, "input[type=checkbox]", "phx-click") == "go"
+        assert html_attr(html, "input[type=checkbox]", "required") == ""
+        assert html_attr(html, "input[type=checkbox]", "form") == "f"
+        assert html_attr(html, "[aria-hidden][data-disabled]", "aria-hidden") == "true"
+      end
+    end
+
+    test "hm_switch is a checkbox with role switch, submitting true or false" do
+      assigns = %{form: signup_form(%{"sms" => true})}
+
+      html =
+        parse(~H|<.hm_switch field={@form[:sms]} label="Send me text notifications" size="sm" />|)
+
+      assert html_attr(html, "label.hm-switch", "data-size") == "sm"
+      assert html_attr(html, "input[type=hidden]", "value") == "false"
+      assert html_attr(html, "input[type=hidden]", "name") == "signup[sms]"
+      assert html_attr(html, "input[role=switch]", "type") == "checkbox"
+      assert html_attr(html, "input[role=switch]", "value") == "true"
+      assert html_attr(html, "input[role=switch]", "checked") == ""
+      assert html_attr(html, "input[role=switch]", "id") == "signup_sms"
+      assert html_attr(html, "input[role=switch]", "class") == "hm-switch-input"
+      assert count(html, ".hm-switch-input + .hm-switch-track > .hm-switch-thumb") == 1
+
+      assert html |> LazyHTML.query(".hm-switch-label") |> LazyHTML.text() |> String.trim() ==
+               "Send me text notifications"
+
+      assigns = %{form: signup_form(%{"sms" => "false"})}
+      html = parse(~H|<.hm_switch field={@form[:sms]} />|)
+      assert html_attr(html, "label.hm-switch", "data-size") == "md"
+      assert html_attr(html, "input[role=switch]", "checked") == nil
+      assert count(html, ".hm-switch-label") == 0
+    end
+
+    test "hm_radio_group is a fieldset labelled by its legend, checked from the field" do
+      assigns = %{form: signup_form(%{"role" => "volunteer"})}
+
+      html =
+        parse(~H"""
+        <.hm_radio_group
+          field={@form[:role]}
+          legend="Role"
+          options={[{"Pilot", "pilot"}, %{label: "Volunteer", value: :volunteer}]}
+          required
+        />
+        """)
+
+      assert html_attr(html, "fieldset", "class") =~ ~r/^hm-radio-group\s*$/
+      assert html_attr(html, "fieldset", "role") == "radiogroup"
+      assert html_attr(html, "fieldset", "id") == "signup_role"
+      assert html_attr(html, "fieldset", "aria-labelledby") == "signup_role-legend"
+      assert html_attr(html, "fieldset > legend.hm-radio-legend", "id") == "signup_role-legend"
+      assert html |> LazyHTML.query("legend") |> LazyHTML.text() == "Role"
+
+      # The empty value comes first, so the field submits while nothing is chosen.
+      assert html_attr(html, "fieldset > input[type=hidden]", "name") == "signup[role]"
+      assert html_attr(html, "fieldset > input[type=hidden]", "value") == ""
+
+      radios = html |> LazyHTML.query(".hm-radio-options > label.hm-radio > input.hm-radio-input")
+      assert radios |> LazyHTML.attribute("type") == ["radio", "radio"]
+      assert radios |> LazyHTML.attribute("name") == ["signup[role]", "signup[role]"]
+      assert radios |> LazyHTML.attribute("value") == ["pilot", "volunteer"]
+      assert radios |> LazyHTML.attribute("id") == ["signup_role_pilot", "signup_role_volunteer"]
+      assert radios |> LazyHTML.attribute("required") == ["", ""]
+      assert html_attr(html, "input[checked]", "value") == "volunteer"
+
+      assert html
+             |> LazyHTML.query(".hm-radio-label")
+             |> Enum.map(&String.trim(LazyHTML.text(&1))) ==
+               ["Pilot", "Volunteer"]
+    end
+
+    test "hm_radio_group errors show on the group once used" do
+      errors = [role: {"can't be blank", [validation: :required]}]
+      assigns = %{form: signup_form(%{}, errors)}
+      html = parse(~H|<.hm_radio_group field={@form[:role]} legend="Role" options={["Pilot"]} />|)
+      assert html_attr(html, "fieldset", "aria-invalid") == nil
+
+      assigns = %{form: signup_form(%{"role" => ""}, errors)}
+
+      html =
+        parse(~H"""
+        <.hm_field field={@form[:role]}>
+          <.hm_radio_group field={@form[:role]} legend="Role" options={["Pilot"]} />
+          <.hm_field_error field={@form[:role]} />
+        </.hm_field>
+        """)
+
+      assert html_attr(html, "fieldset", "aria-invalid") == "true"
+      assert html_attr(html, "fieldset", "aria-errormessage") == "signup_role-error"
+      assert html_attr(html, ".hm-field-error", "id") == "signup_role-error"
+      assert html_attr(html, "input[type=radio]", "checked") == nil
+    end
+
+    test "hm_radio_group renders hm_radio children, disabled and rest" do
+      assigns = %{form: signup_form(%{"role" => "pilot"})}
+
+      html =
+        parse(~H"""
+        <.hm_radio_group field={@form[:role]} legend="Role" disabled data-test="roles">
+          <.hm_radio field={@form[:role]} value="pilot" label="Pilot" />
+          <.hm_radio field={@form[:role]} value="dispatcher" disabled class="x" style="order: 1">
+            Dispatcher <em>(soon)</em>
+          </.hm_radio>
+        </.hm_radio_group>
+        """)
+
+      assert html_attr(html, "fieldset", "disabled") == ""
+      assert html_attr(html, "fieldset", "data-test") == "roles"
+      assert html_attr(html, "#signup_role_pilot", "checked") == ""
+      assert html_attr(html, "#signup_role_dispatcher", "checked") == nil
+      assert html_attr(html, "#signup_role_dispatcher", "disabled") == ""
+      assert html_attr(html, "label.hm-radio.x", "style") == "order: 1"
+      assert html_attr(html, "label.x .hm-radio-indicator", "data-disabled") == ""
+      assert count(html, "label.x .hm-radio-label em") == 1
+    end
+
+    test "hm_radio_group is always named: the legend id comes from the name" do
+      assigns = %{}
+
+      html = parse(~H|<.hm_radio_group name="flight[plan]" legend="Plan" options={["free"]} />|)
+      assert html_attr(html, "fieldset", "aria-labelledby") == "flight_plan-legend"
+      assert html_attr(html, "legend", "id") == "flight_plan-legend"
+
+      assert_raise ArgumentError, ~r/needs an id, a name or a field/, fn ->
+        parse(
+          ~H|<.hm_radio_group legend="Plan"><.hm_radio name="p" value="a" /></.hm_radio_group>|
+        )
+      end
+
+      assert_raise ArgumentError, ~r/needs a legend/, fn ->
+        parse(~H|<.hm_radio_group name="plan" options={["free"]} />|)
+      end
+    end
+
+    test "hm_radio and hm_radio_group work without a field" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_radio_group
+          name="plan"
+          value="pro"
+          aria-label="Plan"
+          options={[[label: "Free", value: "free"], "pro"]}
+        />
+        """)
+
+      assert html_attr(html, "fieldset", "aria-label") == "Plan"
+      assert html_attr(html, "fieldset", "aria-labelledby") == nil
+      assert count(html, "legend") == 0
+      assert html_attr(html, "input[checked]", "value") == "pro"
+      assert html_attr(html, "input[checked]", "id") == "plan_pro"
+
+      html = parse(~H|<.hm_radio name="plan" value="a b&c" id="x" checked={false} />|)
+      assert html_attr(html, "input", "checked") == nil
+      assert html_attr(html, "input", "value") == "a b&c"
+
+      assigns = %{form: signup_form(%{"plan" => "a b&c"})}
+      html = parse(~H|<.hm_radio field={@form[:plan]} value="a b&c" />|)
+      assert html_attr(html, "input", "id") == Phoenix.HTML.Form.input_id(:signup, :plan, "a b&c")
+      assert html_attr(html, "input", "checked") == ""
+
+      html = parse(~H|<.hm_radio field={@form[:plan]} value="a b&c" checked={false} />|)
+      assert html_attr(html, "input", "checked") == nil
     end
   end
 

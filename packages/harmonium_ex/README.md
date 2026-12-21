@@ -115,9 +115,10 @@ through to its root element:
 <.hm_badge variant="success" class="status-badge" id="status">Active</.hm_badge>
 ```
 
-Inputs, textareas and selects accept a `Phoenix.HTML.FormField`. The field
-fills in `id`, `name` and `value`, and marks the control `aria-invalid` once
-the field has been used and has errors:
+Inputs, textareas, selects, checkboxes, radio groups and switches accept a
+`Phoenix.HTML.FormField`. The field fills in `id`, `name` and `value`, and
+marks the control `aria-invalid` once the field has been used and has
+errors:
 
 ```heex
 <.form for={@form} phx-change="validate" phx-submit="save">
@@ -245,6 +246,59 @@ the page's `<header>` banner. `sidebar_collapsed` on the shell and
 `collapsed` on the sidebar narrow it to an icon rail (give items an `:icon`
 slot); the phone drawer always shows full labels. A menu without a
 `trigger` slot renders inline.
+
+### Checkbox, Radio group and Switch
+
+`hm_checkbox`, `hm_radio_group` and `hm_switch` render native inputs with
+React's markup, so they need no JavaScript: Space toggles a checkbox or
+switch, and the arrow keys move through a radio group. They take a
+`Phoenix.HTML.FormField` like `hm_input`:
+
+```heex
+<.form for={@form} phx-change="validate" phx-submit="save">
+  <.hm_field field={@form[:role]}>
+    <.hm_radio_group
+      field={@form[:role]}
+      legend="Role"
+      options={[{"Pilot", "pilot"}, {"Volunteer", "volunteer"}]}
+    />
+    <.hm_field_error field={@form[:role]} />
+  </.hm_field>
+  <.hm_switch field={@form[:sms]} label="Send me text notifications" />
+  <.hm_field field={@form[:terms]}>
+    <.hm_checkbox field={@form[:terms]} label="I agree to the pilot liability terms" />
+    <.hm_field_error field={@form[:terms]} />
+  </.hm_field>
+  <.hm_button type="submit">Sign up</.hm_button>
+</.form>
+```
+
+```elixir
+def changeset(signup, params) do
+  signup
+  |> cast(params, [:role, :sms, :terms])
+  |> validate_required([:role])
+  |> validate_acceptance(:terms)
+end
+```
+
+- A checkbox or switch submits `"true"` when checked and `"false"` when
+  not (from a hidden input with the same name before it), so unchecking is
+  saved. It is checked when the field's value is `true` or `"true"`. For
+  several checkboxes sharing a `name[]`, give each `checked_value`,
+  `checked` and `unchecked_value={nil}`.
+- The radio group is a `<fieldset role="radiogroup">` labelled by its
+  `legend` (or an `aria-label`; without either it raises). A hidden empty
+  input submits the field while nothing is chosen, so a required group's error shows on submit. For radios that need more
+  than `options` (a disabled one, a rich label), render `hm_radio`s inside
+  it: `<.hm_radio field={@form[:role]} value="pilot" label="Pilot" />`.
+- Errors show once the field has been used, as with `hm_input`:
+  `aria-invalid` and `aria-errormessage` go on the checkbox, the switch or
+  the radio group.
+- The label is `label` or the inner block. As in React, `class` and `style`
+  go on the wrapping `<label>`; other attributes (`aria-describedby`,
+  `phx-*`, `required`, ...) go on the `<input>`. `hm_switch` takes `size`
+  (`sm`, `md`, `lg`).
 
 ### Combobox and MultiSelect
 
@@ -458,6 +512,10 @@ Override CSS custom properties:
 | Input | `.hm-input` | `data-size` |
 | Textarea | `.hm-textarea` | — |
 | Select | `.hm-select` | `data-size` |
+| Checkbox | `.hm-checkbox` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
+| RadioGroup | `.hm-radio-group`, `.hm-radio-legend`, `.hm-radio-options` | — |
+| Radio | `.hm-radio` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
+| Switch | `.hm-switch` (`-input`, `-track`, `-thumb`, `-label`) | `data-size`; `data-disabled` on the track |
 | Badge | `.hm-badge` | `data-variant`, `data-size` |
 | Alert | `.hm-alert` | `data-variant` |
 | Table | `.hm-table` | `data-striped`, `data-hoverable` |

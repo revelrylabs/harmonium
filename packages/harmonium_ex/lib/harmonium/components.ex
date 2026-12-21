@@ -17,13 +17,17 @@ if Code.ensure_loaded?(Phoenix.Component) do
     Every component accepts a `class` attribute, which is appended to the
     component's own `hm-*` class, and passes any other global HTML attribute
     (`id`, `aria-*`, `data-*`, `phx-*`, ...) through to its root element.
+    As in React, `hm_checkbox/1`, `hm_radio/1` and `hm_switch/1` put `class`
+    and `style` on their wrapping `<label>` and other attributes on the
+    `<input>`.
 
     These are thin wrappers. You can always write the `hm-*` classes and
     `data-*` attributes by hand.
 
     ## Forms
 
-    `hm_input/1`, `hm_textarea/1`, `hm_select/1`, `hm_combobox/1` and
+    `hm_input/1`, `hm_textarea/1`, `hm_select/1`, `hm_checkbox/1`,
+    `hm_radio_group/1`, `hm_switch/1`, `hm_combobox/1` and
     `hm_multi_select/1` accept a
     `Phoenix.HTML.FormField` through the `field` attribute, which fills in the
     `id`, `name` and `value` and marks the control invalid once the field has
@@ -428,8 +432,8 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     Pass `field={@form[:email]}` to fill in `id`, `name` and `value` from a
     form and set `aria-invalid` once the field has errors. For checkboxes,
-    radios and switches, use the `hm-checkbox`, `hm-radio` and `hm-switch`
-    classes directly.
+    radios and switches, use `hm_checkbox/1`, `hm_radio_group/1` and
+    `hm_switch/1`.
     """
     attr :field, Phoenix.HTML.FormField, default: nil
     attr :id, :any, default: nil
@@ -500,6 +504,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     Pass `options` (anything `Phoenix.HTML.Form.options_for_select/2`
     accepts) or render `<option>` tags in the inner block. `placeholder`
     adds a disabled empty first option, selected while there is no value.
+
+    With a `placeholder` or `multiple`, a hidden input with the same name and
+    an empty value comes first: the browser leaves a select with nothing chosen
+    out of the form, and then its error wouldn't show or its last value
+    couldn't be removed.
     """
     attr :field, Phoenix.HTML.FormField, default: nil
     attr :id, :any, default: nil
@@ -523,6 +532,14 @@ if Code.ensure_loaded?(Phoenix.Component) do
       assigns = form_control(assigns)
 
       ~H"""
+      <input
+        :if={@name && (@placeholder || @multiple)}
+        type="hidden"
+        name={@name}
+        value=""
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
       <select
         id={@id}
         name={@name}
@@ -539,6 +556,341 @@ if Code.ensure_loaded?(Phoenix.Component) do
       </select>
       """
     end
+
+    @doc """
+    Renders a checkbox with a label, as React's `Checkbox` renders it, on a
+    native `<input type="checkbox">`.
+
+        <.hm_field field={@form[:terms]}>
+          <.hm_checkbox field={@form[:terms]} label="I agree to the terms" />
+          <.hm_field_error field={@form[:terms]} />
+        </.hm_field>
+
+    Pass `field` to fill in `id` and `name`, check it when the field's value
+    is `true` or `"true"`, and set `aria-invalid` and `aria-errormessage` once
+    the field has been used and has errors, as with `hm_input/1`.
+
+    A checked box submits `checked_value` (`"true"`). A hidden input with the
+    same name comes first and submits `unchecked_value` (`"false"`), so
+    unchecking the box is saved. For several boxes sharing a `name[]`, give
+    each its `checked_value`, `checked` and `unchecked_value={nil}`.
+
+    The label is `label` or the inner block. As in React, `class` and `style`
+    go on the wrapping `<label>`; other attributes (`aria-*`, `phx-*`,
+    `required`, ...) go on the checkbox.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil, doc: "The current value; checked when it is `checked_value`."
+    attr :checked, :boolean, default: nil, doc: "Checks the box, whatever the value."
+    attr :checked_value, :any, default: "true", doc: "Submitted while checked."
+
+    attr :unchecked_value, :any,
+      default: "false",
+      doc: "Submitted while unchecked; `nil` submits nothing."
+
+    attr :label, :string, default: nil
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
+    attr :disabled, :boolean, default: false
+    attr :errors, :list, default: [], doc: "Error messages; any message marks the box invalid."
+    attr :class, :any, default: nil
+    attr :style, :string, default: nil
+    attr :rest, :global, include: ~w(autofocus form required)
+    slot :inner_block, doc: "The label, instead of `label`."
+
+    def hm_checkbox(assigns) do
+      assigns = check_assigns(assigns)
+
+      ~H"""
+      <label class={["hm-checkbox", @class]} {label_style(@style)}>
+        <.check_input type="checkbox" class="hm-checkbox-input" {@input} />
+        <span class="hm-checkbox-indicator" data-disabled={@disabled} aria-hidden="true"></span>
+        <span :if={@label || @inner_block != []} class="hm-checkbox-label">
+          {@label}{render_slot(@inner_block)}
+        </span>
+      </label>
+      """
+    end
+
+    @doc """
+    Renders an on/off switch with a label, as React's `Switch` renders it: a
+    native checkbox with `role="switch"`, so Space toggles it and its state
+    is announced as on or off.
+
+        <.hm_switch field={@form[:sms]} label="Send me text notifications" />
+
+    It takes `field`, `value`, `checked`, `checked_value`, `unchecked_value`
+    and `errors`, and submits `"true"` or `"false"`, like `hm_checkbox/1`.
+    `class` and `style` go on the wrapping `<label>`; other attributes go on
+    the switch.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil, doc: "The current value; on when it is `checked_value`."
+    attr :checked, :boolean, default: nil, doc: "Turns the switch on, whatever the value."
+    attr :checked_value, :any, default: "true", doc: "Submitted while on."
+
+    attr :unchecked_value, :any,
+      default: "false",
+      doc: "Submitted while off; `nil` submits nothing."
+
+    attr :label, :string, default: nil
+    attr :size, :string, default: "md", values: ~w(sm md lg)
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
+    attr :disabled, :boolean, default: false
+    attr :errors, :list, default: [], doc: "Error messages; any message marks the switch invalid."
+    attr :class, :any, default: nil
+    attr :style, :string, default: nil
+    attr :rest, :global, include: ~w(autofocus form required)
+    slot :inner_block, doc: "The label, instead of `label`."
+
+    def hm_switch(assigns) do
+      assigns = check_assigns(assigns)
+
+      ~H"""
+      <label class={["hm-switch", @class]} {label_style(@style)} data-size={@size}>
+        <.check_input type="checkbox" role="switch" class="hm-switch-input" {@input} />
+        <span class="hm-switch-track" data-disabled={@disabled} aria-hidden="true">
+          <span class="hm-switch-thumb"></span>
+        </span>
+        <span :if={@label || @inner_block != []} class="hm-switch-label">
+          {@label}{render_slot(@inner_block)}
+        </span>
+      </label>
+      """
+    end
+
+    defp check_assigns(assigns) do
+      assigns = form_control(assigns)
+
+      checked =
+        if is_nil(assigns.checked),
+          do: same_value?(assigns.value, assigns.checked_value),
+          else: assigns.checked
+
+      assign(assigns, :input, %{
+        id: assigns.id,
+        name: assigns.name,
+        value: assigns.checked_value,
+        unchecked_value: assigns.unchecked_value,
+        checked: checked,
+        disabled: assigns.disabled,
+        rest: assigns.control
+      })
+    end
+
+    # The hidden unchecked value, then the checkbox.
+    defp check_input(assigns) do
+      ~H"""
+      <input
+        :if={@name && !is_nil(@unchecked_value)}
+        type="hidden"
+        name={@name}
+        value={@unchecked_value}
+        disabled={@disabled}
+        form={@rest[:form]}
+      />
+      <input
+        type={@type}
+        role={assigns[:role]}
+        id={@id}
+        name={@name}
+        value={@value}
+        checked={@checked}
+        disabled={@disabled}
+        class={@class}
+        {@rest}
+      />
+      """
+    end
+
+    @doc """
+    Renders a group of radios with a legend, as React's `RadioGroup` renders
+    it: a `<fieldset role="radiogroup">` labelled by its `<legend>`, holding
+    native radios that share a `name`, so the arrow keys move the selection.
+    The group always has an accessible name: give it a `legend` (its id comes
+    from `id`, `field` or `name`) or an `aria-label`, or it raises.
+
+        <.hm_field field={@form[:role]}>
+          <.hm_radio_group
+            field={@form[:role]}
+            legend="Role"
+            options={[{"Pilot", "pilot"}, {"Volunteer", "volunteer"}]}
+          />
+          <.hm_field_error field={@form[:role]} />
+        </.hm_field>
+
+    Pass `field` to fill in `id`, `name` and the chosen `value`, and to set
+    `aria-invalid` and `aria-errormessage` on the group once the field has
+    been used and has errors. `options` takes `{label, value}` tuples, maps
+    or keyword lists with `:label` and `:value`, or plain strings. For radios
+    that need more (a disabled one, a rich label), render `hm_radio/1`s in
+    the inner block, after the options:
+
+        <.hm_radio_group field={@form[:role]} legend="Role">
+          <.hm_radio field={@form[:role]} value="pilot" label="Pilot" />
+          <.hm_radio field={@form[:role]} value="volunteer" label="Volunteer" disabled />
+        </.hm_radio_group>
+
+    A hidden input with the group's `name` and an empty value comes first, so
+    the form submits the field (as `""`) even while nothing is chosen, and
+    its errors can show. Other attributes go on the `<fieldset>`.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil, doc: "The fieldset's; radio ids are `\"\#{id}_\#{value}\"`."
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil, doc: "The chosen value."
+    attr :legend, :string, default: nil, doc: "The group's visible and accessible label."
+    attr :options, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
+    attr :disabled, :boolean, default: false
+    attr :required, :boolean, default: false
+    attr :errors, :list, default: [], doc: "Error messages; any message marks the group invalid."
+    attr :class, :any, default: nil
+    attr :rest, :global
+    slot :inner_block, doc: "`hm_radio/1`s, after the options."
+
+    def hm_radio_group(assigns) do
+      id = assigns.id || (assigns.field && assigns.field.id) || radio_group_id(assigns.name)
+      assigns = assigns |> assign(:id, id) |> form_control()
+      assigns = assign(assigns, :options, Enum.map(assigns.options, &combobox_option/1))
+      ensure_radio_group_name!(assigns)
+
+      ~H"""
+      <fieldset
+        id={@id}
+        class={["hm-radio-group", @class]}
+        disabled={@disabled}
+        {attrs(@control, role: "radiogroup", "aria-labelledby": @legend && "#{@id}-legend")}
+      >
+        <legend :if={@legend} id={@id && "#{@id}-legend"} class="hm-radio-legend">{@legend}</legend>
+        <input :if={@name} type="hidden" name={@name} value="" />
+        <div class="hm-radio-options">
+          <.hm_radio
+            :for={option <- @options}
+            id={@id && radio_id(@id, option.value)}
+            name={@name}
+            value={option.value}
+            checked={same_value?(@value, option.value)}
+            label={option.label}
+            required={@required}
+          />
+          {render_slot(@inner_block)}
+        </div>
+      </fieldset>
+      """
+    end
+
+    # The legend names the group through aria-labelledby, which needs an id:
+    # fall back to one derived from the name, as Phoenix.HTML.Form.input_id/2 does.
+    defp radio_group_id(nil), do: nil
+
+    defp radio_group_id(name),
+      do: String.replace(to_string(name), ~r/[^a-zA-Z0-9_-]+/, "_") |> String.trim("_")
+
+    defp ensure_radio_group_name!(assigns) do
+      named_by_rest? =
+        Map.has_key?(assigns.rest, :"aria-label") or
+          Map.has_key?(assigns.rest, :"aria-labelledby")
+
+      cond do
+        assigns.legend && is_nil(assigns.id) ->
+          raise ArgumentError,
+                "hm_radio_group needs an id, a name or a field, so its legend can name the group"
+
+        is_nil(assigns.legend) and not named_by_rest? ->
+          raise ArgumentError,
+                "hm_radio_group needs a legend (or an aria-label), so the group has an accessible name"
+
+        true ->
+          :ok
+      end
+    end
+
+    @doc """
+    Renders a radio with a label, as React's `Radio` renders it, on a native
+    `<input type="radio">`. Use it in `hm_radio_group/1`.
+
+    Pass `field` to fill in `name`, the `id` (`"\#{field.id}_\#{value}"`) and
+    `checked` (whether the field's value is this `value`). As in React,
+    `class` and `style` go on the wrapping `<label>`; other attributes go on
+    the radio.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil
+    attr :name, :any, default: nil
+    attr :value, :any, required: true, doc: "Submitted while chosen."
+    attr :checked, :boolean, default: nil
+    attr :label, :string, default: nil
+    attr :disabled, :boolean, default: false
+    attr :class, :any, default: nil
+    attr :style, :string, default: nil
+    attr :rest, :global, include: ~w(autofocus form required)
+    slot :inner_block, doc: "The label, instead of `label`."
+
+    def hm_radio(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
+      assigns
+      |> assign(field: nil)
+      |> assign(:id, assigns.id || radio_id(field.id, assigns.value))
+      |> assign(:name, assigns.name || field.name)
+      |> assign(
+        :checked,
+        if(is_nil(assigns.checked),
+          do: same_value?(field.value, assigns.value),
+          else: assigns.checked
+        )
+      )
+      |> hm_radio()
+    end
+
+    def hm_radio(assigns) do
+      ~H"""
+      <label class={["hm-radio", @class]} {label_style(@style)}>
+        <input
+          type="radio"
+          id={@id}
+          name={@name}
+          value={@value}
+          checked={@checked}
+          disabled={@disabled}
+          class="hm-radio-input"
+          {@rest}
+        />
+        <span class="hm-radio-indicator" data-disabled={@disabled} aria-hidden="true"></span>
+        <span :if={@label || @inner_block != []} class="hm-radio-label">
+          {@label}{render_slot(@inner_block)}
+        </span>
+      </label>
+      """
+    end
+
+    # `style={nil}` would render `style=""`.
+    defp label_style(nil), do: %{}
+    defp label_style(style), do: %{style: style}
+
+    # Compares two values as they are submitted.
+    defp same_value?(nil, _value), do: false
+    defp same_value?(a, b), do: value_string(a) == value_string(b)
+
+    defp value_string(value),
+      do: value |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+
+    # As `Phoenix.HTML.Form.input_id/3`.
+    defp radio_id(id, value), do: "#{id}_" <> String.replace(value_string(value), ~r/\W/u, "_")
 
     @doc """
     Translates a form error (`{message, opts}`) into a string.

@@ -2458,6 +2458,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-radio-legend {
+  padding: 0;
   font-size: var(--harmonium-font-size-sm);
   font-weight: var(--harmonium-font-weight-medium);
   color: var(--harmonium-color-text);
