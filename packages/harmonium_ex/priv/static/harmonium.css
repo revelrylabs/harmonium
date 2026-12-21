@@ -3771,7 +3771,6 @@
 /* React: Base UI positions this wrapper next to the trigger (in a portal). */
 .hm-tooltip-positioner {
   z-index: var(--harmonium-z-index-tooltip);
-  pointer-events: none;
 }
 
 .hm-tooltip-content {
@@ -3782,7 +3781,6 @@
   font-size: var(--harmonium-font-size-xs);
   border-radius: var(--harmonium-radius-md);
   white-space: nowrap;
-  pointer-events: none;
 }
 
 .hm-tooltip-content[data-side='top'] { margin-bottom: var(--harmonium-spacing-xs); }

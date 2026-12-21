@@ -132,6 +132,14 @@ the field has been used and has errors:
 </.form>
 ```
 
+For help text, give `hm_field_description` the same `field` and set `described`
+on the control, so screen readers read them together:
+
+```heex
+<.hm_field_description field={@form[:email]}>We'll never share it.</.hm_field_description>
+<.hm_input field={@form[:email]} type="email" described />
+```
+
 To translate error messages with Gettext, point Harmonium at your translator:
 
 ```elixir
@@ -139,8 +147,9 @@ config :harmonium, :error_translator, {MyAppWeb.CoreComponents, :translate_error
 ```
 
 Dialogs and drawers render inside their overlay while `open` is true.
-`on_close` takes an event name or a `Phoenix.LiveView.JS` command and runs on
-a click outside the panel or on Escape. A `hm_dialog_header` labels the dialog:
+`on_close` takes an event name or a `Phoenix.LiveView.JS` command and, with
+`harmonium.js`, runs on a click outside the panel or on Escape. A
+`hm_dialog_header` labels the dialog:
 
 ```heex
 <.hm_dialog open={@show_dialog} on_close="close_dialog">
@@ -214,16 +223,16 @@ LiveView patches in later:
 
 | Element | Used by | Behavior |
 |---------|---------|----------|
-| `<hm-overlay>` | `hm_dialog`, `hm_drawer` | Moves focus in (the `autofocus` element, else the first focusable one), keeps Tab inside, locks page scroll, returns focus to the opener when it closes, labels the dialog by its header |
+| `<hm-overlay>` | `hm_dialog`, `hm_drawer` | Moves focus in (the `autofocus` element, else the first focusable one), keeps Tab inside, locks page scroll, runs `on_close` on Escape or an outside click, returns focus to the opener when it closes, labels the dialog by its header |
 | `<hm-popover>` | `hm_popover` | Trigger toggles it; Escape, an outside click or focus leaving closes it and returns focus to the trigger; positioned on `side`, flipping and staying 8px inside the viewport |
-| `<hm-tooltip>` | `hm_tooltip` | Shows on hover (after `delay`) and focus, hides on leave, blur and Escape; `aria-describedby` on the trigger; positioned like the popover |
-| `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs |
+| `<hm-tooltip>` | `hm_tooltip` | Shows on hover (after `delay`) and keyboard focus, hides on blur, Escape and when the pointer leaves the trigger and the tooltip; `aria-describedby` on the trigger; positioned like the popover |
+| `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs; F6 moves focus to the toasts |
 
-Escape and click-outside on dialogs and drawers stay with LiveView: the
-components bind `on_close` with `phx-window-keydown` and `phx-click-away`,
-and the script doesn't close them itself, so `on_close` runs exactly once.
-An Escape that closes a popover or tooltip inside a dialog stops there and
-doesn't close the dialog.
+Whether a dialog or drawer is open stays with the server: Escape and an
+outside click run `on_close` once, and it closes when `open` turns false. When
+several are open, only the top one gets them, and an Escape that closes a
+popover or tooltip in a dialog doesn't also close the dialog. A `JS` command in
+`on_close` needs an explicit `to` for its target.
 
 The open state the script sets (`hidden`, `aria-expanded`, `data-side`, the
 popup's position) is kept across LiveView re-renders with
@@ -231,9 +240,9 @@ popup's position) is kept across LiveView re-renders with
 an open popover stays open and keeps focus when the page around it updates.
 
 Without the script, everything else still works: the other components are
-plain HTML and CSS. Dialogs and drawers still render and close through
-`on_close`, and toasts still show and dismiss from their button, but focus
-isn't managed and toasts don't time out. Popovers and tooltips stay closed.
+plain HTML and CSS. Dialogs and drawers still render, but only your own
+buttons close them, and focus isn't managed. Toasts still show and dismiss from
+their button, but don't time out. Popovers and tooltips stay closed.
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.

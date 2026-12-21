@@ -242,14 +242,90 @@ describe('<hm-overlay>', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('leaves Escape to the phx-window-keydown binding', () => {
-    const host = mount(dialogHtml)
-    const onWindowKeydown = vi.fn()
-    window.addEventListener('keydown', onWindowKeydown)
-    key(host.querySelector('#cancel'), 'Escape')
-    expect(onWindowKeydown).toHaveBeenCalledTimes(1)
-    window.removeEventListener('keydown', onWindowKeydown)
-    expect(host.querySelector('.hm-dialog')).not.toBeNull()
+  // A dialog whose on_close (the hidden button's click) is `onClose`.
+  function mountDialog(id, onClose = vi.fn()) {
+    const host = mount(`
+      <hm-overlay style="display: contents">
+        <button type="button" hidden data-hm-close></button>
+        <div class="hm-dialog-overlay" id="${id}-backdrop">
+          <div class="hm-dialog" role="dialog" tabindex="-1"><button id="${id}">${id}</button></div>
+        </div>
+      </hm-overlay>`)
+    host.querySelector('[data-hm-close]').addEventListener('click', onClose)
+    return {host, onClose, backdrop: host.querySelector(`#${id}-backdrop`)}
+  }
+  function press(start, end = start) {
+    start.dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    end.click()
+  }
+
+  it('runs on_close once on Escape, wherever focus is', () => {
+    const {onClose} = mountDialog('a')
+    key(document.activeElement, 'Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    document.activeElement.blur()
+    key(document.body, 'Escape')
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('lets Escape through when there is no on_close', () => {
+    mount(dialogHtml)
+    expect(key(document.activeElement, 'Escape').defaultPrevented).toBe(false)
+  })
+
+  it('leaves Escape to an input method that is composing', () => {
+    const {onClose} = mountDialog('a')
+    key(document.activeElement, 'Escape', {isComposing: true})
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('runs on_close on a press on the backdrop, not in the dialog', () => {
+    const {onClose, backdrop} = mountDialog('a')
+    const button = backdrop.querySelector('#a')
+    press(button)
+    press(button, backdrop) // e.g. selecting text and letting go outside
+    expect(onClose).not.toHaveBeenCalled()
+    press(backdrop)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes only the top one of stacked dialogs', async () => {
+    const a = mountDialog('a')
+    const b = mountDialog('b', () => b.host.remove())
+    expect(document.activeElement.id).toBe('b')
+    press(b.backdrop.querySelector('#b'))
+    key(document.activeElement, 'Escape')
+    expect(a.onClose).not.toHaveBeenCalled()
+    await flush()
+    expect(document.activeElement.id).toBe('a')
+    key(document.activeElement, 'Escape')
+    expect(a.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays open when a toast in front of it is dismissed', () => {
+    const {onClose} = mountDialog('a')
+    const toast = mount(toastHtml(0))
+    const dismiss = toast.querySelector('.hm-toast-dismiss')
+    dismiss.focus()
+    expect(document.activeElement).toBe(dismiss)
+    press(dismiss)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closes a popover open in it before itself', () => {
+    const {onClose, backdrop} = mountDialog('a')
+    backdrop.querySelector('.hm-dialog').innerHTML = popoverHtml
+    const positioner = backdrop.querySelector('.hm-popover-positioner')
+    const trigger = backdrop.querySelector('.hm-popover-trigger')
+    trigger.click()
+    key(document.activeElement, 'Escape')
+    expect(positioner.hidden).toBe(true)
+    trigger.click()
+    press(backdrop)
+    expect(positioner.hidden).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+    press(backdrop)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('survives being moved without losing its state', async () => {
@@ -341,6 +417,24 @@ describe('<hm-popover>', () => {
     expect(host.querySelector('.hm-popover-positioner').hidden).toBe(true)
   })
 
+  it('works after LiveView replaces its elements and keeps the wrapper', async () => {
+    const host = mount(popoverHtml)
+    const old = host.querySelector('.hm-popover')
+    old.replaceWith(old.cloneNode(true))
+    await flush()
+    host.querySelector('.hm-popover-trigger').click()
+    expect(host.querySelector('.hm-popover-positioner').hidden).toBe(false)
+  })
+
+  it('closes on Escape after a patch removed the focused element', () => {
+    const host = mount(popoverHtml)
+    host.querySelector('.hm-popover-trigger').click()
+    host.querySelector('#field').remove()
+    expect(document.activeElement).toBe(document.body)
+    key(document.body, 'Escape')
+    expect(host.querySelector('.hm-popover-positioner').hidden).toBe(true)
+  })
+
   it('keeps focus and open state when LiveView patches the content in place', () => {
     const host = mount(popoverHtml)
     host.querySelector('.hm-popover-trigger').click()
@@ -393,6 +487,39 @@ describe('<hm-tooltip>', () => {
     window.removeEventListener('keydown', onWindowKeydown)
   })
 
+  it('is described again when LiveView swaps the trigger', async () => {
+    const host = mount(tooltipHtml())
+    const link = document.createElement('a')
+    link.href = '#'
+    host.querySelector('#copy').replaceWith(link)
+    await flush()
+    link.focus()
+    expect(link.getAttribute('aria-describedby')).toBe('t-content')
+    expect(host.querySelector('.hm-tooltip-positioner').hidden).toBe(false)
+  })
+
+  it('hides on Escape while hovered, with focus elsewhere', () => {
+    const host = mount(tooltipHtml())
+    host.querySelector('#copy').dispatchEvent(new Event('pointerenter'))
+    key(document.body, 'Escape')
+    expect(host.querySelector('.hm-tooltip-positioner').hidden).toBe(true)
+  })
+
+  it('stays while the pointer is on the tooltip', () => {
+    vi.useFakeTimers()
+    const host = mount(tooltipHtml())
+    const trigger = host.querySelector('#copy')
+    const positioner = host.querySelector('.hm-tooltip-positioner')
+    trigger.dispatchEvent(new Event('pointerenter'))
+    trigger.dispatchEvent(new Event('pointerleave'))
+    positioner.dispatchEvent(new Event('pointerenter'))
+    vi.advanceTimersByTime(1000)
+    expect(positioner.hidden).toBe(false)
+    positioner.dispatchEvent(new Event('pointerleave'))
+    vi.advanceTimersByTime(1000)
+    expect(positioner.hidden).toBe(true)
+  })
+
   it('shows on hover after the delay and hides on leave', () => {
     vi.useFakeTimers()
     const host = mount(tooltipHtml(300))
@@ -406,6 +533,7 @@ describe('<hm-tooltip>', () => {
     expect(positioner.hidden).toBe(false)
 
     trigger.dispatchEvent(new Event('pointerleave'))
+    vi.advanceTimersByTime(150)
     expect(positioner.hidden).toBe(true)
   })
 
@@ -487,6 +615,46 @@ describe('<hm-toast>', () => {
     const host = mount(toastHtml(0, false))
     vi.advanceTimersByTime(60000)
     expect(host.querySelector('.hm-toast-toast')).not.toBeNull()
+  })
+
+  it('gives a new message its full time when LiveView reuses the element', async () => {
+    const host = mount(toastHtml(1000))
+    const onClick = vi.fn()
+    host.querySelector('.hm-toast-dismiss').addEventListener('click', onClick)
+    await vi.advanceTimersByTimeAsync(900)
+    host.querySelector('.hm-toast-message').textContent = 'Crew saved'
+    await vi.advanceTimersByTimeAsync(900)
+    expect(onClick).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    host.querySelector('.hm-toast-message').textContent = 'Plane saved'
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('is not visible when the timeout clicks it, so phx-click-away is skipped', () => {
+    const host = mount(toastHtml(1000))
+    const button = host.querySelector('.hm-toast-dismiss')
+    let display
+    button.addEventListener('click', () => (display = button.style.display))
+    vi.advanceTimersByTime(1000)
+    expect(display).toBe('none')
+    expect(button.style.display).toBe('')
+  })
+
+  it('is reached with F6, and gives focus back when dismissed', async () => {
+    const field = mount('<input />').firstElementChild
+    field.focus()
+    const host = mount(toastHtml(0).replace('role="region"', '$& tabindex="-1"'))
+    key(field, 'F6')
+    expect(document.activeElement).toBe(
+      host.querySelector('.hm-toast-container'),
+    )
+    host.querySelector('.hm-toast-dismiss').focus()
+    host.querySelector('hm-toast').remove()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(document.activeElement).toBe(field)
   })
 
   it('stops its timer when LiveView removes it', async () => {

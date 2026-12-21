@@ -6,14 +6,14 @@
 // so the behavior attaches in controller-rendered pages and LiveView alike,
 // including markup LiveView patches in later:
 //
-//   <hm-overlay>  hm_dialog, hm_drawer: focus trap, initial focus, focus
-//                 return, scroll lock, labelling by the dialog header
+//   <hm-overlay>  hm_dialog, hm_drawer: focus trap and return, Escape and
+//                 backdrop press, scroll lock, labelling by the dialog header
 //   <hm-popover>  hm_popover: toggle, Escape / outside click, positioning
 //   <hm-tooltip>  hm_tooltip: hover / focus, Escape, positioning
 //   <hm-toast>    hm_toast: auto-dismiss after `duration`, paused on hover/focus
 //
-// The primitives below (focus trap, dismissal, positioning) are exported for
-// other components and tests.
+// The positioning functions are exported for the tests; nothing here is public
+// API but the elements.
 
 const FOCUSABLE = [
   'a[href]',
@@ -38,7 +38,7 @@ const nextId = (prefix) => `${prefix}-${++uid}`
 // ---------------------------------------------------------------------------
 
 /** Elements inside `container` that Tab can reach, in DOM order. */
-export function tabbables(container) {
+function tabbables(container) {
   return Array.from(container.querySelectorAll(FOCUSABLE)).filter(
     (el) =>
       el.tabIndex >= 0 &&
@@ -51,7 +51,7 @@ export function tabbables(container) {
  * Keeps Tab and Shift+Tab inside `container`. Call it from a keydown handler;
  * it does nothing for other keys.
  */
-export function trapTab(container, event) {
+function trapTab(container, event) {
   if (event.key !== 'Tab') return
   const items = tabbables(container)
   const active = document.activeElement
@@ -73,7 +73,7 @@ export function trapTab(container, event) {
 }
 
 /** Focuses `[autofocus]`, else the first tabbable element, else `container`. */
-export function focusFirst(container) {
+function focusFirst(container) {
   const target =
     container.querySelector('[autofocus]') ||
     tabbables(container)[0] ||
@@ -85,7 +85,7 @@ export function focusFirst(container) {
  * Returns a function that puts focus back on whatever had it now, if focus
  * was lost (it is on <body>) or is still inside `container`.
  */
-export function rememberFocus(container) {
+function rememberFocus(container) {
   const opener = document.activeElement
   return () => {
     const active = document.activeElement
@@ -100,31 +100,137 @@ export function rememberFocus(container) {
 }
 
 // ---------------------------------------------------------------------------
-// Dismissal
+// Layers: what is open, newest last
 // ---------------------------------------------------------------------------
 
+const layers = []
+
 /**
- * Calls `onDismiss(reason)` on Escape inside `root` (`'escape'`) or a pointer
- * press outside `root` (`'outside'`). Escape is stopped from bubbling, so an
- * enclosing dialog's `phx-window-keydown` doesn't also close. Returns a
- * cleanup function.
+ * Adds an open popup or modal to the stack until the returned function is
+ * called. Escape goes to the newest one only, wherever focus is: `onEscape`
+ * returns false to let the key through.
  */
-export function dismissable(root, onDismiss) {
-  const onKeydown = (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return
-    event.preventDefault()
-    event.stopPropagation()
-    onDismiss('escape')
+function addLayer(layer) {
+  layers.push(layer)
+  return () => {
+    const index = layers.indexOf(layer)
+    if (index !== -1) layers.splice(index, 1)
+  }
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing)
+    return
+  const top = layers.at(-1)
+  if (!top || top.onEscape() === false) return
+  event.preventDefault()
+  event.stopPropagation()
+})
+
+/** Runs `focus` next tick if focus was left nowhere (after an outside press). */
+function refocusIfLost(focus) {
+  setTimeout(() => {
+    const active = document.activeElement
+    if (!active || active === document.body) focus()
+  })
+}
+
+/**
+ * Makes `panel` modal until the returned function is called: Tab stays in
+ * it, focus that leaves `root` comes back (toasts excepted), page scroll is
+ * locked, and `onDismiss` runs on Escape and on a press that starts and ends
+ * on `backdrop`. Only the newest modal acts, so they can be stacked.
+ */
+function modal({panel, root = panel, backdrop, onDismiss}) {
+  const layer = {modal: true, onEscape: onDismiss}
+  const removeLayer = addLayer(layer)
+  const isTop = () => layers.findLast((other) => other.modal) === layer
+  let pressed = false
+  const listeners = [
+    [root, 'keydown', (event) => isTop() && trapTab(panel, event)],
+    [
+      document,
+      'focusin',
+      ({target}) => {
+        if (isTop() && !root.contains(target) && !target.closest(TOASTS))
+          focusFirst(panel)
+      },
+    ],
+    // Capture, so a popup open in the panel is still in `layers`: the press
+    // that closes the popup doesn't also close the modal.
+    [
+      document,
+      'pointerdown',
+      (event) => {
+        pressed = event.target === backdrop && layers.at(-1) === layer
+      },
+      true,
+    ],
+    [
+      document,
+      'click',
+      (event) => {
+        if (pressed && event.target === backdrop) onDismiss()
+        pressed = false
+      },
+    ],
+  ]
+  for (const [target, ...args] of listeners) target.addEventListener(...args)
+  const unlockScroll = lockScroll()
+  return () => {
+    removeLayer()
+    for (const [target, ...args] of listeners)
+      target.removeEventListener(...args)
+    unlockScroll()
+  }
+}
+
+/** Shows or hides a positioner and, when given, its trigger's open state. */
+function setOpen(open, positioner, trigger) {
+  positioner.hidden = !open
+  positioner.toggleAttribute('data-open', open)
+  if (!trigger) return
+  trigger.setAttribute('aria-expanded', String(open))
+  trigger.toggleAttribute('data-popup-open', open)
+}
+
+/**
+ * A popup that `trigger` opens inside `root`: positioned on `side`, closed by
+ * Escape, an outside press or focus leaving. `onToggle(open)` runs after it
+ * opens and closes.
+ */
+function popup({root, trigger, positioner, side, onToggle = () => {}}) {
+  let cleanups = null
+  const close = (returnFocus) => {
+    if (!cleanups) return
+    for (const cleanup of cleanups) cleanup()
+    cleanups = null
+    setOpen(false, positioner, trigger)
+    onToggle(false)
+    if (returnFocus) trigger.focus()
   }
   const onPointerdown = (event) => {
-    if (!root.contains(event.target)) onDismiss('outside')
+    if (root.contains(event.target)) return
+    close()
+    refocusIfLost(() => trigger.focus({preventScroll: true}))
   }
-  root.addEventListener('keydown', onKeydown)
-  document.addEventListener('pointerdown', onPointerdown, true)
-  return () => {
-    root.removeEventListener('keydown', onKeydown)
-    document.removeEventListener('pointerdown', onPointerdown, true)
+  const onFocusout = (event) => {
+    if (event.relatedTarget && !root.contains(event.relatedTarget)) close()
   }
+  const open = () => {
+    if (cleanups) return
+    setOpen(true, positioner, trigger)
+    document.addEventListener('pointerdown', onPointerdown, true)
+    root.addEventListener('focusout', onFocusout)
+    cleanups = [
+      autoPosition(trigger, positioner, side),
+      addLayer({onEscape: () => close(true)}),
+      () => document.removeEventListener('pointerdown', onPointerdown, true),
+      () => root.removeEventListener('focusout', onFocusout),
+    ]
+    onToggle(true)
+  }
+  return {open, close, isOpen: () => cleanups !== null}
 }
 
 // ---------------------------------------------------------------------------
@@ -177,7 +283,7 @@ function viewportSize() {
 
 /**
  * Positions `positioner` (position: fixed) next to `anchor` on `side` and
- * keeps it there on scroll and resize. Sets `data-side` on the positioner and
+ * keeps it there on scroll, resize and when either changes size. Sets `data-side` on the positioner and
  * its first child to the side actually used. Returns a cleanup function.
  */
 export function autoPosition(anchor, positioner, side) {
@@ -213,7 +319,12 @@ export function autoPosition(anchor, positioner, side) {
   update()
   window.addEventListener('scroll', update, true)
   window.addEventListener('resize', update)
+  const sizes =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+  sizes?.observe(anchor)
+  sizes?.observe(positioner)
   return () => {
+    sizes?.disconnect()
     window.removeEventListener('scroll', update, true)
     window.removeEventListener('resize', update)
   }
@@ -227,7 +338,7 @@ let scrollLocks = 0
 let savedBodyStyle = null
 
 /** Locks page scroll until the returned function is called (nests). */
-export function lockScroll() {
+function lockScroll() {
   const body = document.body
   if (scrollLocks++ === 0) {
     const scrollbar = window.innerWidth - document.documentElement.clientWidth
@@ -255,32 +366,53 @@ export function lockScroll() {
 // ---------------------------------------------------------------------------
 
 /**
- * Base class: runs `setup()` once the element and its children are in the
- * document, and the cleanups registered with `onCleanup()` once it has
- * really left it (not when it is only moved).
+ * Base class. `parts()` returns the elements the behavior attaches to and
+ * `setup(...parts)` attaches it, once they are all in the document. A
+ * LiveView patch can replace any of them and keep this wrapper, so when
+ * `parts()` changes, the cleanups run and `setup()` runs again. Cleanups also
+ * run once the element has really left the document (not when it is moved).
  */
 class HmElement extends HTMLElement {
   connectedCallback() {
-    if (this._active) return
-    this._active = true
+    if (this._watcher) return
     this._cleanups = []
+    this._parts = []
+    this._watcher = new MutationObserver(() => this._sync())
+    this._watcher.observe(this, {childList: true, subtree: true})
     if (document.readyState === 'loading') {
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => this._active && this.isConnected && this.setup(),
-        {once: true},
-      )
+      document.addEventListener('DOMContentLoaded', () => this._sync(), {
+        once: true,
+      })
     } else {
-      this.setup()
+      this._sync()
     }
   }
 
   disconnectedCallback() {
     queueMicrotask(() => {
-      if (this.isConnected || !this._active) return
-      this._active = false
-      for (const cleanup of this._cleanups.splice(0).reverse()) cleanup()
+      if (this.isConnected || !this._watcher) return
+      this._watcher.disconnect()
+      this._watcher = null
+      this._stop()
     })
+  }
+
+  _sync() {
+    if (!this._watcher || !this.isConnected) return
+    const parts = this.parts()
+    if (
+      parts.length === this._parts.length &&
+      parts.every((part, index) => part === this._parts[index])
+    )
+      return
+    this._stop()
+    this._parts = parts
+    if (parts.every(Boolean)) this.setup(...parts)
+  }
+
+  _stop() {
+    for (const cleanup of this._cleanups.splice(0).reverse()) cleanup()
+    this._parts = []
   }
 
   onCleanup(fn) {
@@ -292,30 +424,48 @@ class HmElement extends HTMLElement {
     this.onCleanup(() => target.removeEventListener(type, handler, options))
   }
 
+  observe(target, callback, options) {
+    const observer = new MutationObserver(callback)
+    observer.observe(target, options)
+    this.onCleanup(() => observer.disconnect())
+  }
+
+  parts() {
+    return [this]
+  }
+
   setup() {}
 }
 
-const openOverlays = []
-
 /**
  * <hm-overlay> wraps a modal dialog or drawer that the server renders while
- * it is open. Escape and click-outside stay with the component's
- * `phx-window-keydown` / `phx-click-away` (`on_close`), so they run exactly
- * once; this element manages focus and scroll.
+ * it is open. It manages focus and scroll, and runs `on_close` on Escape or a
+ * press on the backdrop by clicking the hidden `[data-hm-close]` button,
+ * whose `phx-click` it is. LiveView's own `phx-window-keydown` and
+ * `phx-click-away` would run it for every open dialog, not just the top one.
  */
 class HmOverlay extends HmElement {
-  setup() {
-    const panel =
+  parts() {
+    return [
       this.querySelector('.hm-dialog, .hm-drawer') ||
-      this.querySelector('[role="dialog"]')
-    if (!panel) return
-    const restoreFocus = rememberFocus(this)
-    openOverlays.push(this)
-    this.onCleanup(() => {
-      openOverlays.splice(openOverlays.indexOf(this), 1)
-      restoreFocus()
-    })
-    this.onCleanup(lockScroll())
+        this.querySelector('[role="dialog"]'),
+    ]
+  }
+
+  setup(panel) {
+    this.onCleanup(rememberFocus(this))
+    this.onCleanup(
+      modal({
+        panel,
+        root: this,
+        backdrop: panel.parentElement,
+        onDismiss: () => {
+          const button = this.querySelector(':scope > [data-hm-close]')
+          button?.click()
+          return Boolean(button)
+        },
+      }),
+    )
 
     // Label the dialog by its header, as React's DialogHeader does. Re-run
     // after LiveView patches, which drop attributes the server didn't render.
@@ -335,21 +485,11 @@ class HmOverlay extends HmElement {
         panel.setAttribute('aria-labelledby', autoLabel)
     }
     label()
-    const observer = new MutationObserver(label)
-    observer.observe(panel, {
+    this.observe(panel, label, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: ['id', 'aria-labelledby', 'aria-label'],
-    })
-    this.onCleanup(() => observer.disconnect())
-
-    const isTop = () => openOverlays[openOverlays.length - 1] === this
-    this.listen(this, 'keydown', (event) => {
-      if (isTop()) trapTab(panel, event)
-    })
-    this.listen(document, 'focusin', (event) => {
-      if (isTop() && !this.contains(event.target)) focusFirst(panel)
     })
 
     if (!panel.contains(document.activeElement)) focusFirst(panel)
@@ -362,76 +502,51 @@ class HmOverlay extends HmElement {
  * click or when focus leaves.
  */
 class HmPopover extends HmElement {
-  setup() {
-    const trigger = this.querySelector('.hm-popover-trigger')
-    const positioner = this.querySelector('.hm-popover-positioner')
-    const content = this.querySelector('.hm-popover-content')
-    if (!trigger || !positioner || !content) return
-    const side = this.getAttribute('side') || 'bottom'
-    let closeOpen = null
+  parts() {
+    return ['trigger', 'positioner', 'content'].map((part) =>
+      this.querySelector(`.hm-popover-${part}`),
+    )
+  }
 
-    const close = (returnFocus) => {
-      if (!closeOpen) return
-      closeOpen()
-      closeOpen = null
-      positioner.hidden = true
-      positioner.removeAttribute('data-open')
-      trigger.setAttribute('aria-expanded', 'false')
-      trigger.removeAttribute('data-popup-open')
-      if (returnFocus) trigger.focus()
-    }
-
-    const open = () => {
-      if (closeOpen) return
-      positioner.hidden = false
-      positioner.setAttribute('data-open', '')
-      trigger.setAttribute('aria-expanded', 'true')
-      trigger.setAttribute('data-popup-open', '')
-      const cleanups = [
-        autoPosition(trigger, positioner, side),
-        dismissable(this, (reason) => {
-          if (reason === 'escape') return close(true)
-          close(false)
-          // After an outside press that left focus nowhere, go back to the
-          // trigger (the browser moves focus after pointerdown).
-          setTimeout(() => {
-            const active = document.activeElement
-            if (!active || active === document.body)
-              trigger.focus({preventScroll: true})
-          })
-        }),
-      ]
-      const onFocusout = (event) => {
-        if (event.relatedTarget && !this.contains(event.relatedTarget))
-          close(false)
-      }
-      this.addEventListener('focusout', onFocusout)
-      cleanups.push(() => this.removeEventListener('focusout', onFocusout))
-      closeOpen = () => cleanups.forEach((fn) => fn())
-      focusFirst(content)
-    }
-
-    this.listen(trigger, 'click', () => (closeOpen ? close(true) : open()))
-    this.onCleanup(() => close(false))
+  setup(trigger, positioner, content) {
+    const {open, close, isOpen} = popup({
+      root: this,
+      trigger,
+      positioner,
+      side: this.getAttribute('side') || 'bottom',
+      onToggle: (opened) => opened && focusFirst(content),
+    })
+    this.listen(trigger, 'click', () => (isOpen() ? close(true) : open()))
+    this.onCleanup(close)
   }
 }
+
+/** How long a tooltip stays after the pointer leaves, to let it move onto it. */
+const TOOLTIP_GRACE_MS = 150
 
 /**
  * <hm-tooltip side="top" delay="0"> wraps hm_tooltip. The first element in
  * it (or the first focusable element inside that) is the trigger; it gets
  * `aria-describedby` pointing at the tooltip. Shows on hover after `delay`
- * ms and immediately on focus; hides on mouse leave (unless the trigger has
- * focus), blur and Escape.
+ * ms and immediately on keyboard focus; hides on Escape, blur, and when the
+ * pointer leaves both the trigger and the tooltip.
  */
 class HmTooltip extends HmElement {
-  setup() {
+  parts() {
     const positioner = this.querySelector('.hm-tooltip-positioner')
-    const content = this.querySelector('.hm-tooltip-content')
-    const first = positioner && positioner.parentElement.firstElementChild
-    if (!positioner || !content || !first || first === positioner) return
-    const trigger = first.matches(FOCUSABLE)
-      ? first
-      : first.querySelector(FOCUSABLE) || first
+    const first = positioner?.parentElement.firstElementChild
+    const trigger =
+      !first || first === positioner || first.matches(FOCUSABLE)
+        ? first
+        : first.querySelector(FOCUSABLE) || first
+    return [
+      trigger === positioner ? null : trigger,
+      positioner,
+      this.querySelector('.hm-tooltip-content'),
+    ]
+  }
+
+  setup(trigger, positioner, content) {
     const side = this.getAttribute('side') || 'top'
     const delay = Number(this.getAttribute('delay')) || 0
     if (!content.id) content.id = nextId('hm-tooltip')
@@ -446,29 +561,33 @@ class HmTooltip extends HmElement {
       }
     }
     describe()
-    const observer = new MutationObserver(describe)
-    observer.observe(trigger, {
+    this.observe(trigger, describe, {
       attributes: true,
       attributeFilter: ['aria-describedby'],
     })
-    this.onCleanup(() => observer.disconnect())
 
     let timer = null
-    let stopPositioning = null
+    let cleanups = null
     const show = () => {
       clearTimeout(timer)
-      if (stopPositioning) return
-      positioner.hidden = false
-      positioner.setAttribute('data-open', '')
-      stopPositioning = autoPosition(trigger, positioner, side)
+      if (cleanups) return
+      setOpen(true, positioner)
+      cleanups = [
+        autoPosition(trigger, positioner, side),
+        addLayer({onEscape: hide}),
+      ]
     }
     const hide = () => {
       clearTimeout(timer)
-      if (!stopPositioning) return
-      stopPositioning()
-      stopPositioning = null
-      positioner.hidden = true
-      positioner.removeAttribute('data-open')
+      if (!cleanups) return
+      for (const cleanup of cleanups) cleanup()
+      cleanups = null
+      setOpen(false, positioner)
+    }
+    const leave = () => {
+      clearTimeout(timer)
+      if (!trigger.matches(':focus-visible'))
+        timer = setTimeout(hide, TOOLTIP_GRACE_MS)
     }
 
     this.listen(trigger, 'pointerenter', () => {
@@ -476,33 +595,43 @@ class HmTooltip extends HmElement {
       if (delay > 0) timer = setTimeout(show, delay)
       else show()
     })
-    this.listen(trigger, 'pointerleave', () => {
-      if (document.activeElement !== trigger) hide()
-      else clearTimeout(timer)
+    this.listen(trigger, 'pointerleave', leave)
+    this.listen(positioner, 'pointerenter', () => clearTimeout(timer))
+    this.listen(positioner, 'pointerleave', leave)
+    this.listen(trigger, 'focus', () => {
+      if (trigger.matches(':focus-visible')) show()
     })
-    this.listen(trigger, 'focus', show)
     this.listen(trigger, 'blur', hide)
-    this.listen(this, 'keydown', (event) => {
-      if (event.key === 'Escape' && stopPositioning) {
-        event.stopPropagation()
-        hide()
-      }
-    })
     this.onCleanup(hide)
   }
 }
 
+const TOASTS = '.hm-toast-container'
+// What had focus before it moved into the toasts.
+let beforeToasts = null
+
+// F6 moves focus to the toasts, as in React (Base UI).
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'F6' || event.defaultPrevented) return
+  const container = document.querySelector('hm-toast')?.closest(TOASTS)
+  if (!container || container.contains(document.activeElement)) return
+  event.preventDefault()
+  beforeToasts = document.activeElement
+  container.focus()
+})
+
 /**
  * <hm-toast duration="5000"> wraps hm_toast and dismisses it after
  * `duration` ms (0 keeps it open), pausing while it is hovered or focused or
- * the page is hidden. Dismissing clicks the toast's dismiss button when it
- * has a `phx-click` (so `on_dismiss` runs), and otherwise removes the toast.
+ * the page is hidden. LiveView can reuse the element for another toast, so a
+ * new message or duration starts the time again. Dismissing clicks the
+ * toast's dismiss button when it has a `phx-click` (so `on_dismiss` runs),
+ * and otherwise removes the toast. When a focused toast goes, focus moves to
+ * the next one, or back to where it was.
  */
 class HmToast extends HmElement {
   setup() {
-    const duration = Number(this.getAttribute('duration'))
-    if (!(duration > 0) || !Number.isFinite(duration)) return
-    let remaining = duration
+    let remaining = 0
     let startedAt = 0
     let timer = null
     let hovered = false
@@ -510,26 +639,33 @@ class HmToast extends HmElement {
 
     const dismiss = () => {
       timer = null
+      remaining = 0
       const button = this.querySelector('.hm-toast-dismiss')
-      if (button && button.hasAttribute('phx-click')) button.click()
-      else this.remove()
+      if (!button?.hasAttribute('phx-click')) return this.remove()
+      // LiveView runs the page's phx-click-away bindings on any click whose
+      // target is visible, and a timeout isn't the user clicking away.
+      const {display} = button.style
+      button.style.display = 'none'
+      button.click()
+      button.style.display = display
     }
     const update = () => {
       const paused = hovered || focused || document.visibilityState === 'hidden'
       if (paused && timer) {
         clearTimeout(timer)
         timer = null
-        remaining -= Date.now() - startedAt
-      } else if (!paused && !timer && remaining !== null) {
+        remaining = Math.max(1, remaining - (Date.now() - startedAt))
+      } else if (!paused && !timer && remaining > 0) {
         startedAt = Date.now()
-        timer = setTimeout(
-          () => {
-            remaining = null
-            dismiss()
-          },
-          Math.max(0, remaining),
-        )
+        timer = setTimeout(dismiss, remaining)
       }
+    }
+    const restart = () => {
+      clearTimeout(timer)
+      timer = null
+      const duration = Number(this.getAttribute('duration'))
+      remaining = duration > 0 && Number.isFinite(duration) ? duration : 0
+      update()
     }
     const outside = (event) =>
       !event.relatedTarget || !this.contains(event.relatedTarget)
@@ -544,19 +680,36 @@ class HmToast extends HmElement {
         update()
       }
     })
-    this.listen(this, 'focusin', () => {
+    this.listen(this, 'focusin', ({relatedTarget}) => {
       focused = true
+      if (relatedTarget && !relatedTarget.closest(TOASTS))
+        beforeToasts = relatedTarget
       update()
     })
     this.listen(this, 'focusout', (event) => {
+      // Focus is also lost, with no relatedTarget, when the toast is removed.
       if (outside(event)) {
-        focused = false
+        focused = !this.isConnected
         update()
       }
     })
     this.listen(document, 'visibilitychange', update)
-    this.onCleanup(() => clearTimeout(timer))
-    update()
+    this.observe(this, restart, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['duration'],
+    })
+    this.onCleanup(() => {
+      clearTimeout(timer)
+      const active = document.activeElement
+      if (!focused || (active && active !== document.body)) return
+      const next =
+        document.querySelector(`${TOASTS} .hm-toast-dismiss`) || beforeToasts
+      if (next?.isConnected) next.focus({preventScroll: true})
+    })
+    restart()
   }
 }
 

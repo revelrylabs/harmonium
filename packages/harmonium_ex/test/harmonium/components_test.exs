@@ -152,6 +152,47 @@ defmodule Harmonium.ComponentsTest do
       assert missing == [], "classes missing from harmonium.css: #{inspect(missing)}"
     end
 
+    test "renders each attribute once, so the consumer's win" do
+      for {name, html} <- samples(), [tag] <- Regex.scan(~r/<[a-z][^>]*>/, html) do
+        names = Regex.scan(~r/\s([a-z][a-z0-9-]*)(?==|\s|>)/, tag, capture: :all_but_first)
+        assert names == Enum.uniq(names), "#{name} repeats an attribute: #{tag}"
+      end
+
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_alert role="alert">Alert</.hm_alert>
+        <.hm_spinner aria-label="Saving" />
+        <.hm_toast_container aria-label="Alerts" />
+        <.hm_dialog open role="alertdialog">Dialog</.hm_dialog>
+        <.hm_popover id="p"><:trigger phx-mounted="ready">Open</:trigger>Content</.hm_popover>
+        """)
+
+      assert html_attr(html, ".hm-alert", "role") == "alert"
+      assert html_attr(html, ".hm-spinner", "aria-label") == "Saving"
+      assert html_attr(html, ".hm-toast-container", "aria-label") == "Alerts"
+      assert html_attr(html, ".hm-dialog", "role") == "alertdialog"
+
+      mounted = html_attr(html, "#p-trigger", "phx-mounted")
+      assert mounted =~ "ignore_attrs"
+      assert mounted =~ ~s("event":"ready")
+    end
+
+    test "can be used in a module with its own translate_error/1" do
+      assert [{module, _}] =
+               Code.compile_string("""
+               defmodule Harmonium.OwnTranslateError do
+                 use Phoenix.Component
+                 use Harmonium.Components
+                 def translate_error({message, _opts}), do: message
+                 def message, do: translate_error({"own", []})
+               end
+               """)
+
+      assert module.message() == "own"
+    end
+
     test "passes global attributes through" do
       assigns = %{}
 
@@ -223,6 +264,23 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "hr", "aria-orientation") == "vertical"
       assert html_attr(html, "hr", "data-orientation") == "vertical"
       assert html_attr(html, "hr", "data-spacing") == "sm"
+    end
+  end
+
+  describe "hm_field_description" do
+    test "describes a control with the same field" do
+      assigns = %{form: to_form(%{"email" => ""}, as: "user")}
+
+      html =
+        parse(~H"""
+        <.hm_field_description field={@form[:email]}>Never shared.</.hm_field_description>
+        <.hm_input field={@form[:email]} described />
+        <.hm_textarea field={@form[:bio]} />
+        """)
+
+      assert html_attr(html, "p", "id") == "user_email-description"
+      assert html_attr(html, "input", "aria-describedby") == "user_email-description"
+      assert html_attr(html, "textarea", "aria-describedby") == nil
     end
   end
 
@@ -434,19 +492,29 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, ".hm-dialog", "aria-modal") == "true"
       assert html_attr(html, ".hm-dialog", "data-size") == "lg"
       assert html_attr(html, ".hm-dialog", "aria-labelledby") == "title"
-      assert html_attr(html, ".hm-dialog", "phx-click-away") == "close"
-      assert html_attr(html, ".hm-dialog", "phx-window-keydown") == "close"
-      assert html_attr(html, ".hm-dialog", "phx-key") == "escape"
+      assert html_attr(html, "hm-overlay > button[data-hm-close]", "phx-click") == "close"
+      assert html_attr(html, "button[data-hm-close]", "hidden") == ""
 
       assert count(html, ".hm-dialog > .hm-dialog-header + .hm-dialog-body + .hm-dialog-footer") ==
                1
     end
 
-    test "hm_dialog without on_close has no close bindings" do
+    test "hm_dialog without on_close has no close button" do
       assigns = %{}
       html = parse(~H"<.hm_dialog open>Body</.hm_dialog>")
-      assert html_attr(html, ".hm-dialog", "phx-key") == nil
-      assert html_attr(html, ".hm-dialog", "phx-click-away") == nil
+      assert count(html, "[data-hm-close]") == 0
+    end
+
+    test "on_close is sent to the dialog's phx-target, with its phx-value-*" do
+      assigns = %{}
+
+      html =
+        parse(
+          ~H|<.hm_drawer open on_close="close" phx-target="#panel" phx-value-id="7">Body</.hm_drawer>|
+        )
+
+      assert html_attr(html, "[data-hm-close]", "phx-target") == "#panel"
+      assert html_attr(html, "[data-hm-close]", "phx-value-id") == "7"
     end
 
     test "hm_drawer renders inside its overlay only while open" do
