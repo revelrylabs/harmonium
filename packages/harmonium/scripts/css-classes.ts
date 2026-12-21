@@ -47,6 +47,19 @@ export function extractClassNames(css: string): string[] {
   return Array.from(names)
 }
 
+/**
+ * The custom properties a component's markup sets inline: read by its CSS, but
+ * not design tokens, set in the same file, or set by Base UI and harmonium.js
+ * while the component is open or dragged.
+ */
+export function customPropertiesOf(css: string): string[] {
+  const names = new Set([...css.matchAll(/var\((--[a-z-]+)/g)].map((m) => m[1]))
+  return [...names].sort().filter(
+    (name) =>
+      !/^--(harmonium-|anchor-|toast-swipe-)/.test(name) && !new RegExp(`(?<![\\w(-])${name}\\s*:`).test(css),
+  )
+}
+
 /** The plain-HTML class for a CSS Module class: Card's .root -> hm-card, .header -> hm-card-header. */
 export function globalClassName(kebabComponent: string, cls: string): string {
   return cls === 'root' ? `hm-${kebabComponent}` : `hm-${kebabComponent}-${toKebab(cls)}`

@@ -18,14 +18,19 @@ All commands run from the repo root unless noted:
 - **Test watch**: `pnpm --filter harmonium run test:watch`
 - **Test with coverage**: `pnpm --filter harmonium run test:coverage` (CI runs this; thresholds in `vitest.config.ts`)
 - **Lint**: `pnpm lint`
+- **Bundle budgets**: `pnpm size` (after a build)
+- **Generated docs**: `pnpm docs:llms` (`--check` in CI). Regenerate after changing JSDoc, tokens, component CSS or `packages/harmonium_ex` components; never edit the output by hand
+- **Elixir**: in `packages/harmonium_ex`: `mix test`, `mix format`, `mix compile --warnings-as-errors`; after changing an `hm_*` component, `mix run scripts/component_docs.exs`
+- **`harmonium.js`**: `pnpm --filter @harmonium/ex test` (DOM tests), `pnpm --filter @harmonium/ex test:browser` (Playwright, against the example app)
 - **Storybook**: `pnpm storybook` (port 6006)
 
 ## Architecture
 
 ### Monorepo Structure
 
-pnpm workspaces + Turborepo. Three packages:
+pnpm workspaces + Turborepo. Four packages:
 - `packages/harmonium/` — published package (`harmonium` on npm)
+- `packages/harmonium_ex/` — Phoenix components (Hex package): `lib/harmonium/components.ex` renders the same `hm-*` markup as React, `priv/static/harmonium.js` adds the browser behavior, and `mix harmonium.install` sets up a Phoenix app
 - `packages/docs/` — Storybook documentation (private)
 - `packages/playground/` — dev playground (private)
 
@@ -42,6 +47,10 @@ Key conventions:
 - **`clsx`** for class composition (not `classnames`)
 - **Consumer `className` merged last** for easy overrides
 - **Enum props** (`variant`, `size`) instead of boolean prop soup
+
+### Plain HTML and Phoenix
+
+The build turns every CSS Module into global `hm-*` classes in `harmonium.css` (`.header` in `Card.module.css` becomes `.hm-card-header`), and copies it with `dark.css` to `packages/harmonium_ex/priv/static/`; commit the copies. A change to a component's markup or ARIA goes in its `hm_*` component too: `packages/docs/test/` compares the two. Behavior in `harmonium.js` builds on its shared helpers (`HmElement`, `addLayer`, the popup and modal helpers) instead of new listeners per component.
 
 ### Design Tokens
 
@@ -64,6 +73,8 @@ CSS Modules scoped per component, themed via CSS Custom Properties. Consumers ov
 2. Export from `packages/harmonium/src/components/index.ts`
 3. Export from `packages/harmonium/src/index.ts`
 4. Add Storybook story in `packages/docs/stories/ComponentName.stories.tsx`
+5. Add the Elixir version (an `hm_*` component, `packages/harmonium_ex/snippets/ComponentName.heex` and a place in `packages/harmonium_ex/example/app.ex`), or its reason in `packages/harmonium_ex/parity.json`
+6. Run `pnpm docs:llms`, and add a changeset (`pnpm changeset`)
 
 ## Code Style
 

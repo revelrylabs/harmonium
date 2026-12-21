@@ -905,44 +905,133 @@ Default values can change in any release, and the
 says when they do. Light and dark values both update with the package,
 because `app.css` imports them.
 
+## Component coverage
+
+Which of the React package's components have an Elixir version, generated
+from both packages. A component without one is listed with the reason.
+
+<!-- generated:parity -->
+37 of the 51 React components have an Elixir version, and 3 have one for some of their parts. 6 more work in HEEx with their `hm-*` classes from `harmonium.css`, and 5 need behavior that only the React version has so far.
+
+- **Elixir**: `hm_*` function components render it.
+- **Partial**: function components render some of it; write the other parts as markup with their `hm-*` classes, as in its example.
+- **CSS only**: no function component yet; write the markup with its `hm-*` classes and `data-*` attributes.
+- **Neither**: its classes need behavior (keyboard, dragging, open and close) that only the React component has.
+
+| Component | Status | Function components, or why not |
+|-----------|--------|---------------------------------|
+| Stack | Elixir | `hm_stack` |
+| Group | Elixir | `hm_group` |
+| Grid | CSS only | Not ported yet. Classes: `hm-grid`, `hm-grid-col` |
+| Separator | Elixir | `hm_separator` |
+| Container | CSS only | Not ported yet. Classes: `hm-container` |
+| AppShell | Elixir | `hm_app_shell`, `hm_app_shell_footer`, `hm_app_shell_header`, `hm_app_shell_main`, `hm_app_shell_menu_button`, `hm_app_shell_sidebar` |
+| Sidebar | Elixir | `hm_sidebar`, `hm_sidebar_item`, `hm_sidebar_section` |
+| Show | CSS only | Not ported yet. Classes: `hm-show` |
+| Typography | Elixir | `hm_heading`, `hm_text` |
+| Field | Elixir | `hm_field`, `hm_field_description`, `hm_field_error`, `hm_field_label` |
+| Input | Elixir | `hm_input` |
+| Textarea | Elixir | `hm_textarea` |
+| Select | Elixir | `hm_select` |
+| Checkbox | Elixir | `hm_checkbox` |
+| Radio | Elixir | `hm_radio`, `hm_radio_group` |
+| Switch | Elixir | `hm_switch` |
+| Slider | Neither | Not ported yet: it needs a native range input, or dragging and keyboard behavior in harmonium.js |
+| NumberInput | Neither | Not ported yet: the stepper buttons need behavior in harmonium.js |
+| Combobox | Elixir | `hm_combobox` |
+| DatePicker | Elixir | `hm_date_picker` |
+| TimePicker | Elixir | `hm_time_picker` |
+| FileUpload | Partial | `hm_file_upload`, `hm_file_upload_placeholder`. As markup: `hm-file-upload-icon` |
+| MultiSelect | Elixir | `hm_multi_select` |
+| Button | Elixir | `hm_button` |
+| ToggleGroup | Neither | Not ported yet: the pressed state and arrow keys need behavior in harmonium.js |
+| Card | Elixir | `hm_card`, `hm_card_body`, `hm_card_footer`, `hm_card_header` |
+| Badge | Elixir | `hm_badge` |
+| Alert | Elixir | `hm_alert` |
+| Progress | Elixir | `hm_progress` |
+| Spinner | Elixir | `hm_spinner` |
+| Avatar | CSS only | Not ported yet. Classes: `hm-avatar`, `hm-avatar-fallback`, `hm-avatar-image` |
+| Skeleton | Elixir | `hm_skeleton` |
+| Tag | CSS only | Not ported yet. Classes: `hm-tag`, `hm-tag-icon`, `hm-tag-label`, `hm-tag-remove` |
+| EmptyState | Elixir | `hm_empty_state`, `hm_empty_state_action`, `hm_empty_state_description`, `hm_empty_state_icon`, `hm_empty_state_title` |
+| Stat | Partial | `hm_stat`, `hm_stat_label`, `hm_stat_value`. As markup: `hm-stat-change`, `hm-stat-header` |
+| Tabs | Elixir | `hm_tabs`, `hm_tabs_content`, `hm_tabs_list`, `hm_tabs_trigger` |
+| Accordion | Neither | Not ported yet: opening and closing need behavior in harmonium.js (or native details elements) |
+| Breadcrumbs | Elixir | `hm_breadcrumbs` |
+| Pagination | Elixir | `hm_pagination` |
+| TopBar | Elixir | `hm_top_bar`, `hm_top_bar_section` |
+| Table | Elixir | `hm_table` |
+| DataGrid | Partial | `hm_data_grid`, `hm_data_grid_wrapper`. As markup: `hm-data-grid-body`, `hm-data-grid-cell`, `hm-data-grid-head`, `hm-data-grid-header-cell`, `hm-data-grid-row` |
+| Dialog | Elixir | `hm_dialog`, `hm_dialog_body`, `hm_dialog_footer`, `hm_dialog_header` |
+| Drawer | Elixir | `hm_drawer` |
+| Tooltip | Elixir | `hm_tooltip` |
+| Popover | Elixir | `hm_popover` |
+| Menu | Elixir | `hm_menu`, `hm_menu_item`, `hm_menu_label`, `hm_menu_separator` |
+| CommandPalette | Neither | Not ported yet: filtering and keyboard navigation need behavior in harmonium.js |
+| Toast | Elixir | `hm_toast`, `hm_toast_container` |
+| Stepper | Elixir | `hm_stepper`, `hm_stepper_connector`, `hm_stepper_step` |
+| PricingTable | CSS only | Not ported yet. Classes: `hm-pricing-table`, `hm-pricing-table-amount`, `hm-pricing-table-card`, `hm-pricing-table-card-footer`, `hm-pricing-table-card-header`, `hm-pricing-table-card-price`, `hm-pricing-table-feature`, `hm-pricing-table-feature-check`, `hm-pricing-table-features`, `hm-pricing-table-period` |
+<!-- /generated:parity -->
+
 ## Class Reference
 
-| Component | CSS Class | Data Attributes |
-|-----------|-----------|-----------------|
-| Button | `.hm-button` | `data-variant`, `data-size`, `data-expanded` |
-| Card | `.hm-card` | `data-variant`, `data-padding` |
-| CardHeader | `.hm-card-header` | — |
-| CardBody | `.hm-card-body` | — |
-| CardFooter | `.hm-card-footer` | — |
-| Stack | `.hm-stack` | `data-direction`, `data-gap`, `data-align`, `data-justify`, `data-wrap` |
-| Group | `.hm-group` | `data-gap`, `data-align`, `data-justify`, `data-wrap`, `data-grow` |
-| Grid | `.hm-grid` | `data-gap`, `data-align` + `--grid-columns` CSS var |
-| GridCol | `.hm-grid-col` | `--col-span` CSS var |
-| Input | `.hm-input` | `data-size` |
-| Textarea | `.hm-textarea` | — |
-| Select | `.hm-select` | `data-size` |
-| DatePicker | `.hm-date-picker` | `data-size` |
-| TimePicker | `.hm-time-picker` | `data-size` |
-| Checkbox | `.hm-checkbox` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
-| RadioGroup | `.hm-radio-group`, `.hm-radio-legend`, `.hm-radio-options` | — |
-| Radio | `.hm-radio` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
-| Switch | `.hm-switch` (`-input`, `-track`, `-thumb`, `-label`) | `data-size`; `data-disabled` on the track |
-| Badge | `.hm-badge` | `data-variant`, `data-size` |
-| Alert | `.hm-alert` | `data-variant` |
-| Table | `.hm-table` (`-responsive`, `-head`, `-body`, `-row`, `-header-cell`, `-cell`, `-row-link`, `-empty`, `-visually-hidden`) | `data-striped`, `data-hoverable`; `data-clickable` on rows |
-| Pagination | `.hm-pagination` (`-button`, `-ellipsis`) | `data-active` and `aria-current="page"` on the current page |
-| Breadcrumbs | `.hm-breadcrumbs` (`-list`, `-item`, `-link`, `-active`, `-separator`) | `aria-current="page"` on the current page |
-| Progress | `.hm-progress` | `data-variant`, `data-size` |
-| Spinner | `.hm-spinner` | `data-size` |
-| Separator | `.hm-separator` | `data-orientation`, `data-spacing` |
-| Avatar | `.hm-avatar` | `data-size` |
-| AppShell | `.hm-app-shell` (`-header`, `-sidebar`, `-main`, `-footer`, `-backdrop`, `-menu-button`, `-close-button`) | `data-sidebar-collapsed`, `data-sidebar-open`; `data-open` on the sidebar and backdrop |
-| TopBar | `.hm-top-bar` (`-inner`, `-section`) | `data-fixed`; `data-align` on sections |
-| Sidebar | `.hm-sidebar` (`-section`, `-section-label`, `-item`, `-item-icon`, `-item-label`) | `data-collapsed`, `data-width`; `data-active` on items |
-| Combobox | `.hm-combobox` (`-input`, `-positioner`, `-popup`, `-list`, `-option`, `-empty`) | `data-empty` on the positioner; `aria-selected`, `data-highlighted` on options |
-| MultiSelect | `.hm-multi-select` (`-control`, `-tag`, `-tag-remove`, `-input`, `-positioner`, `-popup`, `-list`, `-option`, `-empty`) | `data-disabled`; `data-highlighted` on options |
-| Menu | `.hm-menu` (`-positioner`, `-item`, `-label`, `-separator`) | `data-side`; `data-variant`, `data-highlighted`, `data-disabled` on items |
-| Container | `.hm-container` | `data-size`, `data-padding` |
+Every class in `harmonium.css`, for writing markup by hand.
+
+<!-- generated:classes -->
+| Component | CSS classes | Data attributes and custom properties |
+|-----------|-------------|---------------------------------------|
+| Stack | `hm-stack` | `data-align`, `data-direction`, `data-gap`, `data-justify`, `data-wrap` on `hm-stack`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-direction-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`, `data-justify-{sm,md,lg,xl}`, `data-wrap-{sm,md,lg,xl}` |
+| Group | `hm-group` | `data-align`, `data-gap`, `data-grow`, `data-justify`, `data-wrap` on `hm-group`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`, `data-grow-{sm,md,lg,xl}`, `data-justify-{sm,md,lg,xl}`, `data-wrap-{sm,md,lg,xl}` |
+| Grid | `hm-grid`, `hm-grid-col` | `data-align`, `data-gap`, `data-responsive-columns` on `hm-grid`; `data-responsive-span` on `hm-grid-col`. Per breakpoint: `data-align-{sm,md,lg,xl}`, `data-gap-{sm,md,lg,xl}`. Set inline: `--col-span`, `--col-span-lg`, `--col-span-md`, `--col-span-sm`, `--col-span-xl`, `--grid-columns`, `--grid-columns-lg`, `--grid-columns-md`, `--grid-columns-sm`, `--grid-columns-xl` |
+| Separator | `hm-separator` | `data-orientation`, `data-spacing` on `hm-separator` |
+| Container | `hm-container` | `data-padding`, `data-size` on `hm-container`. Per breakpoint: `data-padding-{sm,md,lg,xl}`, `data-size-{sm,md,lg,xl}` |
+| AppShell | `hm-app-shell`, `hm-app-shell-backdrop`, `hm-app-shell-close-button`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-menu-button`, `hm-app-shell-sidebar` | `data-sidebar-collapsed`, `data-sidebar-open` on `hm-app-shell`; `data-ending-style`, `data-open`, `data-starting-style` on `hm-app-shell-backdrop`, `hm-app-shell-sidebar` |
+| Sidebar | `hm-sidebar`, `hm-sidebar-item`, `hm-sidebar-item-icon`, `hm-sidebar-item-label`, `hm-sidebar-section`, `hm-sidebar-section-label` | `data-collapsed`, `data-width` on `hm-sidebar`; `data-active` on `hm-sidebar-item` |
+| Show | `hm-show` | `data-above`, `data-below` on `hm-show` |
+| Typography | `hm-typography-heading`, `hm-typography-text` | `data-size` on `hm-typography-heading`, `hm-typography-text`; `data-color`, `data-truncate`, `data-weight` on `hm-typography-text` |
+| Field | `hm-field`, `hm-field-description`, `hm-field-error`, `hm-field-label` | `data-error` on `hm-field` |
+| Input | `hm-input` | `data-size` on `hm-input` |
+| Textarea | `hm-textarea` | — |
+| Select | `hm-select` | `data-size` on `hm-select` |
+| Checkbox | `hm-checkbox`, `hm-checkbox-indicator`, `hm-checkbox-input`, `hm-checkbox-label` | `data-checked`, `data-disabled` on `hm-checkbox-indicator` |
+| Radio | `hm-radio`, `hm-radio-group`, `hm-radio-indicator`, `hm-radio-input`, `hm-radio-label`, `hm-radio-legend`, `hm-radio-options` | `data-checked`, `data-disabled` on `hm-radio-indicator` |
+| Switch | `hm-switch`, `hm-switch-input`, `hm-switch-label`, `hm-switch-thumb`, `hm-switch-track` | `data-size` on `hm-switch`; `data-checked`, `data-disabled` on `hm-switch-track` |
+| Slider | `hm-slider`, `hm-slider-control`, `hm-slider-input`, `hm-slider-thumb`, `hm-slider-track`, `hm-slider-value` | `data-disabled`, `data-size` on `hm-slider` |
+| NumberInput | `hm-number-input`, `hm-number-input-button`, `hm-number-input-input` | `data-size` on `hm-number-input` |
+| Combobox | `hm-combobox`, `hm-combobox-empty`, `hm-combobox-input`, `hm-combobox-list`, `hm-combobox-option`, `hm-combobox-popup`, `hm-combobox-positioner` | `data-highlighted`, `data-selected` on `hm-combobox-option`; `data-empty` on `hm-combobox-positioner` |
+| DatePicker | `hm-date-picker` | `data-size` on `hm-date-picker` |
+| TimePicker | `hm-time-picker` | `data-size` on `hm-time-picker` |
+| FileUpload | `hm-file-upload`, `hm-file-upload-icon`, `hm-file-upload-input`, `hm-file-upload-placeholder` | `data-disabled`, `data-drag-active` on `hm-file-upload` |
+| MultiSelect | `hm-multi-select`, `hm-multi-select-control`, `hm-multi-select-empty`, `hm-multi-select-input`, `hm-multi-select-list`, `hm-multi-select-option`, `hm-multi-select-popup`, `hm-multi-select-positioner`, `hm-multi-select-tag`, `hm-multi-select-tag-remove` | `data-disabled` on `hm-multi-select`; `data-highlighted` on `hm-multi-select-option`; `data-empty` on `hm-multi-select-positioner` |
+| Button | `hm-button` | `data-expanded`, `data-size`, `data-variant` on `hm-button` |
+| ToggleGroup | `hm-toggle-group`, `hm-toggle-group-item` | `data-size` on `hm-toggle-group`; `data-pressed`, `data-state` on `hm-toggle-group-item` |
+| Card | `hm-card`, `hm-card-body`, `hm-card-footer`, `hm-card-header` | `data-padding`, `data-variant` on `hm-card` |
+| Badge | `hm-badge` | `data-size`, `data-variant` on `hm-badge` |
+| Alert | `hm-alert`, `hm-alert-content`, `hm-alert-dismiss` | `data-variant` on `hm-alert` |
+| Progress | `hm-progress`, `hm-progress-bar`, `hm-progress-label` | `data-size`, `data-variant` on `hm-progress` |
+| Spinner | `hm-spinner`, `hm-spinner-circle` | `data-size` on `hm-spinner` |
+| Avatar | `hm-avatar`, `hm-avatar-fallback`, `hm-avatar-image` | `data-size` on `hm-avatar` |
+| Skeleton | `hm-skeleton` | `data-variant` on `hm-skeleton` |
+| Tag | `hm-tag`, `hm-tag-icon`, `hm-tag-label`, `hm-tag-remove` | `data-size`, `data-variant` on `hm-tag` |
+| EmptyState | `hm-empty-state`, `hm-empty-state-action`, `hm-empty-state-description`, `hm-empty-state-icon`, `hm-empty-state-title` | `data-size` on `hm-empty-state` |
+| Stat | `hm-stat`, `hm-stat-change`, `hm-stat-header`, `hm-stat-icon`, `hm-stat-label`, `hm-stat-value` | `data-trend` on `hm-stat-change` |
+| Tabs | `hm-tabs`, `hm-tabs-content`, `hm-tabs-list`, `hm-tabs-trigger` | `data-active`, `data-state` on `hm-tabs-trigger` |
+| Accordion | `hm-accordion`, `hm-accordion-chevron`, `hm-accordion-content`, `hm-accordion-header`, `hm-accordion-item`, `hm-accordion-trigger` | `data-state` on `hm-accordion-chevron`; `data-panel-open` on `hm-accordion-trigger` |
+| Breadcrumbs | `hm-breadcrumbs`, `hm-breadcrumbs-active`, `hm-breadcrumbs-item`, `hm-breadcrumbs-link`, `hm-breadcrumbs-list`, `hm-breadcrumbs-separator` | — |
+| Pagination | `hm-pagination`, `hm-pagination-button`, `hm-pagination-ellipsis` | `data-active` on `hm-pagination-button` |
+| TopBar | `hm-top-bar`, `hm-top-bar-inner`, `hm-top-bar-section` | `data-fixed` on `hm-top-bar`; `data-align` on `hm-top-bar-section` |
+| Table | `hm-table`, `hm-table-body`, `hm-table-cell`, `hm-table-empty`, `hm-table-head`, `hm-table-header-cell`, `hm-table-responsive`, `hm-table-row`, `hm-table-row-link`, `hm-table-visually-hidden` | `data-hoverable`, `data-striped` on `hm-table`; `data-clickable` on `hm-table-row` |
+| DataGrid | `hm-data-grid`, `hm-data-grid-body`, `hm-data-grid-cell`, `hm-data-grid-head`, `hm-data-grid-header-cell`, `hm-data-grid-row`, `hm-data-grid-sort-button`, `hm-data-grid-sort-icon`, `hm-data-grid-wrapper` | `data-hoverable`, `data-striped` on `hm-data-grid` |
+| Dialog | `hm-dialog`, `hm-dialog-body`, `hm-dialog-footer`, `hm-dialog-header`, `hm-dialog-overlay` | `data-size` on `hm-dialog` |
+| Drawer | `hm-drawer`, `hm-drawer-overlay` | `data-side`, `data-size` on `hm-drawer` |
+| Tooltip | `hm-tooltip`, `hm-tooltip-content`, `hm-tooltip-positioner` | `data-side` on `hm-tooltip-content` |
+| Popover | `hm-popover`, `hm-popover-content`, `hm-popover-positioner`, `hm-popover-trigger` | `data-side` on `hm-popover-content` |
+| Menu | `hm-menu`, `hm-menu-item`, `hm-menu-label`, `hm-menu-positioner`, `hm-menu-separator` | `data-side` on `hm-menu`; `data-disabled`, `data-highlighted`, `data-variant` on `hm-menu-item` |
+| CommandPalette | `hm-command-palette`, `hm-command-palette-empty`, `hm-command-palette-group-label`, `hm-command-palette-input`, `hm-command-palette-item`, `hm-command-palette-list`, `hm-command-palette-overlay` | `data-highlighted` on `hm-command-palette-item` |
+| Toast | `hm-toast-container`, `hm-toast-dismiss`, `hm-toast-message`, `hm-toast-toast` | `data-position` on `hm-toast-container`; `data-ending-style`, `data-starting-style`, `data-swipe-direction`, `data-swiping`, `data-variant` on `hm-toast-toast` |
+| Stepper | `hm-stepper`, `hm-stepper-connector`, `hm-stepper-content`, `hm-stepper-description`, `hm-stepper-indicator`, `hm-stepper-label`, `hm-stepper-step` | `data-orientation` on `hm-stepper`; `data-state` on `hm-stepper-connector`, `hm-stepper-indicator` |
+| PricingTable | `hm-pricing-table`, `hm-pricing-table-amount`, `hm-pricing-table-card`, `hm-pricing-table-card-footer`, `hm-pricing-table-card-header`, `hm-pricing-table-card-price`, `hm-pricing-table-feature`, `hm-pricing-table-feature-check`, `hm-pricing-table-features`, `hm-pricing-table-period` | `data-featured` on `hm-pricing-table-card`; `data-included` on `hm-pricing-table-feature`. Set inline: `--pricing-columns` |
+<!-- /generated:classes -->
 
 ## License
 

@@ -232,7 +232,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Grid has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 
@@ -302,7 +302,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Container has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 
@@ -514,7 +514,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Show has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 
@@ -953,7 +953,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Slider has no Elixir component yet: it needs a native range input, or dragging and keyboard behavior in harmonium.js. The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own.
 
 ---
 
@@ -996,7 +996,7 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+NumberInput has no Elixir component yet: the stepper buttons need behavior in harmonium.js. The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own.
 
 ---
 
@@ -1340,7 +1340,7 @@ Also accepts the props of `Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, '
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+ToggleGroup has no Elixir component yet: the pressed state and arrow keys need behavior in harmonium.js. The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own.
 
 ---
 
@@ -1589,7 +1589,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Avatar has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 
@@ -1661,7 +1661,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Tag has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 
@@ -1939,7 +1939,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+Accordion has no Elixir component yet: opening and closing need behavior in harmonium.js (or native details elements). The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own.
 
 ---
 
@@ -2569,7 +2569,7 @@ Fields:
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+CommandPalette has no Elixir component yet: filtering and keyboard navigation need behavior in harmonium.js. The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own.
 
 ---
 
@@ -2800,7 +2800,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 ### In Phoenix (HEEx)
 
-No Elixir component yet: use the plain HTML classes above.
+PricingTable has no Elixir component yet. In HEEx, use the plain HTML classes above.
 
 ---
 

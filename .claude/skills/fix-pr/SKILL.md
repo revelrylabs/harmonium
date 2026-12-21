@@ -85,7 +85,7 @@ If there are conflicts:
 - Read each conflicted file and understand both sides
 - Keep the functionality from both branches
 - If the right resolution depends on intent, read the PR description and the conflicting commits
-- Don't hand-merge generated files. For `llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, and the component tables in `README.md` and `Introduction.mdx`, take either side, then run `pnpm docs:llms` to regenerate them. For `pnpm-lock.yaml`, take the base branch's version and run `pnpm install`. For `packages/harmonium_ex/priv/static/harmonium.css`, run `pnpm build` and copy `packages/harmonium/dist/harmonium.css` over it
+- Don't hand-merge generated files. For `llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, and the component tables in `README.md` and `Introduction.mdx`, take either side, then run `pnpm docs:llms` to regenerate them. For `pnpm-lock.yaml`, take the base branch's version and run `pnpm install`. For `packages/harmonium_ex/priv/static/*.css`, take either side and run `pnpm build`, which rewrites them
 - After resolving, run `pnpm build` and `pnpm lint`
 - Commit the merge resolution, but don't push yet. Phase 2 pushes it with the comment fixes once lintron and screenshots are done
 
@@ -183,7 +183,7 @@ Then ask how to handle it: make the change as proposed, reply without a code cha
 - Read the file before editing
 - Make the minimal change that addresses the feedback, following the conventions in `CONTRIBUTING.md` and the surrounding code: enum props as `data-*` attributes, `clsx` with the consumer's `className` last, consumer props merged with Base UI's `mergeProps`, Base UI primitives for interactive behavior, semantic color tokens only, and the JSDoc the `require-docs` rule asks for
 - If the change alters public API (a prop, export, class name, `data-*` attribute, CSS custom property, or token name), flag it to the user before making it: it needs a `major` changeset, the `breaking` label, and a MIGRATION.md note
-- If the change alters a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` if there is one, and re-copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css` after `pnpm build`
+- If the change alters a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` if there is one, and commit the `packages/harmonium_ex/priv/static/*.css` files that `pnpm build` refreshes
 - If the change alters JSDoc, run `pnpm docs:llms` rather than editing the generated docs
 - Run the relevant tests: `pnpm --filter harmonium exec vitest run <relevant test file>`
 - If the reviewer marks a small suggestion as optional, make it rather than drafting pushback, unless it expands the PR's scope
@@ -229,7 +229,7 @@ pnpm docs:llms --check
 pnpm lint
 ```
 
-All must pass. If the PR touches `packages/harmonium_ex/`, component markup or CSS, or the tokens, also run in `packages/harmonium_ex/`: `mix format --check-formatted`, `mix compile --warnings-as-errors`, and `mix test`, and confirm `priv/static/harmonium.css` matches `packages/harmonium/dist/harmonium.css`.
+All must pass. If the PR touches `packages/harmonium_ex/`, component markup or CSS, or the tokens, also run in `packages/harmonium_ex/`: `mix format --check-formatted`, `mix compile --warnings-as-errors`, and `mix test`, and confirm `pnpm build` leaves `priv/static/*.css` unchanged.
 
 **Step 2: Run tests.**
 

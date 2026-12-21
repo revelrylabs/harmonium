@@ -134,8 +134,9 @@ Signals: `llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/
 
 Signals: anything under `packages/harmonium_ex/`, any `*.module.css` change, markup changes in a component (element, class, ARIA, `data-*` attributes), `packages/harmonium/scripts/build-global-css.ts` or `css-classes.ts`.
 
-- `packages/harmonium_ex/priv/static/harmonium.css` is a committed copy of `packages/harmonium/dist/harmonium.css`. Any component CSS change re-copies it in the same PR; CI's `css-sync` job fails otherwise (Blocking).
-- A markup change in a React component updates the matching `hm_*` component in `packages/harmonium_ex/lib/harmonium/components.ex`, so the classes, elements, ARIA and `data-*` attributes still match. A drift is a Should fix.
+- `packages/harmonium_ex/priv/static/harmonium.css` and `dark.css` are committed copies that `pnpm build` refreshes. A CSS or token change commits them in the same PR; the Test workflow fails otherwise (Blocking).
+- Behavior in `priv/static/harmonium.js` uses its shared helpers (`HmElement` with `parts()` and `setup()`, `addLayer`, the popup and modal helpers) and has a DOM test in `packages/harmonium_ex/test/js/`. A new document listener or a second copy of focus, dismissal or positioning code is a Should fix.
+- A markup change in a React component updates the matching `hm_*` component in `packages/harmonium_ex/lib/harmonium/components.ex`, so the classes, elements, ARIA and `data-*` attributes still match. A drift is a Should fix. `packages/docs/test/` compares the two; an exception added there needs its reason.
 - `hm_*` components take `attr :class` (appended to the base class) and `attr :rest, :global`, like `hm_button` and `hm_card`. They pass `mix format`, compile without warnings, and have tests in `packages/harmonium_ex/test/`.
 - `harmonium_ex` isn't published to Hex yet; anything that changes its `mix.exs` package metadata or version is a maintainer call.
 

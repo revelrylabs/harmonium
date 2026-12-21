@@ -26,6 +26,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/harmonium_ex/snippets/**",
+        "$TURBO_ROOT$/packages/harmonium_ex/parity.json",
+        "$TURBO_ROOT$/packages/harmonium/scripts/llm-docs/parity-wording.ts",
         "$TURBO_ROOT$/llms.txt",
         "$TURBO_ROOT$/llms-full.txt"
       ],

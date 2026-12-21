@@ -258,14 +258,14 @@ Branch: <story-issue-number>-<short-slug>
 
 - Read files before changing them.
 - Make the smallest clean change that satisfies the story. Follow the patterns already in the code around it.
-- New components follow the folder layout above: `forwardRef`, an exported `ComponentNameProps`, exported from `src/components/index.ts` and `src/index.ts`, and a Storybook story.
+- New components follow the folder layout above: `forwardRef`, an exported `ComponentNameProps`, exported from `src/components/index.ts` and `src/index.ts`, and a Storybook story. A new React component also needs its Elixir version (an `hm_*` component and a snippet in `packages/harmonium_ex/snippets/`) or an entry in `packages/harmonium_ex/parity.json` with its reason; `pnpm docs:llms` fails without one.
 - Variants are enum props rendered as `data-*` attributes, and the CSS targets the attributes. No boolean prop soup.
 - Compose classes with `clsx`, consumer `className` last. Merge consumer props with Base UI's `mergeProps` so consumer handlers run first and a consumer `onClick` or `id` adds to the behavior instead of replacing it.
 - Build interactive behavior on Base UI primitives, not hand-rolled focus or keyboard handling.
 - Style only with semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so dark mode works. No hard-coded colors or sizes where a token exists. After editing `design-tokens/`, run `pnpm --filter harmonium run tokens`.
 - Write JSDoc per the `harmonium/require-docs` lint rule: a description on every exported component, `@example` and `@category` on the file's main component, a description on every exported interface member unless `@internal`, and `@default` when the default isn't in the parameter list.
-- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
-- If you change a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` so its markup, classes, and ARIA match React, and after `pnpm build` copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css`.
+- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, the coverage table and class reference in `packages/harmonium_ex/README.md`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
+- If you change a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` so its markup, classes, and ARIA match React, and commit the `packages/harmonium_ex/priv/static/*.css` files that `pnpm build` refreshes.
 - Any changed or removed prop, export, class name, `data-*` attribute, CSS custom property, or token name is a breaking change. Only make one if the story calls for it, and then add a `MIGRATION.md` note.
 - If the story is ambiguous, check the epic before asking.
 - If the story leaves a design question open (it may carry the `designy` label), decide it from the existing components, their CSS, and the tokens, and list the choices in the PR. Don't stop to ask.
@@ -323,7 +323,7 @@ mix test
 mix hex.build
 ```
 
-and confirm `packages/harmonium_ex/priv/static/harmonium.css` matches `packages/harmonium/dist/harmonium.css` (copy it over if not). If `pnpm docs:llms --check` fails, run `pnpm docs:llms` and commit the regenerated files.
+and confirm `git status` shows no uncommitted change in `packages/harmonium_ex/priv/static/*.css` after the build. If `pnpm docs:llms --check` fails, run `pnpm docs:llms` and commit the regenerated files.
 
 **6b. Read the diff:** `git diff` plus any new files from `git status`.
 
@@ -496,7 +496,7 @@ Reminders (if any):
 ## Error handling
 
 - **Rate limits:** if `gh` hits a rate limit, wait and retry (up to 60s).
-- **Merge conflicts:** alert the user immediately. Generated files (`llms.txt`, `llms-full.txt`, `components.json`, the copied `harmonium.css`) often conflict across a stack; resolve them by regenerating (`pnpm docs:llms`, `pnpm build` and re-copying), never by hand-merging.
+- **Merge conflicts:** alert the user immediately. Generated files (`llms.txt`, `llms-full.txt`, `components.json`, the copied `harmonium.css`) often conflict across a stack; resolve them by regenerating (`pnpm build`, `pnpm docs:llms`), never by hand-merging.
 - **Blocked stories:** if a story depends on something not yet available, skip it, note why, and continue. Come back to it at the end.
 - **Ambiguity:** if a story is too vague to implement confidently, check the epic's technical notes and background first. If it is still unclear, ask the user one clarifying question, then go ahead with their answer.
 - **Test failures:** if tests still fail after 3 attempts, stop and show the failures instead of looping.

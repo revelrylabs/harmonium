@@ -21,14 +21,18 @@
  * their attributes and slots from harmonium_ex/components.json (written from
  * the Elixir source by `mix run scripts/component_docs.exs`, which CI checks),
  * and each component's HEEx example from harmonium_ex/snippets/<Family>.heex
- * (also shown in Storybook, and compiled by the harmonium_ex tests).
+ * (also shown in Storybook, and compiled by the harmonium_ex tests). Every
+ * React component family needs an hm_* function component or an entry, with
+ * its reason, in harmonium_ex/parity.json; the coverage table and the class
+ * reference in harmonium_ex/README.md are written from them.
  *
  * Hand-written prose lives in scripts/llm-docs/*.md.
  */
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
 import {join, relative, sep} from 'path'
 import ts from 'typescript'
-import {toKebab, protect, extractClassNames, extractDataAttributes, globalClassName} from './css-classes'
+import {toKebab, protect, extractClassNames, extractDataAttributes, customPropertiesOf, globalClassName} from './css-classes'
+import {noElixirVersion} from './llm-docs/parity-wording'
 
 const PKG = join(import.meta.dirname, '..')
 const ROOT = join(PKG, '..', '..')
@@ -87,7 +91,19 @@ interface Family {
   dataAttributesByClass: Record<string, string[]>
   /** Attributes that also take a per-breakpoint form (`data-gap` -> `data-gap-md`). */
   responsiveDataAttributes: string[]
+  /** Custom properties the markup sets inline (`--grid-columns`), besides the design tokens. */
+  customProperties: string[]
+  /**
+   * Whether harmonium_ex has it: `Elixir` (hm_* function components),
+   * `Partial` (some of its parts are still written as hm-* markup), `CSS
+   * only` (its classes work on their own) or `Neither` (its behavior comes from
+   * a Base UI primitive). Components only; the reason for a gap is in
+   * harmonium_ex/parity.json.
+   */
+  elixir?: ElixirStatus
 }
+
+type ElixirStatus = 'Elixir' | 'Partial' | 'CSS only' | 'Neither'
 
 const BREAKPOINTS = ['sm', 'md', 'lg', 'xl']
 
@@ -109,6 +125,7 @@ interface ElixirComponent {
 }
 
 const problems: string[] = []
+const code = (items: string[]) => items.map((c) => `\`${c}\``).join(', ')
 
 // --- Read the source ---------------------------------------------------------
 
@@ -249,6 +266,7 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       classes: [],
       dataAttributes: [],
       dataAttributesByClass: {},
+      customProperties: [],
       responsiveDataAttributes: [],
     })
   }
@@ -313,6 +331,7 @@ for (const family of families.values()) {
   for (const file of readdirSync(dir).sort()) {
     if (file.endsWith('.module.css')) {
       const {masked} = protect(readFileSync(join(dir, file), 'utf8'))
+      family.customProperties.push(...customPropertiesOf(masked))
       family.classes.push(...extractClassNames(masked).map((cls) => globalClassName(kebab, cls)))
       for (const [cls, attrs] of extractDataAttributes(masked)) {
         const global = globalClassName(kebab, cls)
@@ -374,6 +393,96 @@ for (const [name, heex] of snippets) {
 }
 for (const fn of elixirNames) {
   if (!usedInSnippets.has(fn)) problems.push(`${fn} isn't used in any harmonium_ex/snippets/*.heex example`)
+}
+
+// --- Parity: which React components have an Elixir version ---------------------
+
+/**
+ * React component families that have no Elixir version, with the reason:
+ * "Not ported yet", or "Intentionally React-only: ...". Every other family must
+ * have an hm_* function component.
+ */
+const parityFile = 'packages/harmonium_ex/parity.json'
+const reactOnly: Record<string, string> = JSON.parse(readFileSync(join(EX, 'parity.json'), 'utf8')).reactOnly
+const componentFamilies = [...families.values()].filter((f) => f.entries.some((e) => e.kind === 'component'))
+
+/**
+ * The React family an hm_* function is the Elixir version of: the family with
+ * its class (hm_card_body -> hm-card-body), else the family its name starts
+ * with (hm_toast -> Toast), else the one family with a class ending in its
+ * name (hm_text -> hm-typography-text).
+ */
+function familyOfElixir(fn: string): Family | undefined {
+  const cls = fn.replace(/_/g, '-')
+  const byClass = componentFamilies.find((f) => f.classes.includes(cls))
+  if (byClass) return byClass
+  const byPrefix = componentFamilies
+    .filter((f) => cls === `hm-${toKebab(f.name)}` || cls.startsWith(`hm-${toKebab(f.name)}-`))
+    .sort((a, b) => b.name.length - a.name.length)[0]
+  if (byPrefix) return byPrefix
+  const bySuffix = componentFamilies.filter((f) => f.classes.some((c) => c.endsWith(cls.replace(/^hm/, ''))))
+  return bySuffix.length === 1 ? bySuffix[0] : undefined
+}
+
+/** Family name -> its hm_* functions. */
+const elixirByFamily = new Map<string, string[]>()
+for (const fn of elixirNames) {
+  const family = familyOfElixir(fn)
+  if (!family) {
+    problems.push(
+      `${fn}: no React component family has the class ${fn.replace(/_/g, '-')}, so the parity table can't tell which component it is the Elixir version of. Name it after the class it renders.`,
+    )
+    continue
+  }
+  elixirByFamily.set(family.name, [...(elixirByFamily.get(family.name) ?? []), fn])
+}
+
+/** Families whose behavior comes from an interactive Base UI primitive, so the classes alone don't make them work. */
+const needsReact = (f: Family) => {
+  const dir = join(SRC, 'components', f.name)
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+    .some((file) => /from '@base-ui\/react\/(?!merge-props'|use-render'|field')/.test(readFileSync(join(dir, file), 'utf8')))
+}
+
+type Parity = {family: Family; status: ElixirStatus; functions: string[]; reason?: string; byHand?: string[]}
+const parity: Parity[] = componentFamilies.map((family) => {
+  const functions = elixirByFamily.get(family.name) ?? []
+  const reason = reactOnly[family.name]
+  if (functions.length) {
+    if (reason !== undefined) {
+      problems.push(
+        `${parityFile} lists ${family.name} as having no Elixir version, but it has ${code(functions)}. Remove its entry.`,
+      )
+    }
+    if (!snippets.has(family.name)) {
+      problems.push(
+        `${family.name} has ${code(functions)} but no example: add packages/harmonium_ex/snippets/${family.name}.heex, mirroring the first story of its docs page.`,
+      )
+    }
+    // Classes of its own that its example still writes by hand.
+    const written = [...(snippets.get(family.name) ?? '').matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+    const byHand = family.classes.filter((c) => written.includes(c))
+    const status = byHand.length ? 'Partial' : 'Elixir'
+    family.elixir = status
+    return {family, status, functions, byHand}
+  }
+  if (reason === undefined) {
+    const fn = `hm_${toKebab(family.name).replace(/-/g, '_')}`
+    problems.push(
+      `${family.name} is a React component with no Elixir version. Either add one (\`${fn}\` in packages/harmonium_ex/lib/harmonium/components.ex, its example in packages/harmonium_ex/snippets/${family.name}.heex, then \`mix run scripts/component_docs.exs\` in packages/harmonium_ex), or add "${family.name}" to "reactOnly" in ${parityFile} with the reason: "Not ported yet" or "Intentionally React-only: <why>". See CONTRIBUTING.md, "Elixir examples, docs and the example app".`,
+    )
+  } else if (!reason.trim()) {
+    problems.push(`${parityFile}: ${family.name} has no reason`)
+  }
+  const status = family.classes.length && !needsReact(family) ? 'CSS only' : 'Neither'
+  family.elixir = status
+  return {family, status, functions, reason}
+})
+for (const name of Object.keys(reactOnly)) {
+  if (!componentFamilies.some((f) => f.name === name)) {
+    problems.push(`${parityFile} lists ${name}, which isn't a React component family (a folder in src/components). Remove its entry.`)
+  }
 }
 
 const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8'))
@@ -442,8 +551,6 @@ function renderEntry(e: Entry): string {
   return out.join('\n')
 }
 
-const code = (items: string[]) => items.map((c) => `\`${c}\``).join(', ')
-
 /**
  * `data-*` attributes grouped by the classes they go on, root class first:
  * "`data-striped` on `hm-table`; `data-clickable` on `hm-table-row`".
@@ -483,7 +590,11 @@ function renderFamily(f: Family): string {
     out.push(
       heex
         ? 'With `use Harmonium.Components` (the attributes are under "Elixir components" below):\n\n```heex\n' + heex + '\n```'
-        : 'No Elixir component yet: use the plain HTML classes above.',
+        : `${noElixirVersion(f.name, reactOnly[f.name])} ${
+            f.elixir === 'CSS only'
+              ? 'In HEEx, use the plain HTML classes above.'
+              : "The plain HTML classes above style it, but its behavior comes from the React component, so they don't make it work on their own."
+          }`,
     )
   }
   return out.join('\n')
@@ -666,6 +777,63 @@ introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:components */}', 
 introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:dark-mode */}', '{/* /generated:dark-mode */}', darkMode)
 
 /**
+ * The coverage table in harmonium_ex's README: every React component, and
+ * whether it has an Elixir version, works with its classes alone, or neither.
+ */
+const parityRows = ordered.flatMap((f) => parity.filter((p) => p.family === f))
+const count = (status: Parity['status']) => parityRows.filter((p) => p.status === status).length
+const parityTable = [
+  `${count('Elixir')} of the ${parityRows.length} React components have an Elixir version, and ${count('Partial')} have one for some of their parts. ${count('CSS only')} more work in HEEx with their \`hm-*\` classes from \`harmonium.css\`, and ${count('Neither')} need behavior that only the React version has so far.`,
+  '',
+  '- **Elixir**: `hm_*` function components render it.',
+  '- **Partial**: function components render some of it; write the other parts as markup with their `hm-*` classes, as in its example.',
+  '- **CSS only**: no function component yet; write the markup with its `hm-*` classes and `data-*` attributes.',
+  '- **Neither**: its classes need behavior (keyboard, dragging, open and close) that only the React component has.',
+  '',
+  '| Component | Status | Function components, or why not |',
+  '|-----------|--------|---------------------------------|',
+  ...parityRows.map((p) => {
+    const detail = p.functions.length
+      ? `${code(p.functions)}${p.byHand?.length ? `. As markup: ${code(p.byHand)}` : ''}`
+      : `${p.reason}${p.status === 'CSS only' ? `. Classes: ${code(p.family.classes)}` : ''}`
+    return `| ${p.family.name} | ${p.status} | ${detail} |`
+  }),
+].join('\n')
+
+/** The class reference in harmonium_ex's README: every class, attribute and custom property the stylesheet uses. */
+const classTable = [
+  '| Component | CSS classes | Data attributes and custom properties |',
+  '|-----------|-------------|---------------------------------------|',
+  ...ordered
+    .filter((f) => f.classes.length)
+    .map((f) => {
+      const root = `hm-${toKebab(f.name)}`
+      const classes = [...f.classes].sort((a, b) => Number(b === root) - Number(a === root))
+      const details = [
+        f.dataAttributes.length ? dataAttributesLine(f) : '',
+        f.customProperties.length ? `Set inline: ${code(f.customProperties)}` : '',
+      ].filter(Boolean)
+      return `| ${f.name} | ${code(classes)} | ${details.join('. ') || '—'} |`
+    }),
+].join('\n')
+
+const exReadmePath = join(EX, 'README.md')
+let exReadme = region(
+  readFileSync(exReadmePath, 'utf8'),
+  'packages/harmonium_ex/README.md',
+  '<!-- generated:parity -->',
+  '<!-- /generated:parity -->',
+  parityTable,
+)
+exReadme = region(
+  exReadme,
+  'packages/harmonium_ex/README.md',
+  '<!-- generated:classes -->',
+  '<!-- /generated:classes -->',
+  classTable,
+)
+
+/**
  * TOKENS.md: every public `--harmonium-*` custom property in tokens.css, with
  * its default. Apps theme Harmonium by overriding these names, so it doubles
  * as the snapshot that makes removing or renaming one show up in review
@@ -737,6 +905,7 @@ const outputs: Record<string, string> = {
   [join(ROOT, 'llms-full.txt')]: tidy(llmsFullTxt),
   [join(PKG, 'AGENTS.md')]: tidy(agentsMd),
   [readmePath]: readme,
+  [exReadmePath]: exReadme,
   [introPath]: introMdx,
 }
 

@@ -32,6 +32,8 @@ Run from the repo root:
 | `pnpm test` | Run the Vitest suite |
 | `pnpm --filter harmonium exec vitest run src/components/Button/Button.test.tsx` | Run one test file |
 | `pnpm --filter harmonium run test:watch` | Tests in watch mode |
+| `pnpm --filter @harmonium/ex test` | DOM tests for `harmonium.js`; `test:browser` runs the Playwright ones |
+| `mix test` (in `packages/harmonium_ex`) | The Elixir components' and installer's tests |
 | `pnpm lint` | ESLint, including the `require-docs` rule |
 | `pnpm size` | Check bundle sizes against their budgets (after `pnpm build`) |
 | `pnpm docs:llms` | Regenerate the LLM docs and component lists; `--check` fails if they're stale |
@@ -50,7 +52,7 @@ Each component lives in `packages/harmonium/src/components/ComponentName/`:
 - `ComponentName.test.tsx`: Vitest + React Testing Library tests
 - `index.ts`: re-exports
 
-Then export it from `packages/harmonium/src/components/index.ts` and `packages/harmonium/src/index.ts`, and add a story in `packages/docs/stories/ComponentName.stories.tsx`. The build gives every folder its own `harmonium/<kebab-name>` entry automatically.
+Then export it from `packages/harmonium/src/components/index.ts` and `packages/harmonium/src/index.ts`, and add a story in `packages/docs/stories/ComponentName.stories.tsx`. The build gives every folder its own `harmonium/<kebab-name>` entry automatically. Then add the Elixir version (see [Elixir examples, docs and the example app](#elixir-examples-docs-and-the-example-app)), or an entry with its reason in `packages/harmonium_ex/parity.json`: `pnpm docs:llms` fails until it has one or the other.
 
 Conventions:
 
@@ -62,7 +64,7 @@ Conventions:
 
 ### JSDoc and the generated docs
 
-`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `Introduction.mdx`, and the dark-mode block in both are generated from the source by `packages/harmonium/scripts/generate-llm-docs.ts`. Don't edit them by hand: change the JSDoc (or the prose in `packages/harmonium/scripts/llm-docs/`), then run `pnpm docs:llms` and commit the result.
+`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `Introduction.mdx`, the dark-mode block in both, and the component coverage table and class reference in `packages/harmonium_ex/README.md` are generated from the source by `packages/harmonium/scripts/generate-llm-docs.ts`. Don't edit them by hand: change the JSDoc (or the prose in `packages/harmonium/scripts/llm-docs/`), then run `pnpm docs:llms` and commit the result.
 
 The `harmonium/require-docs` lint rule (`packages/harmonium/eslint-rules/require-docs.js`) requires:
 
@@ -98,6 +100,7 @@ The build also writes `dist/harmonium.css`: the same styles as global `hm-*` cla
 
 - **HEEx snippets.** `packages/harmonium_ex/snippets/<Name>.heex` is the Elixir example for a component: the Elixir tab on its Storybook docs page (named by the last part of the story title, so `Forms/Combobox` shows `Combobox.heex`) and the "In Phoenix (HEEx)" part of its `llms-full.txt` section. Mirror the page's first story. A component with no snippet says on its docs page that it has no Elixir version yet, and lists its CSS classes. The `harmonium_ex` tests compile and render every snippet (an unknown attribute or a class `harmonium.css` doesn't have fails), and fail when a public `hm_*` component isn't used in any snippet. A snippet that reads assigns (`@form`, `@users`) gets them from `test/harmonium/snippets_test.exs`. The tests also keep each snippet's HTML in `snippets/rendered/<Name>.html` (rewrite them with `HARMONIUM_UPDATE_SNIPPETS=1 mix test test/harmonium/snippets_test.exs`), and `pnpm --filter @harmonium/docs test` (`packages/docs/test/parity.test.tsx`) compares that HTML with the React story: the same `hm-*` classes, styled `data-*` attributes and roles. List an intentional difference, with its reason, in that test's `EXCEPTIONS`.
 - **Component reference.** `packages/harmonium_ex/components.json` lists every `hm_*` component's attributes and slots, from `Harmonium.Components`; `pnpm docs:llms` renders it into `llms.txt` and `llms-full.txt`. After changing a component's attributes, slots or docs, run `mix run scripts/component_docs.exs` in `packages/harmonium_ex`, then `pnpm docs:llms`. CI runs both with `--check`.
+- **React parity.** Every React component needs an Elixir version (`hm_*` components and a snippet) or an entry in `packages/harmonium_ex/parity.json`, under `reactOnly`, with its reason: `"Not ported yet"` for a gap (optionally `"Not ported yet: <what it needs>"`), or `"Intentionally React-only: <why>"`. The component's Storybook docs page and its `llms-full.txt` section show the reason. `pnpm docs:llms` (and `--check` in CI) fails when a React component has neither, and when a listed component has an Elixir version, so remove its entry when you port it. It writes the [component coverage table](packages/harmonium_ex/README.md#component-coverage) in the `harmonium_ex` README from both: each React component is **Elixir** (its `hm_*` components, matched to it by the class they render), **CSS only** (no `hm_*`, but its classes work without JavaScript), or **Neither** (its behavior comes from a Base UI primitive, so the classes alone don't make it work).
 - **Example app.** `elixir packages/harmonium_ex/example/example.exs` starts a Phoenix app (`example/app.ex`) on http://localhost:4000 that shows every component and a form with live validation. Add a new component to its page: `elixir packages/harmonium_ex/example/example.exs --test`, which CI runs, fails when one is missing, when the app compiles with a warning, or when the page or form stop working.
 - **Browser tests.** `pnpm --filter @harmonium/ex test:browser` runs the Elixir example app and drives it in Chromium (install it once with `pnpm --filter @harmonium/ex exec playwright install chromium`): put what needs a real browser and a running LiveView in `packages/harmonium_ex/test/browser/`, and everything else in `test/js/`.
 
