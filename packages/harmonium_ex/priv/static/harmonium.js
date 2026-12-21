@@ -14,6 +14,7 @@
 //   <hm-menu>     hm_menu: menu button pattern, arrow keys, typeahead, positioning
 //   <hm-app-shell> hm_app_shell: the sidebar drawer below 768px (focus trap,
 //                 Escape / backdrop / item click close, scroll lock)
+//   <hm-sidebar>  hm_sidebar: names a collapsed sidebar's items on hover
 //
 // The positioning functions are exported for the tests; nothing here is public
 // API but the elements.
@@ -732,15 +733,16 @@ const TYPEAHEAD_RESET_MS = 500
  * `phx-click` or link runs.
  */
 class HmMenu extends HmElement {
-  setup() {
+  parts() {
     const menu = this.querySelector('[role="menu"]')
-    if (!menu) return
     const trigger = this.querySelector(':scope > [aria-haspopup="menu"]')
-    const positioner = this.querySelector(':scope > .hm-menu-positioner')
-    const dropdown = Boolean(trigger && positioner)
-    const side = this.getAttribute('side') || 'bottom'
+    if (!trigger) return [menu]
+    return [menu, trigger, this.querySelector(':scope > .hm-menu-positioner')]
+  }
+
+  setup(menu, trigger, positioner) {
+    const dropdown = Boolean(trigger)
     let active = null
-    let closeOpen = null
 
     const items = () =>
       Array.from(menu.querySelectorAll(MENU_ITEM)).filter(
@@ -791,57 +793,29 @@ class HmMenu extends HmElement {
     }
     this.onCleanup(() => clearTimeout(typedTimer))
 
-    const close = (returnFocus) => {
-      if (!closeOpen) return
-      closeOpen()
-      closeOpen = null
-      positioner.hidden = true
-      positioner.removeAttribute('data-open')
-      menu.removeAttribute('data-open')
-      trigger.setAttribute('aria-expanded', 'false')
-      trigger.removeAttribute('data-popup-open')
-      active = null
-      sync()
-      if (returnFocus) trigger.focus()
-    }
+    const {close, isOpen, ...menuPopup} = dropdown
+      ? popup({
+          root: this,
+          trigger,
+          positioner,
+          side: this.getAttribute('side') || 'bottom',
+          onToggle: (opened) => {
+            menu.toggleAttribute('data-open', opened)
+            if (opened) return
+            active = null
+            sync()
+          },
+        })
+      : {isOpen: () => false}
 
     // `focus` is 'first', 'last' or null (the menu itself, after a pointer
     // click, so no item looks chosen).
     const open = (focus) => {
-      if (closeOpen) {
-        if (focus) highlight(focus === 'last' ? enabled().at(-1) : enabled()[0])
-        return
-      }
-      positioner.hidden = false
-      positioner.setAttribute('data-open', '')
-      menu.setAttribute('data-open', '')
-      trigger.setAttribute('aria-expanded', 'true')
-      trigger.setAttribute('data-popup-open', '')
-      const cleanups = [
-        autoPosition(trigger, positioner, side),
-        dismissable(this, (reason) => {
-          if (reason === 'escape') return close(true)
-          close(false)
-          // After an outside press that left focus nowhere, go back to the
-          // trigger (the browser moves focus after pointerdown).
-          setTimeout(() => {
-            const focused = document.activeElement
-            if (!focused || focused === document.body)
-              trigger.focus({preventScroll: true})
-          })
-        }),
-      ]
-      const onFocusout = (event) => {
-        if (event.relatedTarget && !this.contains(event.relatedTarget))
-          close(false)
-      }
-      this.addEventListener('focusout', onFocusout)
-      cleanups.push(() => this.removeEventListener('focusout', onFocusout))
-      closeOpen = () => cleanups.forEach((fn) => fn())
-      const list = enabled()
-      if (focus === 'first' && list.length) highlight(list[0])
-      else if (focus === 'last' && list.length) highlight(list.at(-1))
-      else {
+      const wasOpen = isOpen()
+      menuPopup.open()
+      const item = focus === 'last' ? enabled().at(-1) : enabled()[0]
+      if (focus && item) highlight(item)
+      else if (!wasOpen) {
         highlight(null)
         menu.focus()
       }
@@ -876,7 +850,7 @@ class HmMenu extends HmElement {
           break
         case 'Tab':
           // Let focus move on, then close behind it.
-          if (dropdown && closeOpen) setTimeout(() => close(false))
+          if (isOpen()) setTimeout(close)
           return
         case 'Enter':
         case ' ':
@@ -907,14 +881,12 @@ class HmMenu extends HmElement {
     })
 
     // Re-sync when LiveView adds, removes or disables items.
-    const observer = new MutationObserver(sync)
-    observer.observe(menu, {
+    this.observe(menu, sync, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: ['disabled', 'aria-disabled'],
     })
-    this.onCleanup(() => observer.disconnect())
     sync()
 
     if (!dropdown) return
@@ -926,14 +898,14 @@ class HmMenu extends HmElement {
         open(event.key === 'ArrowUp' ? 'last' : 'first')
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
-        if (closeOpen) close(true)
+        if (isOpen()) close(true)
         else open('first')
       }
     })
     // Pointer clicks (detail > 0) open on the menu; keyboard and assistive
     // tech clicks (detail 0) open on the first item.
     this.listen(trigger, 'click', (event) => {
-      if (closeOpen) close(true)
+      if (isOpen()) close(true)
       else open(event.detail === 0 ? 'first' : null)
     })
 
@@ -949,11 +921,11 @@ class HmMenu extends HmElement {
       if (item && item !== active && enabled().includes(item)) highlight(item)
     })
     this.listen(menu, 'pointerleave', () => {
-      if (!closeOpen || !active) return
+      if (!isOpen() || !active) return
       highlight(null)
       menu.focus({preventScroll: true})
     })
-    this.onCleanup(() => close(false))
+    this.onCleanup(close)
   }
 }
 
@@ -962,7 +934,7 @@ class HmMenu extends HmElement {
 // ---------------------------------------------------------------------------
 
 /** Below the md breakpoint; matches the `767.98px` media query in the CSS. */
-export const MOBILE_QUERY = '(max-width: 767.98px)'
+const MOBILE_QUERY = '(max-width: 767.98px)'
 
 /** Calls `done` once `el`'s running CSS transitions and animations end. */
 function afterAnimations(el, done) {
@@ -980,25 +952,30 @@ function afterAnimations(el, done) {
  * `.hm-app-shell-menu-button`s open `.hm-app-shell-sidebar` as a modal
  * drawer (as React's AppShell does): `data-open` on the sidebar and its
  * `.hm-app-shell-backdrop`, `role="dialog"`, focus trap, scroll lock, full
- * labels in a collapsed `.hm-sidebar`. Escape, a press outside, choosing a
- * `.hm-sidebar-item` or the screen growing past 768px close it, returning
- * focus to the menu button.
+ * labels in a collapsed `.hm-sidebar`. Its close button, Escape, a backdrop
+ * press, choosing a `.hm-sidebar-item` or the screen growing past 768px close
+ * it, returning focus to the menu button.
  */
 class HmAppShell extends HmElement {
-  setup() {
-    const root = this.querySelector('.hm-app-shell')
-    if (!root) return
+  // The shell can be nested in a page that has another one.
+  _own(selector) {
+    return Array.from(this.querySelectorAll(selector)).filter(
+      (el) => el.closest('hm-app-shell') === this,
+    )
+  }
+
+  parts() {
+    return ['', '-sidebar', '-backdrop'].map(
+      (part) => this._own(`.hm-app-shell${part}`)[0],
+    )
+  }
+
+  setup(root, sidebar, backdrop) {
     const media =
       typeof window.matchMedia === 'function'
         ? window.matchMedia(MOBILE_QUERY)
         : null
-    const mine = (el) => el.closest('hm-app-shell') === this
-    const find = (selector) =>
-      Array.from(this.querySelectorAll(selector)).find(mine) || null
-    const buttons = () =>
-      Array.from(this.querySelectorAll('.hm-app-shell-menu-button')).filter(
-        mine,
-      )
+    const buttons = () => this._own('.hm-app-shell-menu-button')
     let closeOpen = null
     let transition = 0
 
@@ -1011,14 +988,12 @@ class HmAppShell extends HmElement {
 
     const close = (returnFocus) => {
       if (!closeOpen) return
-      const sidebar = find('.hm-app-shell-sidebar')
       closeOpen()
       closeOpen = null
       setButtons(false)
       root.removeAttribute('data-sidebar-open')
       const token = ++transition
-      for (const el of [sidebar, find('.hm-app-shell-backdrop')]) {
-        if (!el) continue
+      for (const el of [sidebar, backdrop]) {
         el.removeAttribute('data-starting-style')
         el.setAttribute('data-ending-style', '')
         el.removeAttribute('data-open')
@@ -1026,49 +1001,40 @@ class HmAppShell extends HmElement {
           if (token === transition) el.removeAttribute('data-ending-style')
         })
       }
-      if (!returnFocus || !sidebar) return
       const focused = document.activeElement
-      if (!focused || focused === document.body || sidebar.contains(focused)) {
-        const button = buttons().find(
-          (el) =>
-            typeof el.checkVisibility !== 'function' || el.checkVisibility(),
-        )
-        if (button) button.focus({preventScroll: true})
+      if (
+        returnFocus &&
+        (!focused || focused === document.body || sidebar.contains(focused))
+      ) {
+        buttons()
+          .find(
+            (el) =>
+              typeof el.checkVisibility !== 'function' || el.checkVisibility(),
+          )
+          ?.focus({preventScroll: true})
       }
     }
 
     const open = () => {
-      const sidebar = find('.hm-app-shell-sidebar')
-      if (closeOpen || !sidebar || !media || !media.matches) return
-      const backdrop = find('.hm-app-shell-backdrop')
-      const token = ++transition
-      const cleanups = []
+      if (closeOpen || !media?.matches) return
+      transition++
 
       // Slide in from data-starting-style (forcing a style flush between).
       for (const el of [backdrop, sidebar]) {
-        if (!el) continue
         el.removeAttribute('data-ending-style')
         el.setAttribute('data-starting-style', '')
         el.setAttribute('data-open', '')
       }
       void sidebar.offsetWidth
-      for (const el of [backdrop, sidebar]) {
-        if (el && token === transition)
-          el.removeAttribute('data-starting-style')
-      }
+      for (const el of [backdrop, sidebar])
+        el.removeAttribute('data-starting-style')
 
-      // A modal dialog named "Navigation" unless the page names it.
-      const named =
-        sidebar.hasAttribute('aria-label') ||
-        sidebar.hasAttribute('aria-labelledby')
-      sidebar.setAttribute('role', 'dialog')
-      sidebar.setAttribute('aria-modal', 'true')
-      if (!named) sidebar.setAttribute('aria-label', 'Navigation')
-      cleanups.push(() => {
-        sidebar.removeAttribute('role')
-        sidebar.removeAttribute('aria-modal')
-        if (!named) sidebar.removeAttribute('aria-label')
-      })
+      // A modal dialog named "Navigation" unless the page names it. It takes
+      // focus itself, so a tap on its empty space doesn't lose focus.
+      const dialog = {role: 'dialog', 'aria-modal': 'true', tabindex: '-1'}
+      if (!sidebar.matches('[aria-label], [aria-labelledby]'))
+        dialog['aria-label'] = 'Navigation'
+      for (const name in dialog) sidebar.setAttribute(name, dialog[name])
 
       // An icon rail makes no sense in the drawer: show the labels, also
       // after LiveView patches put data-collapsed back.
@@ -1089,58 +1055,39 @@ class HmAppShell extends HmElement {
         attributes: true,
         attributeFilter: ['data-collapsed'],
       })
-      cleanups.push(() => {
+
+      const endModal = modal({
+        panel: sidebar,
+        backdrop,
+        onDismiss: () => close(true),
+      })
+      closeOpen = () => {
+        endModal()
         observer.disconnect()
         for (const nav of collapsed) nav.setAttribute('data-collapsed', '')
-      })
-
-      cleanups.push(lockScroll())
-      cleanups.push(
-        dismissable(sidebar, (reason) => {
-          if (reason === 'escape') return close(true)
-          close(false)
-          setTimeout(() => {
-            const focused = document.activeElement
-            if (!focused || focused === document.body) {
-              const button = buttons()[0]
-              if (button) button.focus({preventScroll: true})
-            }
-          })
-        }),
-      )
-      const onKeydown = (event) => trapTab(sidebar, event)
-      const onFocusin = (event) => {
-        if (!sidebar.contains(event.target)) focusFirst(sidebar)
+        for (const name in dialog) sidebar.removeAttribute(name)
       }
-      // Choosing an item closes the drawer, after the item's own handlers
-      // (LiveView's link handling runs on window, later still).
-      const onClick = (event) => {
-        const item = event.target.closest('.hm-sidebar-item')
-        if (
-          item &&
-          !event.defaultPrevented &&
-          !item.matches(':disabled, [aria-disabled="true"]')
-        )
-          close(true)
-      }
-      sidebar.addEventListener('keydown', onKeydown)
-      sidebar.addEventListener('click', onClick)
-      document.addEventListener('focusin', onFocusin)
-      cleanups.push(() => {
-        sidebar.removeEventListener('keydown', onKeydown)
-        sidebar.removeEventListener('click', onClick)
-        document.removeEventListener('focusin', onFocusin)
-      })
-
-      closeOpen = () => cleanups.reverse().forEach((fn) => fn())
       root.setAttribute('data-sidebar-open', '')
       setButtons(true)
       focusFirst(sidebar)
     }
 
+    // The close button and choosing an item close the drawer, after their own
+    // handlers (LiveView's link handling runs on window, later still).
+    this.listen(sidebar, 'click', (event) => {
+      const target = event.target.closest(
+        '.hm-sidebar-item, .hm-app-shell-close-button',
+      )
+      if (
+        target &&
+        !event.defaultPrevented &&
+        !target.matches(':disabled, [aria-disabled="true"]')
+      )
+        close(true)
+    })
     this.listen(this, 'click', (event) => {
       const button = event.target.closest('.hm-app-shell-menu-button')
-      if (!button || !mine(button)) return
+      if (!buttons().includes(button)) return
       if (closeOpen) close(true)
       else open()
     })
@@ -1148,10 +1095,10 @@ class HmAppShell extends HmElement {
     // it shrinks.
     if (media) {
       this.listen(media, 'change', () => {
-        if (!media.matches) close(false)
+        if (!media.matches) close()
       })
     }
-    this.onCleanup(() => close(false))
+    this.onCleanup(close)
   }
 }
 
@@ -1161,10 +1108,12 @@ class HmAppShell extends HmElement {
 const OWN_TITLE = 'data-hm-title'
 
 class HmSidebar extends HmElement {
-  setup() {
+  parts() {
+    return [this.querySelector('.hm-sidebar')]
+  }
+
+  setup(nav) {
     const sync = () => {
-      const nav = this.querySelector('.hm-sidebar')
-      if (!nav) return
       const collapsed = nav.hasAttribute('data-collapsed')
       for (const item of nav.querySelectorAll('.hm-sidebar-item')) {
         const own = item.hasAttribute(OWN_TITLE)
@@ -1183,15 +1132,13 @@ class HmSidebar extends HmElement {
       }
     }
     sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(this, {
+    this.observe(nav, sync, {
       subtree: true,
       childList: true,
       characterData: true,
       attributes: true,
       attributeFilter: ['data-collapsed', 'title'],
     })
-    this.onCleanup(() => observer.disconnect())
   }
 }
 

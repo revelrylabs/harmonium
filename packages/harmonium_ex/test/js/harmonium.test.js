@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computePosition, autoPosition} from '../../priv/static/harmonium.js'
 
@@ -896,6 +897,17 @@ describe('<hm-menu>', () => {
   })
 })
 
+describe('<hm-menu> after a LiveView patch', () => {
+  it('works when its elements were replaced and the wrapper kept', async () => {
+    const host = mount(menuHtml)
+    const wrapper = host.querySelector('hm-menu')
+    wrapper.innerHTML = String(wrapper.innerHTML)
+    await flush()
+    host.querySelector('[aria-haspopup="menu"]').click()
+    expect(host.querySelector('.hm-menu-positioner').hidden).toBe(false)
+  })
+})
+
 describe('<hm-menu> inline', () => {
   const inlineHtml = `
     <hm-menu style="display: contents">
@@ -933,6 +945,7 @@ const shellHtml = (collapsed = false) => `
       </header>
       <div class="hm-app-shell-backdrop"></div>
       <aside id="app-shell-sidebar" class="hm-app-shell-sidebar">
+        <button type="button" class="hm-app-shell-close-button" aria-label="Close menu"></button>
         <nav class="hm-sidebar" data-width="md" aria-label="Main" ${collapsed ? 'data-collapsed' : ''}>
           <div class="hm-sidebar-section" role="group" aria-labelledby="admin-label">
             <div id="admin-label" class="hm-sidebar-section-label">Admin</div>
@@ -996,7 +1009,7 @@ describe('<hm-app-shell>', () => {
     expect(sidebar.getAttribute('aria-label')).toBe('Navigation')
     expect(button.getAttribute('aria-expanded')).toBe('true')
     expect(document.body.style.overflow).toBe('hidden')
-    expect(document.activeElement.getAttribute('href')).toBe('#users')
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
   })
 
   it('keeps a name the page gave the sidebar', () => {
@@ -1017,12 +1030,12 @@ describe('<hm-app-shell>', () => {
     flights.focus()
     const event = key(flights, 'Tab')
     expect(event.defaultPrevented).toBe(true)
-    expect(document.activeElement.getAttribute('href')).toBe('#users')
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
     key(document.activeElement, 'Tab', {shiftKey: true})
     expect(document.activeElement).toBe(flights)
     // Focus that escapes is pulled back.
     host.querySelector('#main-link').focus()
-    expect(document.activeElement.getAttribute('href')).toBe('#users')
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
   })
 
   it('closes on Escape, restores the sidebar and returns focus to the menu button', () => {
@@ -1042,14 +1055,55 @@ describe('<hm-app-shell>', () => {
     expect(document.activeElement).toBe(button)
   })
 
-  it('closes on a backdrop press and returns focus to the menu button', async () => {
+  it('closes from its close button', () => {
+    mockMatchMedia(true)
+    const {host, button, isOpen} = setup()
+    button.click()
+    host.querySelector('.hm-app-shell-close-button').click()
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('works after LiveView replaces the shell and keeps the wrapper', async () => {
+    mockMatchMedia(true)
+    const {host, root} = setup()
+    root.replaceWith(root.cloneNode(true))
+    await flush()
+    host.querySelector('.hm-app-shell-menu-button').click()
+    const sidebar = host.querySelector('.hm-app-shell-sidebar')
+    expect(sidebar.hasAttribute('data-open')).toBe(true)
+  })
+
+  it('leaves focus and Escape to a dialog opened from it', async () => {
+    mockMatchMedia(true)
+    const {button, isOpen} = setup()
+    button.click()
+    const dialog = mount(dialogHtml)
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    key(document.activeElement, 'Escape')
+    expect(isOpen()).toBe(true)
+    dialog.remove()
+    await flush()
+    key(document.body, 'Escape')
+    expect(isOpen()).toBe(false)
+  })
+
+  it('uses the same media query as the stylesheet', () => {
+    mockMatchMedia(true)
+    setup()
+    const [[query]] = window.matchMedia.mock.calls
+    const css = readFileSync('priv/static/harmonium.css', 'utf8')
+    expect(css).toContain(`@media ${query}`)
+  })
+
+  it('closes on a backdrop press and returns focus to the menu button', () => {
     mockMatchMedia(true)
     const {button, backdrop, isOpen} = setup()
     button.click()
     document.activeElement.blur()
     backdrop.dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    backdrop.click()
     expect(isOpen()).toBe(false)
-    await flush()
     expect(document.activeElement).toBe(button)
   })
 

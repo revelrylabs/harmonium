@@ -252,6 +252,26 @@ defmodule Harmonium.ComponentsTest do
     end
   end
 
+  describe "hm_button as a link" do
+    test "navigates, and loses its target while disabled" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_button navigate="/users/new" variant="outline">New user</.hm_button>
+        <.hm_button href="/export" disabled id="off">Export</.hm_button>
+        """)
+
+      link = "a[href='/users/new']"
+      assert html_attr(html, link, "class") == "hm-button"
+      assert html_attr(html, link, "data-variant") == "outline"
+      assert html_attr(html, link, "data-phx-link") == "redirect"
+      assert html_attr(html, "a#off", "href") == nil
+      assert html_attr(html, "a#off", "aria-disabled") == "true"
+      assert count(html, "button") == 0
+    end
+  end
+
   describe "layout" do
     test "hm_card defaults" do
       assigns = %{}
@@ -780,7 +800,7 @@ defmodule Harmonium.ComponentsTest do
         parse(~H"""
         <.hm_app_shell>
           <.hm_app_shell_header>
-            <.hm_top_bar tag="div">
+            <.hm_top_bar as="div">
               <.hm_top_bar_section>
                 <.hm_app_shell_menu_button />
                 <strong>Dispatch</strong>
@@ -853,7 +873,7 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "aside", "role") == nil
 
       assert ignored_attrs(html, "aside") ==
-               ~w(data-open data-starting-style data-ending-style role aria-modal aria-label)
+               ~w(data-open data-starting-style data-ending-style role aria-modal aria-label tabindex)
 
       assert ignored_attrs(html, ".hm-app-shell-backdrop") ==
                ~w(data-open data-starting-style data-ending-style)
@@ -921,9 +941,11 @@ defmodule Harmonium.ComponentsTest do
         <.hm_sidebar_section label="Admin tools">A</.hm_sidebar_section>
         <.hm_sidebar_section id="ops" label="Admin tools">B</.hm_sidebar_section>
         <.hm_sidebar_section>C</.hm_sidebar_section>
+        <.hm_sidebar_section label="設定">D</.hm_sidebar_section>
         """)
 
-      [first, second, third] = LazyHTML.query(html, ".hm-sidebar-section") |> Enum.to_list()
+      [first, second, third, fourth] =
+        LazyHTML.query(html, ".hm-sidebar-section") |> Enum.to_list()
 
       assert LazyHTML.attribute(first, "role") == ["group"]
       assert LazyHTML.attribute(first, "aria-labelledby") == ["sidebar-section-admin-tools-label"]
@@ -933,6 +955,8 @@ defmodule Harmonium.ComponentsTest do
 
       assert LazyHTML.attribute(second, "aria-labelledby") == ["ops-label"]
       assert html |> LazyHTML.query("#ops-label") |> LazyHTML.text() == "Admin tools"
+
+      assert LazyHTML.attribute(fourth, "aria-labelledby") == ["sidebar-section-設定-label"]
 
       assert LazyHTML.attribute(third, "role") == []
       assert count(third, ".hm-sidebar-section-label") == 0

@@ -98,6 +98,12 @@
   cursor: not-allowed;
 }
 
+/* A link can't be :disabled (harmonium_ex renders this for a disabled link) */
+a.root[aria-disabled='true'] {
+  opacity: var(--harmonium-opacity-disabled);
+  pointer-events: none;
+}
+
 .root[data-expanded] {
   width: 100%;
 }

@@ -158,17 +158,71 @@ if Code.ensure_loaded?(Phoenix.Component) do
     # Actions and layout
     # ------------------------------------------------------------------
 
-    @doc "Renders a `<button>` with Harmonium button styles."
+    @link_attrs ~w(method csrf_token download hreflang referrerpolicy rel target)
+
+    # A link when given `href`, `navigate` or `patch` (without its target while
+    # disabled), otherwise a button.
+    attr :href, :any, default: nil
+    attr :navigate, :string, default: nil
+    attr :patch, :string, default: nil
+    attr :replace, :boolean, default: false
+    attr :type, :string, default: nil
+    attr :disabled, :boolean, default: false
+    attr :rest, :global, include: @link_attrs ++ ~w(form name value autofocus)
+    slot :inner_block, required: true
+
+    defp action(assigns) do
+      assigns = assign(assigns, :link, !!(assigns.href || assigns.navigate || assigns.patch))
+
+      ~H"""
+      <.link
+        :if={@link and not @disabled}
+        href={@href}
+        navigate={@navigate}
+        patch={@patch}
+        replace={@replace}
+        {@rest}
+      >
+        {render_slot(@inner_block)}
+      </.link>
+      <a :if={@link and @disabled} {attrs(@rest, "aria-disabled": "true")}>
+        {render_slot(@inner_block)}
+      </a>
+      <button :if={not @link} type={@type} disabled={@disabled} {@rest}>
+        {render_slot(@inner_block)}
+      </button>
+      """
+    end
+
+    @doc """
+    Renders a `<button>` with Harmonium button styles, or a link that looks
+    like one when given `href`, `navigate` or `patch`.
+
+        <.hm_button phx-click="save">Save</.hm_button>
+        <.hm_button navigate={~p"/users/new"} variant="outline">New user</.hm_button>
+    """
     attr :variant, :string, default: "primary", values: ~w(primary secondary outline ghost)
     attr :size, :string, default: "md", values: ~w(sm md lg)
     attr :expanded, :boolean, default: false, doc: "Stretches the button to full width."
     attr :class, :any, default: nil
-    attr :rest, :global, include: ~w(type disabled form name value autofocus)
+    attr :href, :any, default: nil
+    attr :navigate, :string, default: nil
+    attr :patch, :string, default: nil
+    attr :replace, :boolean, default: false, doc: "For `patch` and `navigate`."
+    attr :type, :string, default: nil, doc: "The button's type, when it isn't a link."
+    attr :disabled, :boolean, default: false
+    attr :rest, :global, include: @link_attrs ++ ~w(form name value autofocus)
     slot :inner_block, required: true
 
     def hm_button(assigns) do
       ~H"""
-      <button
+      <.action
+        href={@href}
+        navigate={@navigate}
+        patch={@patch}
+        replace={@replace}
+        type={@type}
+        disabled={@disabled}
         class={["hm-button", @class]}
         data-variant={@variant}
         data-size={@size}
@@ -176,7 +230,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         {@rest}
       >
         {render_slot(@inner_block)}
-      </button>
+      </.action>
       """
     end
 
@@ -906,6 +960,32 @@ if Code.ensure_loaded?(Phoenix.Component) do
       end)
     end
 
+    # The button that opens a popover or menu. `slot` is the consumer's
+    # `:trigger`, whose attributes go on the button.
+    attr :slot, :map, required: true
+    attr :id, :string, required: true
+    attr :class, :string, default: nil
+    attr :haspopup, :string, required: true
+    attr :controls, :string, required: true
+
+    defp popup_trigger(assigns) do
+      ~H"""
+      <button
+        type="button"
+        id={"#{@id}-trigger"}
+        class={["hm-button", @class, @slot[:class]]}
+        data-variant={@slot[:variant] || "outline"}
+        data-size={@slot[:size] || "md"}
+        aria-haspopup={@haspopup}
+        aria-expanded="false"
+        aria-controls={@controls}
+        {attrs(assigns_to_attributes(@slot, [:variant, :size, :class]), "phx-mounted": ignore_trigger())}
+      >
+        {render_slot(@slot)}
+      </button>
+      """
+    end
+
     @doc """
     Renders a popover: a button (the `trigger` slot) that opens floating
     content (the inner block), as React's `Popover` does.
@@ -936,30 +1016,16 @@ if Code.ensure_loaded?(Phoenix.Component) do
     slot :inner_block, required: true, doc: "The popover's content."
 
     def hm_popover(assigns) do
-      trigger = hd(assigns.trigger)
-
-      assigns =
-        assign(assigns,
-          trigger: trigger,
-          trigger_attrs: assigns_to_attributes(trigger, [:variant, :size, :class])
-        )
-
       ~H"""
       <hm-popover side={@side} style="display: contents">
         <div class={["hm-popover", @class]} id={@id} {@rest}>
-          <button
-            type="button"
-            id={"#{@id}-trigger"}
-            class={["hm-button hm-popover-trigger", @trigger[:class]]}
-            data-variant={@trigger[:variant] || "outline"}
-            data-size={@trigger[:size] || "md"}
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-controls={"#{@id}-popup"}
-            {attrs(@trigger_attrs, "phx-mounted": ignore_trigger())}
-          >
-            {render_slot(@trigger)}
-          </button>
+          <.popup_trigger
+            slot={hd(@trigger)}
+            id={@id}
+            class="hm-popover-trigger"
+            haspopup="dialog"
+            controls={"#{@id}-popup"}
+          />
           <div
             class="hm-popover-positioner"
             data-side={@side}
@@ -1071,47 +1137,29 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     slot :inner_block, required: true, doc: "The menu's items."
 
-    def hm_menu(%{trigger: [trigger | _]} = assigns) do
+    def hm_menu(%{trigger: [_ | _]} = assigns) do
       if is_nil(assigns.id), do: raise(ArgumentError, "hm_menu with a trigger needs an id")
-
-      assigns =
-        assign(assigns,
-          trigger: trigger,
-          trigger_attrs: assigns_to_attributes(trigger, [:variant, :size, :class])
-        )
 
       ~H"""
       <hm-menu side={@side} style="display: contents">
-        <button
-          type="button"
-          id={"#{@id}-trigger"}
-          class={["hm-button", @trigger[:class]]}
-          data-variant={@trigger[:variant] || "outline"}
-          data-size={@trigger[:size] || "md"}
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls={@id}
-          phx-mounted={JS.ignore_attributes(["aria-expanded", "data-popup-open"])}
-          {@trigger_attrs}
-        >
-          {render_slot(@trigger)}
-        </button>
+        <.popup_trigger slot={hd(@trigger)} id={@id} haspopup="menu" controls={@id} />
         <div
           class="hm-menu-positioner"
           data-side={@side}
           role="presentation"
           hidden
-          phx-mounted={JS.ignore_attributes(["hidden", "style", "data-side", "data-open"])}
+          phx-mounted={ignore_positioner()}
         >
           <div
             class={["hm-menu", @class]}
             id={@id}
-            role="menu"
-            tabindex="-1"
             data-side={@side}
-            aria-labelledby={"#{@id}-trigger"}
-            phx-mounted={JS.ignore_attributes(["data-side", "data-open"])}
-            {@rest}
+            {attrs(@rest,
+              role: "menu",
+              tabindex: "-1",
+              "aria-labelledby": "#{@id}-trigger",
+              "phx-mounted": JS.ignore_attributes(["data-side", "data-open"])
+            )}
           >
             {render_slot(@inner_block)}
           </div>
@@ -1123,7 +1171,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
     def hm_menu(assigns) do
       ~H"""
       <hm-menu style="display: contents">
-        <div class={["hm-menu", @class]} id={@id} role="menu" {@rest}>
+        <div class={["hm-menu", @class]} id={@id} {attrs(@rest, role: "menu")}>
           {render_slot(@inner_block)}
         </div>
       </hm-menu>
@@ -1146,59 +1194,29 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :type, :string, default: "button", doc: "The button's type, when it isn't a link."
     attr :class, :any, default: nil
 
-    attr :rest, :global,
-      include: ~w(method csrf_token download hreflang referrerpolicy rel target form name value)
+    attr :rest, :global, include: @link_attrs ++ ~w(form name value autofocus)
 
     slot :inner_block, required: true
 
     def hm_menu_item(assigns) do
-      assigns =
-        assign(assigns,
-          link: !!(assigns.href || assigns.navigate || assigns.patch),
-          item_class: ["hm-menu-item", assigns.class],
-          ignore: JS.ignore_attributes(["tabindex", "data-highlighted"])
-        )
-
       ~H"""
-      <.link
-        :if={@link and not @disabled}
+      <.action
         href={@href}
         navigate={@navigate}
         patch={@patch}
         replace={@replace}
-        class={@item_class}
-        role="menuitem"
-        data-variant={@variant}
-        phx-mounted={@ignore}
-        {@rest}
-      >
-        {render_slot(@inner_block)}
-      </.link>
-      <a
-        :if={@link and @disabled}
-        class={@item_class}
-        role="menuitem"
-        data-variant={@variant}
-        aria-disabled="true"
-        data-disabled
-        phx-mounted={@ignore}
-        {@rest}
-      >
-        {render_slot(@inner_block)}
-      </a>
-      <button
-        :if={not @link}
         type={@type}
-        class={@item_class}
-        role="menuitem"
-        data-variant={@variant}
         disabled={@disabled}
+        class={["hm-menu-item", @class]}
+        data-variant={@variant}
         data-disabled={@disabled}
-        phx-mounted={@ignore}
-        {@rest}
+        {attrs(@rest,
+          role: "menuitem",
+          "phx-mounted": JS.ignore_attributes(["tabindex", "data-highlighted"])
+        )}
       >
         {render_slot(@inner_block)}
-      </button>
+      </.action>
       """
     end
 
@@ -1208,7 +1226,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_menu_separator(assigns) do
       ~H"""
-      <div class={["hm-menu-separator", @class]} role="separator" {@rest}></div>
+      <div class={["hm-menu-separator", @class]} {attrs(@rest, role: "separator")}></div>
       """
     end
 
@@ -1335,7 +1353,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
     the sidebar becomes a drawer from the left, opened by an
     `hm_app_shell_menu_button/1`.
 
-    The drawer needs `harmonium.js`: it traps focus, closes on Escape, a
+    The drawer needs `harmonium.js`: it traps focus, closes on its close button, Escape, a
     backdrop click, choosing an `hm_sidebar_item/1` and when the screen grows
     past 768px, returns focus to the menu button, locks page scroll and shows
     full labels in a collapsed sidebar. Its open state survives LiveView
@@ -1345,7 +1363,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
         <.hm_app_shell>
           <.hm_app_shell_header>
-            <.hm_top_bar tag="div">
+            <.hm_top_bar as="div">
               <.hm_top_bar_section>
                 <.hm_app_shell_menu_button />
                 <strong>Dispatch</strong>
@@ -1369,8 +1387,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         <div
           class={["hm-app-shell", @class]}
           data-sidebar-collapsed={@sidebar_collapsed}
-          phx-mounted={JS.ignore_attributes(["data-sidebar-open"])}
-          {@rest}
+          {attrs(@rest, "phx-mounted": JS.ignore_attributes(["data-sidebar-open"]))}
         >
           {render_slot(@inner_block)}
         </div>
@@ -1380,7 +1397,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     @doc """
     Renders the `hm_app_shell/1` header area, a `<header>` (the page's banner
-    landmark). Inside it, render `hm_top_bar/1` with `tag="div"`, so the page
+    landmark). Inside it, render `hm_top_bar/1` with `as="div"`, so the page
     doesn't get a second, nested banner.
     """
     attr :class, :any, default: nil
@@ -1406,6 +1423,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     points at.
     """
     attr :id, :string, default: "app-shell-sidebar"
+
+    attr :close_label, :string,
+      default: "Close menu",
+      doc: "Accessible name of the drawer's close button."
+
     attr :class, :any, default: nil
     attr :rest, :global
     slot :inner_block, required: true
@@ -1420,13 +1442,23 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <aside
         id={@id}
         class={["hm-app-shell-sidebar", @class]}
-        phx-mounted={
-          JS.ignore_attributes(
-            ~w(data-open data-starting-style data-ending-style role aria-modal aria-label)
-          )
-        }
-        {@rest}
+        {attrs(@rest,
+          "phx-mounted":
+            JS.ignore_attributes(
+              ~w(data-open data-starting-style data-ending-style role aria-modal aria-label tabindex)
+            )
+        )}
       >
+        <button type="button" class="hm-app-shell-close-button" aria-label={@close_label}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M5 5l10 10M15 5L5 15"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
         {render_slot(@inner_block)}
       </aside>
       """
@@ -1473,19 +1505,17 @@ if Code.ensure_loaded?(Phoenix.Component) do
     slot :inner_block
 
     def hm_app_shell_menu_button(assigns) do
-      label = if assigns.inner_block == [] and !assigns.rest[:"aria-label"], do: "Menu"
-      assigns = assign(assigns, :label, label)
-
       ~H"""
       <button
         type="button"
         class={["hm-app-shell-menu-button", @class]}
-        aria-label={@label}
         aria-haspopup="dialog"
         aria-expanded="false"
         aria-controls={@controls}
-        phx-mounted={JS.ignore_attributes(["aria-expanded", "data-popup-open"])}
-        {@rest}
+        {attrs(@rest,
+          "aria-label": @inner_block == [] && "Menu",
+          "phx-mounted": ignore_trigger()
+        )}
       >
         <%= if @inner_block != [] do %>
           {render_slot(@inner_block)}
@@ -1509,10 +1539,10 @@ if Code.ensure_loaded?(Phoenix.Component) do
     of the viewport. Items that don't fit wrap onto another row.
 
     It is a `<header>`. Inside `hm_app_shell_header/1`, which is already the
-    page's banner, pass `tag="div"` (React does this for you).
+    page's banner, pass `as="div"` (React does this for you).
     """
     attr :fixed, :boolean, default: false
-    attr :tag, :string, default: "header", values: ~w(header div)
+    attr :as, :string, default: "header", values: ~w(header div)
     attr :class, :any, default: nil
     attr :rest, :global
     slot :inner_block, required: true
@@ -1520,7 +1550,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
     def hm_top_bar(assigns) do
       ~H"""
       <.dynamic_tag
-        tag_name={@tag}
+        tag_name={@as}
         class={["hm-top-bar", @class]}
         data-fixed={@fixed}
         {@rest}
@@ -1592,9 +1622,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <div
         id={@id}
         class={["hm-sidebar-section", @class]}
-        role={@label && "group"}
-        aria-labelledby={@label && @label_id}
-        {@rest}
+        {attrs(@rest, role: @label && "group", "aria-labelledby": @label_id)}
       >
         <div :if={@label} id={@label_id} class="hm-sidebar-section-label">{@label}</div>
         {render_slot(@inner_block)}
@@ -1609,7 +1637,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       slug =
         label
         |> String.downcase()
-        |> String.replace(~r/[^a-z0-9]+/u, "-")
+        |> String.replace(~r/[^\p{L}\p{N}]+/u, "-")
         |> String.trim("-")
 
       "sidebar-section-#{slug}-label"
@@ -1639,63 +1667,29 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :type, :string, default: "button", doc: "The button's type, when it isn't a link."
     attr :class, :any, default: nil
 
-    attr :rest, :global,
-      include: ~w(method csrf_token download hreflang referrerpolicy rel target)
+    attr :rest, :global, include: @link_attrs ++ ~w(form name value autofocus)
 
     slot :icon, doc: "Rendered before the label, hidden from assistive tech."
     slot :inner_block, required: true
 
     def hm_sidebar_item(assigns) do
-      assigns =
-        assign(assigns,
-          link: !!(assigns.href || assigns.navigate || assigns.patch),
-          item_class: ["hm-sidebar-item", assigns.class]
-        )
-
       ~H"""
-      <.link
-        :if={@link and not @disabled}
+      <.action
         href={@href}
         navigate={@navigate}
         patch={@patch}
         replace={@replace}
-        class={@item_class}
-        data-active={@active}
-        aria-current={@active && "page"}
-        {@rest}
-      >
-        <.sidebar_item_content icon={@icon} inner_block={@inner_block} />
-      </.link>
-      <a
-        :if={@link and @disabled}
-        class={@item_class}
-        data-active={@active}
-        aria-current={@active && "page"}
-        aria-disabled="true"
-        {@rest}
-      >
-        <.sidebar_item_content icon={@icon} inner_block={@inner_block} />
-      </a>
-      <button
-        :if={not @link}
         type={@type}
-        class={@item_class}
-        data-active={@active}
-        aria-current={@active && "page"}
         disabled={@disabled}
-        {@rest}
+        class={["hm-sidebar-item", @class]}
+        data-active={@active}
+        {attrs(@rest, "aria-current": @active && "page")}
       >
-        <.sidebar_item_content icon={@icon} inner_block={@inner_block} />
-      </button>
-      """
-    end
-
-    defp sidebar_item_content(assigns) do
-      ~H"""
-      <span :if={@icon != []} class="hm-sidebar-item-icon" aria-hidden="true">
-        {render_slot(@icon)}
-      </span>
-      <span class="hm-sidebar-item-label">{render_slot(@inner_block)}</span>
+        <span :if={@icon != []} class="hm-sidebar-item-icon" aria-hidden="true">
+          {render_slot(@icon)}
+        </span>
+        <span class="hm-sidebar-item-label">{render_slot(@inner_block)}</span>
+      </.action>
       """
     end
 
