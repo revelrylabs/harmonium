@@ -17,6 +17,7 @@
  */
 import {existsSync, readFileSync, readdirSync} from 'fs'
 import {join} from 'path'
+import {toKebab} from './css-classes'
 
 const ROOT = join(import.meta.dirname, '..')
 const DIST = join(ROOT, 'dist')
@@ -30,87 +31,120 @@ const esmFiles = jsFiles.filter((f) => f.endsWith('.js'))
 for (const file of jsFiles) {
   const empty = read(file).match(/\w+_default = \{\};/g) ?? []
   if (empty.length > 0) {
-    errors.push(`${file}: ${empty.length} CSS Module imports compiled to {} (${empty.slice(0, 3).join(' ')} ...)`)
+    errors.push(
+      `${file}: ${empty.length} CSS Module imports compiled to {} (${empty.slice(0, 3).join(' ')} ...)`,
+    )
   }
 }
 
 const css = read('index.css')
 const classes = new Set<string>()
 for (const file of esmFiles) {
-  for (const [, body] of read(file).matchAll(/var \w+_default = \{([^}]*)\}/g)) {
+  for (const [, body] of read(file).matchAll(
+    /var \w+_default = \{([^}]*)\}/g,
+  )) {
     for (const [, name] of body.matchAll(/"([\w-]+)"/g)) classes.add(name)
   }
 }
 if (classes.size === 0) errors.push('dist/*.js: found no CSS Module class maps')
 const missing = [...classes].filter((name) => !css.includes(`.${name}`))
 if (missing.length > 0) {
-  errors.push(`index.css: missing ${missing.length} classes referenced from JS: ${missing.slice(0, 5).join(', ')}`)
+  errors.push(
+    `index.css: missing ${missing.length} classes referenced from JS: ${missing.slice(0, 5).join(', ')}`,
+  )
 }
 const unprefixed = [...classes].filter((name) => !name.startsWith('hm_'))
 if (unprefixed.length > 0) {
-  errors.push(`dist/*.js: ${unprefixed.length} scoped classes lack the hm_ prefix: ${unprefixed.slice(0, 5).join(', ')}`)
+  errors.push(
+    `dist/*.js: ${unprefixed.length} scoped classes lack the hm_ prefix: ${unprefixed.slice(0, 5).join(', ')}`,
+  )
 }
 
 const corruptedUrls = read('harmonium.css').match(/url\([^)]*hm-[^)]*\)/g) ?? []
 if (corruptedUrls.length > 0) {
-  errors.push(`harmonium.css: class renaming leaked into url(): ${corruptedUrls[0].slice(0, 80)}`)
+  errors.push(
+    `harmonium.css: class renaming leaked into url(): ${corruptedUrls[0].slice(0, 80)}`,
+  )
 }
 
 if (!css.includes('--harmonium-color-brand-primary:')) {
-  errors.push('index.css: design tokens are missing (styles.css alone would render unstyled)')
+  errors.push(
+    'index.css: design tokens are missing (styles.css alone would render unstyled)',
+  )
 }
 
 const layered = read('index.layer.css')
-if (!layered.startsWith('@layer harmonium {') || !layered.includes('--harmonium-color-brand-primary:')) {
-  errors.push('index.layer.css: expected tokens and component CSS inside `@layer harmonium { ... }`')
+if (
+  !layered.startsWith('@layer harmonium {') ||
+  !layered.includes('--harmonium-color-brand-primary:')
+) {
+  errors.push(
+    'index.layer.css: expected tokens and component CSS inside `@layer harmonium { ... }`',
+  )
 }
 
 for (const file of jsFiles) {
   if (!/^['"]use client['"]/.test(read(file))) {
-    errors.push(`${file}: missing the 'use client' directive (breaks React Server Components)`)
+    errors.push(
+      `${file}: missing the 'use client' directive (breaks React Server Components)`,
+    )
   }
 }
 
 // Every component folder is importable as harmonium/<kebab-name>.
-const toKebab = (name: string) =>
-  name
-    .replace(/([a-z])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase()
-const componentDirs = readdirSync(join(ROOT, 'src', 'components'), {withFileTypes: true}).filter(
-  (d) => d.isDirectory() && existsSync(join(ROOT, 'src', 'components', d.name, 'index.ts')),
+const componentDirs = readdirSync(join(ROOT, 'src', 'components'), {
+  withFileTypes: true,
+}).filter(
+  (d) =>
+    d.isDirectory() &&
+    existsSync(join(ROOT, 'src', 'components', d.name, 'index.ts')),
 )
 for (const dir of componentDirs) {
   for (const ext of ['js', 'cjs', 'd.ts', 'd.cts']) {
     const file = `components/${toKebab(dir.name)}.${ext}`
-    if (!existsSync(join(DIST, file))) errors.push(`${file}: missing entry for src/components/${dir.name}`)
+    if (!existsSync(join(DIST, file)))
+      errors.push(`${file}: missing entry for src/components/${dir.name}`)
   }
 }
 
 // Every target in package.json `exports` exists (patterns checked against Button).
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const targets = (value: unknown): string[] =>
-  typeof value === 'string' ? [value] : Object.values(value as object).flatMap(targets)
+  typeof value === 'string'
+    ? [value]
+    : Object.values(value as object).flatMap(targets)
 for (const target of targets(pkg.exports)) {
   const path = target.replace('*', 'button')
-  if (!existsSync(join(ROOT, path))) errors.push(`package.json exports: ${path} does not exist`)
+  if (!existsSync(join(ROOT, path)))
+    errors.push(`package.json exports: ${path} does not exist`)
 }
 
-const strayCss = distFiles.filter((f) => f.startsWith('components') && /\.css(\.map)?$/.test(f))
+const strayCss = distFiles.filter(
+  (f) => f.startsWith('components') && /\.css(\.map)?$/.test(f),
+)
 if (strayCss.length > 0) {
-  errors.push(`dist/components: per-component CSS should be removed by build-css.ts (${strayCss[0]} ...)`)
+  errors.push(
+    `dist/components: per-component CSS should be removed by build-css.ts (${strayCss[0]} ...)`,
+  )
 }
 
 // Component definitions must be removable when unused.
 for (const file of jsFiles) {
   const code = read(file)
-  const unannotated = code.match(/(?<!@__PURE__ \*\/ )\bReact\w*\.(forwardRef|memo|createContext)\(/g) ?? []
+  const unannotated =
+    code.match(
+      /(?<!@__PURE__ \*\/ )\bReact\w*\.(forwardRef|memo|createContext)\(/g,
+    ) ?? []
   if (unannotated.length > 0) {
-    errors.push(`${file}: ${unannotated.length} React.${unannotated[0].split('.')[1]} calls lack a @__PURE__ annotation`)
+    errors.push(
+      `${file}: ${unannotated.length} React.${unannotated[0].split('.')[1]} calls lack a @__PURE__ annotation`,
+    )
   }
   const assigned = code.match(/^\w+\.displayName = /gm) ?? []
   if (assigned.length > 0) {
-    errors.push(`${file}: top-level ${assigned[0]}... keeps unused components in app bundles`)
+    errors.push(
+      `${file}: top-level ${assigned[0]}... keeps unused components in app bundles`,
+    )
   }
 }
 

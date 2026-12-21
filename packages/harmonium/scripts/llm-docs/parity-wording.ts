@@ -11,7 +11,8 @@
  */
 export function noElixirVersion(name: string, reason = ''): string {
   const intentional = reason.match(/^Intentionally React-only: (.+)/)
-  if (intentional) return `${name} is intentionally React-only: ${intentional[1]}.`
+  if (intentional)
+    return `${name} is intentionally React-only: ${intentional[1]}.`
   const detail = reason.replace(/^Not ported yet(: )?/, '')
   return `${name} has no Elixir component yet${detail ? `: ${detail}` : ''}.`
 }

@@ -31,7 +31,14 @@
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
 import {join, relative, sep} from 'path'
 import ts from 'typescript'
-import {toKebab, protect, extractClassNames, extractDataAttributes, customPropertiesOf, globalClassName} from './css-classes'
+import {
+  toKebab,
+  protect,
+  extractClassNames,
+  extractDataAttributes,
+  customPropertiesOf,
+  globalClassName,
+} from './css-classes'
 import {noElixirVersion} from './llm-docs/parity-wording'
 
 const PKG = join(import.meta.dirname, '..')
@@ -121,7 +128,12 @@ interface ElixirComponent {
   name: string
   doc: string
   attrs?: ElixirAttr[]
-  slots?: {name: string; required: boolean; doc?: string; attrs?: ElixirAttr[]}[]
+  slots?: {
+    name: string
+    required: boolean
+    doc?: string
+    attrs?: ElixirAttr[]
+  }[]
 }
 
 const problems: string[] = []
@@ -138,10 +150,12 @@ const program = ts.createProgram([join(SRC, 'index.ts')], {
   skipLibCheck: true,
 })
 const checker = program.getTypeChecker()
-const indexFile = program.getSourceFile(join(SRC, 'index.ts'))!
-const moduleSymbol = checker.getSymbolAtLocation(indexFile)!
+const indexFile = program.getSourceFile(join(SRC, 'index.ts'))
+const moduleSymbol = indexFile && checker.getSymbolAtLocation(indexFile)
+if (!moduleSymbol) throw new Error(`Can't read the exports of ${SRC}/index.ts`)
 
-const isOwn = (file: string) => !relative(SRC, file).startsWith('..') && !file.includes('node_modules')
+const isOwn = (file: string) =>
+  !relative(SRC, file).startsWith('..') && !file.includes('node_modules')
 const clean = (text: string) =>
   text
     .replace(/\s+/g, ' ')
@@ -161,21 +175,37 @@ const tags = (symbol: ts.Symbol, name: string) =>
     .map((t) => ts.displayPartsToString(t.text).trim())
 
 /** Example tags keep their own fences; bare code gets a tsx fence. */
-const example = (text: string) => (text.startsWith('```') ? text : '```tsx\n' + text + '\n```')
+const example = (text: string) =>
+  text.startsWith('```') ? text : '```tsx\n' + text + '\n```'
 
 /** `{size = 'md', ...}` in the component's parameter list -> {size: "'md'"}. */
 function destructuredDefaults(decl: ts.Declaration): Record<string, string> {
   const unwrap = (e: ts.Expression): ts.Expression =>
-    ts.isAsExpression(e) || ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e) ? unwrap(e.expression) : e
+    ts.isAsExpression(e) ||
+    ts.isParenthesizedExpression(e) ||
+    ts.isSatisfiesExpression(e)
+      ? unwrap(e.expression)
+      : e
   let fn: ts.Node | undefined
   if (ts.isFunctionDeclaration(decl)) fn = decl
   else if (ts.isVariableDeclaration(decl) && decl.initializer) {
     // forwardRef(memo(fn)), forwardRef(fn) as ..., or forwardRef(namedFunction)
     let init = unwrap(decl.initializer)
-    while (ts.isCallExpression(init) && init.arguments.length) init = unwrap(init.arguments[0])
-    fn = ts.isIdentifier(init) ? checker.getSymbolAtLocation(init)?.declarations?.[0] : init
+    while (ts.isCallExpression(init) && init.arguments.length)
+      init = unwrap(init.arguments[0])
+    fn = ts.isIdentifier(init)
+      ? checker.getSymbolAtLocation(init)?.declarations?.[0]
+      : init
   }
-  if (!fn || !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn))) return {}
+  if (
+    !fn ||
+    !(
+      ts.isArrowFunction(fn) ||
+      ts.isFunctionExpression(fn) ||
+      ts.isFunctionDeclaration(fn)
+    )
+  )
+    return {}
   const param = fn.parameters[0]
   if (!param || !ts.isObjectBindingPattern(param.name)) return {}
   const defaults: Record<string, string> = {}
@@ -190,7 +220,8 @@ function destructuredDefaults(decl: ts.Declaration): Record<string, string> {
 /** The external types a props type builds on: `React.ButtonHTMLAttributes<HTMLButtonElement>`. */
 function externalBases(propsType: ts.Type): string[] {
   if (propsType.isIntersection()) return propsType.types.flatMap(externalBases)
-  const decl = (propsType.aliasSymbol ?? propsType.getSymbol())?.declarations?.[0]
+  const decl = (propsType.aliasSymbol ?? propsType.getSymbol())
+    ?.declarations?.[0]
   if (!decl) return []
   // Props typed directly as React.HTMLAttributes<...>
   if (!isOwn(decl.getSourceFile().fileName)) {
@@ -201,7 +232,9 @@ function externalBases(propsType: ts.Type): string[] {
   if (ts.isInterfaceDeclaration(decl)) {
     parts = (decl.heritageClauses ?? []).flatMap((h) => [...h.types])
   } else if (ts.isTypeAliasDeclaration(decl)) {
-    parts = ts.isIntersectionTypeNode(decl.type) ? [...decl.type.types] : [decl.type]
+    parts = ts.isIntersectionTypeNode(decl.type)
+      ? [...decl.type.types]
+      : [decl.type]
   }
   return parts
     .filter((node) => {
@@ -213,7 +246,8 @@ function externalBases(propsType: ts.Type): string[] {
           : undefined
       if (!name) return true
       let symbol = checker.getSymbolAtLocation(name)
-      if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol)
+      if (symbol && symbol.flags & ts.SymbolFlags.Alias)
+        symbol = checker.getAliasedSymbol(symbol)
       const d = symbol?.declarations?.[0]
       // Our own base types (CardSectionProps) are flattened into the props instead.
       return !d || !isOwn(d.getSourceFile().fileName)
@@ -222,25 +256,41 @@ function externalBases(propsType: ts.Type): string[] {
     .filter((text) => !/^(React\.)?RefAttributes</.test(text))
 }
 
-function propsOf(propsType: ts.Type, defaults: Record<string, string>, owner: string, isComponent: boolean): Prop[] {
-  return checker
-    .getPropertiesOfType(propsType)
-    // `ref` and `key` are React's, not the component's own props.
-    .filter((p) => !(isComponent && (p.name === 'ref' || p.name === 'key')) && !tags(p, 'internal').length)
-    .filter((p) => p.declarations?.some((d) => isOwn(d.getSourceFile().fileName)))
-    .map((p) => {
-      const decl = p.declarations!.find((d) => isOwn(d.getSourceFile().fileName))!
-      const typeNode = (decl as ts.PropertySignature).type
-      const description = docText(p)
-      if (!description) problems.push(`${owner}.${p.name} has no JSDoc description`)
-      return {
-        name: p.name,
-        type: typeNode ? clean(typeNode.getText()) : checker.typeToString(checker.getTypeOfSymbol(p)),
-        required: !(p.flags & ts.SymbolFlags.Optional),
-        default: tags(p, 'default')[0] ?? defaults[p.name],
-        description,
-      }
-    })
+function propsOf(
+  propsType: ts.Type,
+  defaults: Record<string, string>,
+  owner: string,
+  isComponent: boolean,
+): Prop[] {
+  return (
+    checker
+      .getPropertiesOfType(propsType)
+      // `ref` and `key` are React's, not the component's own props.
+      .filter(
+        (p) =>
+          !(isComponent && (p.name === 'ref' || p.name === 'key')) &&
+          !tags(p, 'internal').length,
+      )
+      .flatMap((p) => {
+        const decl = p.declarations?.find((d) =>
+          isOwn(d.getSourceFile().fileName),
+        )
+        if (!decl) return []
+        const typeNode = (decl as ts.PropertySignature).type
+        const description = docText(p)
+        if (!description)
+          problems.push(`${owner}.${p.name} has no JSDoc description`)
+        return {
+          name: p.name,
+          type: typeNode
+            ? clean(typeNode.getText())
+            : checker.typeToString(checker.getTypeOfSymbol(p)),
+          required: !(p.flags & ts.SymbolFlags.Optional),
+          default: tags(p, 'default')[0] ?? defaults[p.name],
+          description,
+        }
+      })
+  )
 }
 
 function familyOf(file: string): string {
@@ -252,14 +302,18 @@ function familyOf(file: string): string {
 const families = new Map<string, Family>()
 
 for (const exported of checker.getExportsOfModule(moduleSymbol)) {
-  const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
+  const symbol =
+    exported.flags & ts.SymbolFlags.Alias
+      ? checker.getAliasedSymbol(exported)
+      : exported
   const decl = symbol.declarations?.[0]
   if (!decl) continue
   const name = exported.getName()
   const familyName = familyOf(decl.getSourceFile().fileName)
-  if (!families.has(familyName)) {
+  let family = families.get(familyName)
+  if (!family) {
     const isComponentDir = existsSync(join(SRC, 'components', familyName))
-    families.set(familyName, {
+    family = {
       name: familyName,
       import: isComponentDir ? `harmonium/${toKebab(familyName)}` : 'harmonium',
       entries: [],
@@ -268,9 +322,9 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       dataAttributesByClass: {},
       customProperties: [],
       responsiveDataAttributes: [],
-    })
+    }
+    families.set(familyName, family)
   }
-  const family = families.get(familyName)!
   const description = docText(symbol)
   const entry: Entry = {
     name,
@@ -288,11 +342,15 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
     if (name.endsWith('Props')) continue
     entry.kind = 'type'
     const type = checker.getDeclaredTypeOfSymbol(symbol)
-    const isObject = ts.isInterfaceDeclaration(decl) || (ts.isTypeAliasDeclaration(decl) && ts.isTypeLiteralNode(decl.type))
+    const isObject =
+      ts.isInterfaceDeclaration(decl) ||
+      (ts.isTypeAliasDeclaration(decl) && ts.isTypeLiteralNode(decl.type))
     if (isObject) entry.props = propsOf(type, {}, name, false)
     else {
       const alias = decl as ts.TypeAliasDeclaration
-      const params = alias.typeParameters ? `<${alias.typeParameters.map((t) => t.getText()).join(', ')}>` : ''
+      const params = alias.typeParameters
+        ? `<${alias.typeParameters.map((t) => t.getText()).join(', ')}>`
+        : ''
       entry.signature = `type ${name}${params} = ${clean(alias.type.getText()).replace(/^\| /, '')}`
     }
   } else {
@@ -310,13 +368,16 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       entry.kind = name.startsWith('use') ? 'hook' : 'function'
       entry.signature = `${name}${checker.signatureToString(call)}`
     } else {
-      entry.signature = clean(checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation))
+      entry.signature = clean(
+        checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation),
+      )
     }
     if (!description) problems.push(`${name} has no JSDoc description`)
   }
 
   if (entry.category) {
-    if (!CATEGORIES.includes(entry.category)) problems.push(`${name}: unknown @category ${entry.category}`)
+    if (!CATEGORIES.includes(entry.category))
+      problems.push(`${name}: unknown @category ${entry.category}`)
     family.category ??= entry.category
   }
   family.entries.push(entry)
@@ -325,14 +386,17 @@ for (const exported of checker.getExportsOfModule(moduleSymbol)) {
 for (const family of families.values()) {
   const dir = join(SRC, 'components', family.name)
   if (!existsSync(dir)) continue
-  if (!family.category) problems.push(`${family.name}: no export has a @category tag`)
+  if (!family.category)
+    problems.push(`${family.name}: no export has a @category tag`)
   const kebab = toKebab(family.name)
   const byClass = new Map<string, Set<string>>()
   for (const file of readdirSync(dir).sort()) {
     if (file.endsWith('.module.css')) {
       const {masked} = protect(readFileSync(join(dir, file), 'utf8'))
       family.customProperties.push(...customPropertiesOf(masked))
-      family.classes.push(...extractClassNames(masked).map((cls) => globalClassName(kebab, cls)))
+      family.classes.push(
+        ...extractClassNames(masked).map((cls) => globalClassName(kebab, cls)),
+      )
       for (const [cls, attrs] of extractDataAttributes(masked)) {
         const global = globalClassName(kebab, cls)
         byClass.set(global, new Set([...(byClass.get(global) ?? []), ...attrs]))
@@ -342,7 +406,10 @@ for (const family of families.values()) {
       for (const match of source.matchAll(/\bdata-[a-z-]+(?==)/g)) {
         family.dataAttributes.push(match[0])
         // The class of the JSX element it is set on, when the tag names one.
-        const tag = source.slice(source.lastIndexOf('<', match.index), match.index)
+        const tag = source.slice(
+          source.lastIndexOf('<', match.index),
+          match.index,
+        )
         const cls = tag.match(/\bstyles\.([a-zA-Z0-9]+)/)?.[1]
         if (!cls) continue
         const global = globalClassName(kebab, cls)
@@ -351,7 +418,10 @@ for (const family of families.values()) {
     }
   }
   // Fold per-breakpoint forms (data-gap-md) into their attribute (data-gap).
-  const all = new Set([...family.dataAttributes, ...[...byClass.values()].flatMap((a) => [...a])])
+  const all = new Set([
+    ...family.dataAttributes,
+    ...[...byClass.values()].flatMap((a) => [...a]),
+  ])
   const base = (attr: string) => {
     const m = attr.match(/^(data-.+)-([a-z]+)$/)
     return m && BREAKPOINTS.includes(m[2]) && all.has(m[1]) ? m[1] : attr
@@ -370,18 +440,26 @@ for (const family of families.values()) {
 // --- The Elixir package --------------------------------------------------------
 
 const EX = join(ROOT, 'packages', 'harmonium_ex')
-const elixirComponents: ElixirComponent[] = JSON.parse(readFileSync(join(EX, 'components.json'), 'utf8')).components
+const elixirComponents: ElixirComponent[] = JSON.parse(
+  readFileSync(join(EX, 'components.json'), 'utf8'),
+).components
 const elixirNames = new Set(elixirComponents.map((c) => c.name))
 /** Family name -> its HEEx example. */
 const snippets = new Map(
   readdirSync(join(EX, 'snippets'))
     .filter((file) => file.endsWith('.heex'))
     .sort()
-    .map((file) => [file.replace(/\.heex$/, ''), readFileSync(join(EX, 'snippets', file), 'utf8').trimEnd()]),
+    .map((file) => [
+      file.replace(/\.heex$/, ''),
+      readFileSync(join(EX, 'snippets', file), 'utf8').trimEnd(),
+    ]),
 )
 const usedInSnippets = new Set<string>()
 for (const [name, heex] of snippets) {
-  if (!families.has(name)) problems.push(`harmonium_ex/snippets/${name}.heex: no component family named ${name}`)
+  if (!families.has(name))
+    problems.push(
+      `harmonium_ex/snippets/${name}.heex: no component family named ${name}`,
+    )
   for (const [, fn] of heex.matchAll(/<\.(hm_\w+)/g)) {
     usedInSnippets.add(fn)
     if (!elixirNames.has(fn)) {
@@ -392,7 +470,10 @@ for (const [name, heex] of snippets) {
   }
 }
 for (const fn of elixirNames) {
-  if (!usedInSnippets.has(fn)) problems.push(`${fn} isn't used in any harmonium_ex/snippets/*.heex example`)
+  if (!usedInSnippets.has(fn))
+    problems.push(
+      `${fn} isn't used in any harmonium_ex/snippets/*.heex example`,
+    )
 }
 
 // --- Parity: which React components have an Elixir version ---------------------
@@ -403,8 +484,12 @@ for (const fn of elixirNames) {
  * have an hm_* function component.
  */
 const parityFile = 'packages/harmonium_ex/parity.json'
-const reactOnly: Record<string, string> = JSON.parse(readFileSync(join(EX, 'parity.json'), 'utf8')).reactOnly
-const componentFamilies = [...families.values()].filter((f) => f.entries.some((e) => e.kind === 'component'))
+const reactOnly: Record<string, string> = JSON.parse(
+  readFileSync(join(EX, 'parity.json'), 'utf8'),
+).reactOnly
+const componentFamilies = [...families.values()].filter((f) =>
+  f.entries.some((e) => e.kind === 'component'),
+)
 
 /**
  * The React family an hm_* function is the Elixir version of: the family with
@@ -417,10 +502,16 @@ function familyOfElixir(fn: string): Family | undefined {
   const byClass = componentFamilies.find((f) => f.classes.includes(cls))
   if (byClass) return byClass
   const byPrefix = componentFamilies
-    .filter((f) => cls === `hm-${toKebab(f.name)}` || cls.startsWith(`hm-${toKebab(f.name)}-`))
+    .filter(
+      (f) =>
+        cls === `hm-${toKebab(f.name)}` ||
+        cls.startsWith(`hm-${toKebab(f.name)}-`),
+    )
     .sort((a, b) => b.name.length - a.name.length)[0]
   if (byPrefix) return byPrefix
-  const bySuffix = componentFamilies.filter((f) => f.classes.some((c) => c.endsWith(cls.replace(/^hm/, ''))))
+  const bySuffix = componentFamilies.filter((f) =>
+    f.classes.some((c) => c.endsWith(cls.replace(/^hm/, ''))),
+  )
   return bySuffix.length === 1 ? bySuffix[0] : undefined
 }
 
@@ -434,7 +525,10 @@ for (const fn of elixirNames) {
     )
     continue
   }
-  elixirByFamily.set(family.name, [...(elixirByFamily.get(family.name) ?? []), fn])
+  elixirByFamily.set(family.name, [
+    ...(elixirByFamily.get(family.name) ?? []),
+    fn,
+  ])
 }
 
 /** Families whose behavior comes from an interactive Base UI primitive, so the classes alone don't make them work. */
@@ -442,10 +536,20 @@ const needsReact = (f: Family) => {
   const dir = join(SRC, 'components', f.name)
   return readdirSync(dir)
     .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
-    .some((file) => /from '@base-ui\/react\/(?!merge-props'|use-render'|field')/.test(readFileSync(join(dir, file), 'utf8')))
+    .some((file) =>
+      /from '@base-ui\/react\/(?!merge-props'|use-render'|field')/.test(
+        readFileSync(join(dir, file), 'utf8'),
+      ),
+    )
 }
 
-type Parity = {family: Family; status: ElixirStatus; functions: string[]; reason?: string; byHand?: string[]}
+type Parity = {
+  family: Family
+  status: ElixirStatus
+  functions: string[]
+  reason?: string
+  byHand?: string[]
+}
 const parity: Parity[] = componentFamilies.map((family) => {
   const functions = elixirByFamily.get(family.name) ?? []
   const reason = reactOnly[family.name]
@@ -461,7 +565,9 @@ const parity: Parity[] = componentFamilies.map((family) => {
       )
     }
     // Classes of its own that its example still writes by hand.
-    const written = [...(snippets.get(family.name) ?? '').matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+    const written = [
+      ...(snippets.get(family.name) ?? '').matchAll(/\bclass="([^"]*)"/g),
+    ].flatMap((m) => m[1].split(/\s+/))
     const byHand = family.classes.filter((c) => written.includes(c))
     const status = byHand.length ? 'Partial' : 'Elixir'
     family.elixir = status
@@ -475,22 +581,28 @@ const parity: Parity[] = componentFamilies.map((family) => {
   } else if (!reason.trim()) {
     problems.push(`${parityFile}: ${family.name} has no reason`)
   }
-  const status = family.classes.length && !needsReact(family) ? 'CSS only' : 'Neither'
+  const status =
+    family.classes.length && !needsReact(family) ? 'CSS only' : 'Neither'
   family.elixir = status
   return {family, status, functions, reason}
 })
 for (const name of Object.keys(reactOnly)) {
   if (!componentFamilies.some((f) => f.name === name)) {
-    problems.push(`${parityFile} lists ${name}, which isn't a React component family (a folder in src/components). Remove its entry.`)
+    problems.push(
+      `${parityFile} lists ${name}, which isn't a React component family (a folder in src/components). Remove its entry.`,
+    )
   }
 }
 
 const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8'))
 const ordered = [...families.values()].sort(
-  (a, b) => (a.category ? CATEGORIES.indexOf(a.category) : 99) - (b.category ? CATEGORIES.indexOf(b.category) : 99),
+  (a, b) =>
+    (a.category ? CATEGORIES.indexOf(a.category) : 99) -
+    (b.category ? CATEGORIES.indexOf(b.category) : 99),
 )
 const manifest = {
-  $comment: 'Generated by scripts/generate-llm-docs.ts from the source JSDoc. Do not edit.',
+  $comment:
+    'Generated by scripts/generate-llm-docs.ts from the source JSDoc. Do not edit.',
   name: pkg.name,
   version: pkg.version,
   docs: DOCS_URL,
@@ -499,38 +611,54 @@ const manifest = {
 
 // --- Render ------------------------------------------------------------------
 
-const components = ordered.flatMap((f) => f.entries.filter((e) => e.kind === 'component'))
+const components = ordered.flatMap((f) =>
+  f.entries.filter((e) => e.kind === 'component'),
+)
 /** What the README lists as a component: the ones with a @category (Card, not CardBody). */
-const listed = ordered.flatMap((f) => f.entries.filter((e) => e.category && e.kind === 'component'))
+const listed = ordered.flatMap((f) =>
+  f.entries.filter((e) => e.category && e.kind === 'component'),
+)
 const listedNames = (category: string) =>
   ordered
     .flatMap((f) => f.entries)
     .filter((e) => e.category === category)
     .map((e) => e.name)
 const usedCategories = CATEGORIES.filter((c) => listedNames(c).length)
-const firstSentence = (text: string) => (text.match(/^[\s\S]*?\.(?=\s|$)/)?.[0] ?? text).replace(/\s+/g, ' ')
+const firstSentence = (text: string) =>
+  (text.match(/^[\s\S]*?\.(?=\s|$)/)?.[0] ?? text).replace(/\s+/g, ' ')
 /** The dark-mode token block, shared by the guide, README.md and Introduction.mdx. */
-const darkMode = '```css\n' + readFileSync(join(PARTIALS, 'dark-mode.css'), 'utf8').trim() + '\n```'
+const darkMode =
+  '```css\n' +
+  readFileSync(join(PARTIALS, 'dark-mode.css'), 'utf8').trim() +
+  '\n```'
 const partial = (name: string) =>
-  readFileSync(join(PARTIALS, name), 'utf8').trim().replace('{{dark-mode}}', darkMode)
-const header = '<!-- Generated by packages/harmonium/scripts/generate-llm-docs.ts from the source. Do not edit. -->'
+  readFileSync(join(PARTIALS, name), 'utf8')
+    .trim()
+    .replace('{{dark-mode}}', darkMode)
+const header =
+  '<!-- Generated by packages/harmonium/scripts/generate-llm-docs.ts from the source. Do not edit. -->'
 
 function propLine(p: Prop): string {
   const def = p.default !== undefined ? ` (default: \`${p.default}\`)` : ''
   const req = p.required ? ' **required**' : ''
-  return `- \`${p.name}\`: \`${p.type}\`${req}${def}. ${p.description}`.replace(/\.\. /, '. ').trimEnd()
+  return `- \`${p.name}\`: \`${p.type}\`${req}${def}. ${p.description}`
+    .replace(/\.\. /, '. ')
+    .trimEnd()
 }
 
 /** `<Button variant="primary|secondary" size="sm|md|lg" expanded>` */
 function usage(e: Entry): string {
-  const attrs = e.props.filter((p) => p.name !== 'children').map((p) => {
-    // ResponsiveValue<'a' | 'b'> reads like 'a' | 'b' here; llms-full.txt has the full type.
-    const type = p.type.replace(/^ResponsiveValue<(.*)>$/, '$1')
-    const literals = type.split('|').map((s) => s.trim())
-    if (literals.every((s) => /^'[^']*'$/.test(s))) return `${p.name}="${literals.map((s) => s.slice(1, -1)).join('|')}"`
-    if (type === 'boolean') return p.name
-    return `${p.name}={…}`
-  })
+  const attrs = e.props
+    .filter((p) => p.name !== 'children')
+    .map((p) => {
+      // ResponsiveValue<'a' | 'b'> reads like 'a' | 'b' here; llms-full.txt has the full type.
+      const type = p.type.replace(/^ResponsiveValue<(.*)>$/, '$1')
+      const literals = type.split('|').map((s) => s.trim())
+      if (literals.every((s) => /^'[^']*'$/.test(s)))
+        return `${p.name}="${literals.map((s) => s.slice(1, -1)).join('|')}"`
+      if (type === 'boolean') return p.name
+      return `${p.name}={…}`
+    })
   return `<${[e.name, ...attrs].join(' ')}>`
 }
 
@@ -544,9 +672,18 @@ function renderEntry(e: Entry): string {
   if (e.description) out.push('', e.description)
   if (e.signature) out.push('', '```ts\n' + e.signature + '\n```')
   if (e.props.length) {
-    out.push('', e.kind === 'type' ? 'Fields:' : 'Props:', '', ...e.props.map(propLine))
+    out.push(
+      '',
+      e.kind === 'type' ? 'Fields:' : 'Props:',
+      '',
+      ...e.props.map(propLine),
+    )
   }
-  if (e.extends.length) out.push('', `Also accepts the props of ${e.extends.map((x) => `\`${x}\``).join(', ')}.`)
+  if (e.extends.length)
+    out.push(
+      '',
+      `Also accepts the props of ${e.extends.map((x) => `\`${x}\``).join(', ')}.`,
+    )
   for (const ex of e.examples) out.push('', ex)
   return out.join('\n')
 }
@@ -559,7 +696,8 @@ function dataAttributesLine(f: Family): string {
   const root = `hm-${toKebab(f.name)}`
   const classesOf = new Map<string, string[]>()
   for (const [cls, attrs] of Object.entries(f.dataAttributesByClass)) {
-    for (const attr of attrs) classesOf.set(attr, [...(classesOf.get(attr) ?? []), cls])
+    for (const attr of attrs)
+      classesOf.set(attr, [...(classesOf.get(attr) ?? []), cls])
   }
   const groups = new Map<string, string[]>()
   for (const attr of f.dataAttributes) {
@@ -569,7 +707,9 @@ function dataAttributesLine(f: Family): string {
   const rank = (key: string) => (key === root ? 0 : key ? 1 : 2)
   const parts = [...groups]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([key, attrs]) => (key ? `${code(attrs)} on ${code(key.split(' '))}` : code(attrs)))
+    .map(([key, attrs]) =>
+      key ? `${code(attrs)} on ${code(key.split(' '))}` : code(attrs),
+    )
   const responsive = f.responsiveDataAttributes.length
     ? `. Per breakpoint: ${code(f.responsiveDataAttributes.map((a) => `${a}-{${BREAKPOINTS.join(',')}}`))}`
     : ''
@@ -580,16 +720,24 @@ function renderFamily(f: Family): string {
   const values = f.entries.filter((e) => e.kind !== 'type').map((e) => e.name)
   const out = [`## ${familyTitle(f)}`, '']
   const alsoRoot = f.import === 'harmonium' ? '' : " (or from `'harmonium'`)"
-  if (values.length) out.push(`\`import {${values.join(', ')}} from '${f.import}'\`${alsoRoot}`)
-  if (f.classes.length) out.push('', `Plain HTML classes: ${f.classes.map((c) => `\`${c}\``).join(', ')}`)
-  if (f.dataAttributes.length) out.push('', `Data attributes: ${dataAttributesLine(f)}`)
+  if (values.length)
+    out.push(`\`import {${values.join(', ')}} from '${f.import}'\`${alsoRoot}`)
+  if (f.classes.length)
+    out.push(
+      '',
+      `Plain HTML classes: ${f.classes.map((c) => `\`${c}\``).join(', ')}`,
+    )
+  if (f.dataAttributes.length)
+    out.push('', `Data attributes: ${dataAttributesLine(f)}`)
   for (const e of f.entries) out.push('', renderEntry(e))
   if (f.entries.some((e) => e.kind === 'component')) {
     const heex = snippets.get(f.name)
     out.push('', '### In Phoenix (HEEx)', '')
     out.push(
       heex
-        ? 'With `use Harmonium.Components` (the attributes are under "Elixir components" below):\n\n```heex\n' + heex + '\n```'
+        ? 'With `use Harmonium.Components` (the attributes are under "Elixir components" below):\n\n```heex\n' +
+            heex +
+            '\n```'
         : `${noElixirVersion(f.name, reactOnly[f.name])} ${
             f.elixir === 'CSS only'
               ? 'In HEEx, use the plain HTML classes above.'
@@ -606,26 +754,46 @@ const elixirType = (type: string) => (/^[a-z]/.test(type) ? `:${type}` : type)
 function elixirAttrLine(a: ElixirAttr): string {
   const values = a.values ? `, one of ${code(a.values)}` : ''
   const req = a.required ? ' **required**' : ''
-  const def = a.default !== undefined && a.default !== 'nil' ? ` (default: \`${a.default}\`)` : ''
-  return `- \`${a.name}\`: \`${elixirType(a.type)}\`${values}${req}${def}.${a.doc ? ' ' + a.doc : ''}`.replace(/\.\. /, '. ')
+  const def =
+    a.default !== undefined && a.default !== 'nil'
+      ? ` (default: \`${a.default}\`)`
+      : ''
+  return `- \`${a.name}\`: \`${elixirType(a.type)}\`${values}${req}${def}.${a.doc ? ' ' + a.doc : ''}`.replace(
+    /\.\. /,
+    '. ',
+  )
 }
 
 function renderElixirComponent(c: ElixirComponent): string {
   // The docs' own "## Clickable rows" headings sit under this component's heading.
   // Hard-wrapped lines joined, as in docText; indented code and lists kept.
-  const doc = c.doc.replace(/^## /gm, '#### ').replace(/^(?! {4})(.+)\n(?!\n| {4}|[-*] |#)/gm, '$1 ')
+  const doc = c.doc
+    .replace(/^## /gm, '#### ')
+    .replace(/^(?! {4})(.+)\n(?!\n| {4}|[-*] |#)/gm, '$1 ')
   const out = [`### ${c.name}/1`, '', doc]
   // `class` and the global attributes every component takes are in the section intro.
-  const attrs = (c.attrs ?? []).filter((a) => a.name !== 'class' && a.type !== 'global')
+  const attrs = (c.attrs ?? []).filter(
+    (a) => a.name !== 'class' && a.type !== 'global',
+  )
   const extra = c.attrs?.find((a) => a.type === 'global')?.include
-  if (attrs.length) out.push('', 'Attributes:', '', ...attrs.map(elixirAttrLine))
-  if (extra?.length) out.push('', `Also takes the HTML attributes ${code(extra)}.`)
+  if (attrs.length)
+    out.push('', 'Attributes:', '', ...attrs.map(elixirAttrLine))
+  if (extra?.length)
+    out.push('', `Also takes the HTML attributes ${code(extra)}.`)
   if (c.slots?.length) {
     out.push('', 'Slots:', '')
     for (const slot of c.slots) {
-      const name = slot.name === 'inner_block' ? 'inner block' : `\`<:${slot.name}>\``
-      const attrs = slot.attrs?.length ? ` Attributes: ${code(slot.attrs.map((a) => a.name))}.` : ''
-      out.push(`- ${name}${slot.required ? ' **required**' : ''}.${slot.doc ? ' ' + slot.doc : ''}${attrs}`.replace(/\.\. /, '. '))
+      const name =
+        slot.name === 'inner_block' ? 'inner block' : `\`<:${slot.name}>\``
+      const attrs = slot.attrs?.length
+        ? ` Attributes: ${code(slot.attrs.map((a) => a.name))}.`
+        : ''
+      out.push(
+        `- ${name}${slot.required ? ' **required**' : ''}.${slot.doc ? ' ' + slot.doc : ''}${attrs}`.replace(
+          /\.\. /,
+          '. ',
+        ),
+      )
     }
   }
   return out.join('\n')
@@ -661,11 +829,14 @@ const llmsTxt = [
     ...ordered
       .filter((f) => f.category === c)
       .flatMap((f) => {
-        const parts = f.entries.filter((e) => e.kind !== 'type' && !e.category).map((e) => e.name)
+        const parts = f.entries
+          .filter((e) => e.kind !== 'type' && !e.category)
+          .map((e) => e.name)
         return f.entries
           .filter((e) => e.category)
           .map((e, i) => {
-            const also = i === 0 && parts.length ? ` With ${parts.join(', ')}.` : ''
+            const also =
+              i === 0 && parts.length ? ` With ${parts.join(', ')}.` : ''
             return `- ${e.name} (\`${f.import}\`): ${firstSentence(e.description)}${also}`
           })
       }),
@@ -725,7 +896,9 @@ const agentsMd = [
           .filter((e) => e.category)
           .flatMap((e) => {
             const line = `- \`${e.kind === 'component' ? usage(e) : e.name}\`: ${firstSentence(e.description)}`
-            return compound && e.examples[0] ? [line, '', e.examples[0], ''] : [line]
+            return compound && e.examples[0]
+              ? [line, '', e.examples[0], '']
+              : [line]
           })
       }),
   ]),
@@ -741,14 +914,23 @@ const readmeTable = [
 ].join('\n')
 
 const introRows = usedCategories
-  .map((c) => `    <tr>\n      <th>${c}</th>\n      <td>${listedNames(c).join(', ')}</td>\n    </tr>`)
+  .map(
+    (c) =>
+      `    <tr>\n      <th>${c}</th>\n      <td>${listedNames(c).join(', ')}</td>\n    </tr>`,
+  )
   .join('\n')
 
 /** Collapse runs of blank lines left between sections. */
 const tidy = (text: string) => text.replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 
 /** Replace the text between `start` and `end` markers in a hand-written file. */
-function region(text: string, file: string, start: string, end: string, content: string): string {
+function region(
+  text: string,
+  file: string,
+  start: string,
+  end: string,
+  content: string,
+): string {
   const i = text.indexOf(start)
   const j = text.indexOf(end, i)
   if (i < 0 || j < 0) {
@@ -757,14 +939,32 @@ function region(text: string, file: string, start: string, end: string, content:
   }
   // Keep the end marker's indentation.
   const lineStart = text.lastIndexOf('\n', j) + 1
-  return text.slice(0, i + start.length) + '\n' + content + '\n' + text.slice(lineStart)
+  return (
+    text.slice(0, i + start.length) +
+    '\n' +
+    content +
+    '\n' +
+    text.slice(lineStart)
+  )
 }
 
 const readmePath = join(ROOT, 'README.md')
 const introPath = join(PKG, '..', 'docs', 'stories', 'Introduction.mdx')
 let readme = readFileSync(readmePath, 'utf8')
-readme = region(readme, 'README.md', '<!-- generated:components -->', '<!-- /generated:components -->', readmeTable)
-readme = region(readme, 'README.md', '<!-- generated:dark-mode -->', '<!-- /generated:dark-mode -->', darkMode)
+readme = region(
+  readme,
+  'README.md',
+  '<!-- generated:components -->',
+  '<!-- /generated:components -->',
+  readmeTable,
+)
+readme = region(
+  readme,
+  'README.md',
+  '<!-- generated:dark-mode -->',
+  '<!-- /generated:dark-mode -->',
+  darkMode,
+)
 let introMdx = readFileSync(introPath, 'utf8')
 introMdx = region(
   introMdx,
@@ -773,15 +973,28 @@ introMdx = region(
   '{/* /generated:component-count */}',
   `    <span className="number">${listed.length}</span>`,
 )
-introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:components */}', '{/* /generated:components */}', introRows)
-introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:dark-mode */}', '{/* /generated:dark-mode */}', darkMode)
+introMdx = region(
+  introMdx,
+  'Introduction.mdx',
+  '{/* generated:components */}',
+  '{/* /generated:components */}',
+  introRows,
+)
+introMdx = region(
+  introMdx,
+  'Introduction.mdx',
+  '{/* generated:dark-mode */}',
+  '{/* /generated:dark-mode */}',
+  darkMode,
+)
 
 /**
  * The coverage table in harmonium_ex's README: every React component, and
  * whether it has an Elixir version, works with its classes alone, or neither.
  */
 const parityRows = ordered.flatMap((f) => parity.filter((p) => p.family === f))
-const count = (status: Parity['status']) => parityRows.filter((p) => p.status === status).length
+const count = (status: Parity['status']) =>
+  parityRows.filter((p) => p.status === status).length
 const parityTable = [
   `${count('Elixir')} of the ${parityRows.length} React components have an Elixir version, and ${count('Partial')} have one for some of their parts. ${count('CSS only')} more work in HEEx with their \`hm-*\` classes from \`harmonium.css\`, and ${count('Neither')} need behavior that only the React version has so far.`,
   '',
@@ -808,10 +1021,14 @@ const classTable = [
     .filter((f) => f.classes.length)
     .map((f) => {
       const root = `hm-${toKebab(f.name)}`
-      const classes = [...f.classes].sort((a, b) => Number(b === root) - Number(a === root))
+      const classes = [...f.classes].sort(
+        (a, b) => Number(b === root) - Number(a === root),
+      )
       const details = [
         f.dataAttributes.length ? dataAttributesLine(f) : '',
-        f.customProperties.length ? `Set inline: ${code(f.customProperties)}` : '',
+        f.customProperties.length
+          ? `Set inline: ${code(f.customProperties)}`
+          : '',
       ].filter(Boolean)
       return `| ${f.name} | ${code(classes)} | ${details.join('. ') || '—'} |`
     }),
@@ -854,13 +1071,23 @@ const tokenGroups: [title: string, test: RegExp][] = [
   ['Breakpoints', /^screen-/],
 ]
 const tokens = existsSync(tokensCss)
-  ? [...readFileSync(tokensCss, 'utf8').matchAll(/^\s*--harmonium-([a-z0-9-]+):\s*(.*?);(?:\s*\/\*\*\s*(.*?)\s*\*\/)?$/gm)].map(
-      ([, name, value, description]) => ({name, value, description: description ?? ''}),
-    )
+  ? [
+      ...readFileSync(tokensCss, 'utf8').matchAll(
+        /^\s*--harmonium-([a-z0-9-]+):\s*(.*?);(?:\s*\/\*\*\s*(.*?)\s*\*\/)?$/gm,
+      ),
+    ].map(([, name, value, description]) => ({
+      name,
+      value,
+      description: description ?? '',
+    }))
   : []
-if (!tokens.length) problems.push('src/tokens/tokens.css: missing or empty. Run `pnpm --filter harmonium run tokens` first.')
+if (!tokens.length)
+  problems.push(
+    'src/tokens/tokens.css: missing or empty. Run `pnpm --filter harmonium run tokens` first.',
+  )
 for (const t of tokens) {
-  if (!tokenGroups.some(([, test]) => test.test(t.name))) problems.push(`TOKENS.md: no group for --harmonium-${t.name}`)
+  if (!tokenGroups.some(([, test]) => test.test(t.name)))
+    problems.push(`TOKENS.md: no group for --harmonium-${t.name}`)
 }
 const tokensMd = [
   header,
@@ -873,7 +1100,9 @@ const tokensMd = [
   '',
   'A default of `var(--harmonium-…)` follows that token: set `--harmonium-color-brand-primary` on `:root` and `--harmonium-color-info`, `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` follow it. The dark-mode block in the README sets its own values for the `bg`, `surface-*`, `text-*`, `border`, `focus-ring` and `disabled` tokens.',
   ...tokenGroups.flatMap(([title, test]) => {
-    const rows = tokens.filter((t) => tokenGroups.find(([, g]) => g.test(t.name))?.[1] === test)
+    const rows = tokens.filter(
+      (t) => tokenGroups.find(([, g]) => g.test(t.name))?.[1] === test,
+    )
     if (!rows.length) return []
     return [
       '',
@@ -881,16 +1110,25 @@ const tokensMd = [
       '',
       '| Token | Default | Use |',
       '|-------|---------|-----|',
-      ...rows.map((t) => `| \`--harmonium-${t.name}\` | \`${t.value}\` | ${t.description} |`),
+      ...rows.map(
+        (t) =>
+          `| \`--harmonium-${t.name}\` | \`${t.value}\` | ${t.description} |`,
+      ),
     ]
   }),
 ].join('\n')
 
 // Names that were in TOKENS.md and aren't in tokens.css any more.
 const listedTokens = existsSync(tokensPath)
-  ? [...readFileSync(tokensPath, 'utf8').matchAll(/^\| `--harmonium-([a-z0-9-]+)`/gm)].map((m) => m[1])
+  ? [
+      ...readFileSync(tokensPath, 'utf8').matchAll(
+        /^\| `--harmonium-([a-z0-9-]+)`/gm,
+      ),
+    ].map((m) => m[1])
   : []
-const removedTokens = tokens.length ? listedTokens.filter((name) => !tokens.some((t) => t.name === name)) : []
+const removedTokens = tokens.length
+  ? listedTokens.filter((name) => !tokens.some((t) => t.name === name))
+  : []
 if (removedTokens.length) {
   console.error(
     `Removed or renamed tokens: ${removedTokens.map((n) => `--harmonium-${n}`).join(', ')}.\n` +

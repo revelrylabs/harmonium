@@ -12,7 +12,10 @@ export function toKebab(name: string): string {
  * Swap comments, strings and url(...) values for placeholders so the class
  * regexes can't touch their contents (e.g. `www.w3.org` in a data-URI SVG).
  */
-export function protect(css: string): {masked: string; restore: (s: string) => string} {
+export function protect(css: string): {
+  masked: string
+  restore: (s: string) => string
+} {
   const saved: string[] = []
   const masked = css.replace(
     /\/\*[\s\S]*?\*\/|url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
@@ -26,7 +29,10 @@ export function protect(css: string): {masked: string; restore: (s: string) => s
 /** Remove comments, and the blank lines they leave; strings and url(...) are kept. */
 export function stripComments(css: string): string {
   return css
-    .replace(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g, (_, kept) => kept ?? '')
+    .replace(
+      /(url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g,
+      (_, kept) => kept ?? '',
+    )
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{2,}/g, '\n\n')
     .replace(/\{\n\n/g, '{\n')
@@ -54,15 +60,20 @@ export function extractClassNames(css: string): string[] {
  */
 export function customPropertiesOf(css: string): string[] {
   const names = new Set([...css.matchAll(/var\((--[a-z-]+)/g)].map((m) => m[1]))
-  return [...names].sort().filter(
-    (name) =>
-      !/^--(harmonium-|anchor-|toast-swipe-)/.test(name) && !new RegExp(`(?<![\\w(-])${name}\\s*:`).test(css),
-  )
+  return [...names]
+    .sort()
+    .filter(
+      (name) =>
+        !/^--(harmonium-|anchor-|toast-swipe-)/.test(name) &&
+        !new RegExp(`(?<![\\w(-])${name}\\s*:`).test(css),
+    )
 }
 
 /** The plain-HTML class for a CSS Module class: Card's .root -> hm-card, .header -> hm-card-header. */
 export function globalClassName(kebabComponent: string, cls: string): string {
-  return cls === 'root' ? `hm-${kebabComponent}` : `hm-${kebabComponent}-${toKebab(cls)}`
+  return cls === 'root'
+    ? `hm-${kebabComponent}`
+    : `hm-${kebabComponent}-${toKebab(cls)}`
 }
 
 /**
@@ -76,11 +87,13 @@ export function extractDataAttributes(css: string): Map<string, Set<string>> {
   // parts, including `:not(...)`-style arguments, which test the same element.
   // `:has(...)` tests descendants, so it ends the compound and its classes are
   // matched on their own.
-  const compound = /\.([a-zA-Z][a-zA-Z0-9]*)((?:\[[^\]]*\]|::?(?!has\()[a-zA-Z-]+(?:\([^)]*\))?)*)/g
+  const compound =
+    /\.([a-zA-Z][a-zA-Z0-9]*)((?:\[[^\]]*\]|::?(?!has\()[a-zA-Z-]+(?:\([^)]*\))?)*)/g
   for (const [, cls, rest] of css.matchAll(compound)) {
     for (const [, attr] of rest.matchAll(/\[(data-[a-z0-9-]+)/g)) {
-      if (!byClass.has(cls)) byClass.set(cls, new Set())
-      byClass.get(cls)!.add(attr)
+      let attrs = byClass.get(cls)
+      if (!attrs) byClass.set(cls, (attrs = new Set()))
+      attrs.add(attr)
     }
   }
   return byClass

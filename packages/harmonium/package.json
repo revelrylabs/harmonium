@@ -68,7 +68,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src/",
+    "lint": "eslint src/ scripts/",
     "clean": "rm -rf dist/",
     "prepack": "cp ../../README.md ../../llms.txt ../../llms-full.txt .",
     "docs:llms": "pnpm run tokens && node --import tsx scripts/generate-llm-docs.ts"

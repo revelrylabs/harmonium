@@ -3,24 +3,23 @@ import {basename, dirname, join} from 'path'
 import type {Plugin} from 'esbuild'
 import {defineConfig} from 'tsup'
 import ts from 'typescript'
+import {toKebab} from './scripts/css-classes'
 
 const COMPONENTS = join(import.meta.dirname, 'src', 'components')
-
-/** ToggleGroup -> toggle-group; the subpath consumers import (harmonium/toggle-group). */
-function toKebab(name: string): string {
-  return name
-    .replace(/([a-z])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase()
-}
 
 // One entry per component folder, plus the root barrel. Every component then
 // lands in its own module, so bundlers drop the ones an app doesn't import,
 // whether it imports from 'harmonium' or 'harmonium/<component>'.
 const componentEntries = Object.fromEntries(
   readdirSync(COMPONENTS, {withFileTypes: true})
-    .filter((d) => d.isDirectory() && existsSync(join(COMPONENTS, d.name, 'index.ts')))
-    .map((d) => [`components/${toKebab(d.name)}`, `src/components/${d.name}/index.ts`]),
+    .filter(
+      (d) =>
+        d.isDirectory() && existsSync(join(COMPONENTS, d.name, 'index.ts')),
+    )
+    .map((d) => [
+      `components/${toKebab(d.name)}`,
+      `src/components/${d.name}/index.ts`,
+    ]),
 )
 
 const PREFIX = 'hm_'
@@ -38,12 +37,26 @@ const prefixCssModules: Plugin = {
   setup(build) {
     build.onResolve({filter: /\.module\.css$/}, (args) => {
       const file = join(args.resolveDir, args.path)
-      return {path: join(dirname(file), PREFIX + basename(file, '.module.css')), namespace: 'file'}
+      return {
+        path: join(dirname(file), PREFIX + basename(file, '.module.css')),
+        namespace: 'file',
+      }
     })
-    build.onLoad({filter: new RegExp(`[\\\\/]${PREFIX}[A-Za-z0-9]+$`), namespace: 'file'}, (args) => {
-      const file = join(dirname(args.path), `${basename(args.path).slice(PREFIX.length)}.module.css`)
-      return {contents: readFileSync(file, 'utf8'), loader: 'local-css', resolveDir: dirname(file), watchFiles: [file]}
-    })
+    build.onLoad(
+      {filter: new RegExp(`[\\\\/]${PREFIX}[A-Za-z0-9]+$`), namespace: 'file'},
+      (args) => {
+        const file = join(
+          dirname(args.path),
+          `${basename(args.path).slice(PREFIX.length)}.module.css`,
+        )
+        return {
+          contents: readFileSync(file, 'utf8'),
+          loader: 'local-css',
+          resolveDir: dirname(file),
+          watchFiles: [file],
+        }
+      },
+    )
   },
 }
 
@@ -70,69 +83,92 @@ const PURE_REACT_CALLS = new Set(['forwardRef', 'memo', 'createContext'])
 const annotatePure: Plugin = {
   name: 'harmonium-annotate-pure',
   setup(build) {
-    build.onLoad({filter: /[\\/]src[\\/](components|utils)[\\/].*\.tsx?$/}, (args) => {
-      const source = readFileSync(args.path, 'utf8')
-      const tsx = args.path.endsWith('.tsx')
-      const file = ts.createSourceFile(
-        args.path,
-        source,
-        ts.ScriptTarget.Latest,
-        true,
-        tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-      )
+    build.onLoad(
+      {filter: /[\\/]src[\\/](components|utils)[\\/].*\.tsx?$/},
+      (args) => {
+        const source = readFileSync(args.path, 'utf8')
+        const tsx = args.path.endsWith('.tsx')
+        const file = ts.createSourceFile(
+          args.path,
+          source,
+          ts.ScriptTarget.Latest,
+          true,
+          tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+        )
 
-      const displayNames = new Map<string, ts.ExpressionStatement>()
-      for (const statement of file.statements) {
-        if (!ts.isExpressionStatement(statement)) continue
-        const e = statement.expression
-        if (
-          ts.isBinaryExpression(e) &&
-          e.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-          ts.isPropertyAccessExpression(e.left) &&
-          e.left.name.text === 'displayName' &&
-          ts.isIdentifier(e.left.expression)
-        ) {
-          displayNames.set(e.left.expression.text, statement)
-        }
-      }
-
-      const edits: {at: number; end?: number; text: string}[] = []
-      for (const statement of file.statements) {
-        if (!ts.isVariableStatement(statement)) continue
-        for (const decl of statement.declarationList.declarations) {
-          let init = decl.initializer
-          while (init && (ts.isAsExpression(init) || ts.isParenthesizedExpression(init) || ts.isSatisfiesExpression(init))) {
-            init = init.expression
-          }
+        const displayNames = new Map<string, ts.ExpressionStatement>()
+        for (const statement of file.statements) {
+          if (!ts.isExpressionStatement(statement)) continue
+          const e = statement.expression
           if (
-            !init ||
-            !ts.isCallExpression(init) ||
-            !ts.isPropertyAccessExpression(init.expression) ||
-            !ts.isIdentifier(init.expression.expression) ||
-            init.expression.expression.text !== 'React' ||
-            !PURE_REACT_CALLS.has(init.expression.name.text) ||
-            !ts.isIdentifier(decl.name)
+            ts.isBinaryExpression(e) &&
+            e.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isPropertyAccessExpression(e.left) &&
+            e.left.name.text === 'displayName' &&
+            ts.isIdentifier(e.left.expression)
           ) {
-            continue
-          }
-          const assignment = displayNames.get(decl.name.text)
-          if (assignment) {
-            const value = (assignment.expression as ts.BinaryExpression).right.getText(file)
-            edits.push({at: init.getStart(file), text: '/* @__PURE__ */ Object.assign(/* @__PURE__ */ '})
-            edits.push({at: init.getEnd(), text: `, {displayName: ${value}})`})
-            edits.push({at: assignment.getStart(file), end: assignment.getEnd(), text: ''})
-          } else {
-            edits.push({at: init.getStart(file), text: '/* @__PURE__ */ '})
+            displayNames.set(e.left.expression.text, statement)
           }
         }
-      }
 
-      let contents = source
-      for (const edit of edits.sort((a, b) => b.at - a.at)) {
-        contents = contents.slice(0, edit.at) + edit.text + contents.slice(edit.end ?? edit.at)
-      }
-      return {contents, loader: tsx ? 'tsx' : 'ts'}
-    })
+        const edits: {at: number; end?: number; text: string}[] = []
+        for (const statement of file.statements) {
+          if (!ts.isVariableStatement(statement)) continue
+          for (const decl of statement.declarationList.declarations) {
+            let init = decl.initializer
+            while (
+              init &&
+              (ts.isAsExpression(init) ||
+                ts.isParenthesizedExpression(init) ||
+                ts.isSatisfiesExpression(init))
+            ) {
+              init = init.expression
+            }
+            if (
+              !init ||
+              !ts.isCallExpression(init) ||
+              !ts.isPropertyAccessExpression(init.expression) ||
+              !ts.isIdentifier(init.expression.expression) ||
+              init.expression.expression.text !== 'React' ||
+              !PURE_REACT_CALLS.has(init.expression.name.text) ||
+              !ts.isIdentifier(decl.name)
+            ) {
+              continue
+            }
+            const assignment = displayNames.get(decl.name.text)
+            if (assignment) {
+              const value = (
+                assignment.expression as ts.BinaryExpression
+              ).right.getText(file)
+              edits.push({
+                at: init.getStart(file),
+                text: '/* @__PURE__ */ Object.assign(/* @__PURE__ */ ',
+              })
+              edits.push({
+                at: init.getEnd(),
+                text: `, {displayName: ${value}})`,
+              })
+              edits.push({
+                at: assignment.getStart(file),
+                end: assignment.getEnd(),
+                text: '',
+              })
+            } else {
+              edits.push({at: init.getStart(file), text: '/* @__PURE__ */ '})
+            }
+          }
+        }
+
+        let contents = source
+        for (const edit of edits.sort((a, b) => b.at - a.at)) {
+          contents =
+            contents.slice(0, edit.at) +
+            edit.text +
+            contents.slice(edit.end ?? edit.at)
+        }
+        return {contents, loader: tsx ? 'tsx' : 'ts'}
+      },
+    )
   },
 }
 

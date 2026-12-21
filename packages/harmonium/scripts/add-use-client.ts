@@ -12,7 +12,9 @@ import {join} from 'path'
 const DIST = join(import.meta.dirname, '..', 'dist')
 const DIRECTIVE = "'use client';\n"
 
-const files = readdirSync(DIST, {recursive: true, encoding: 'utf8'}).filter((f) => /\.c?js$/.test(f))
+const files = readdirSync(DIST, {recursive: true, encoding: 'utf8'}).filter(
+  (f) => /\.c?js$/.test(f),
+)
 for (const file of files) {
   const path = join(DIST, file)
   const code = readFileSync(path, 'utf8')

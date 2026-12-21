@@ -16,20 +16,24 @@ import {join} from 'path'
 
 const DIST = join(import.meta.dirname, '..', 'dist')
 
-for (const file of readdirSync(join(DIST, 'components')).filter((f) => /\.css(\.map)?$/.test(f))) {
+for (const file of readdirSync(join(DIST, 'components')).filter((f) =>
+  /\.css(\.map)?$/.test(f),
+)) {
   rmSync(join(DIST, 'components', file))
 }
 
 // Token descriptions (`/** ... */` after a declaration) stay in dist/tokens.css
 // and TOKENS.md; the stylesheet apps load doesn't need them.
-const tokens = readFileSync(join(import.meta.dirname, '..', 'src', 'tokens', 'tokens.css'), 'utf8').replace(
-  / \/\*\*[^*]*\*\//g,
-  '',
-)
+const tokens = readFileSync(
+  join(import.meta.dirname, '..', 'src', 'tokens', 'tokens.css'),
+  'utf8',
+).replace(/ \/\*\*[^*]*\*\//g, '')
 const css = readFileSync(join(DIST, 'index.css'), 'utf8')
 
 if (css.includes('--harmonium-color-brand-primary:')) {
-  throw new Error('dist/index.css already contains tokens; was build-css run twice?')
+  throw new Error(
+    'dist/index.css already contains tokens; was build-css run twice?',
+  )
 }
 
 const prefix = `/* === Design Tokens === */\n${tokens.trimEnd()}\n\n`
@@ -41,7 +45,9 @@ const map = JSON.parse(readFileSync(mapPath, 'utf8'))
 map.mappings = ';'.repeat(prefix.split('\n').length - 1) + map.mappings
 writeFileSync(mapPath, JSON.stringify(map))
 
-const body = (prefix + css).replace(/\/\*# sourceMappingURL=.*\*\/\s*$/, '').trimEnd()
+const body = (prefix + css)
+  .replace(/\/\*# sourceMappingURL=.*\*\/\s*$/, '')
+  .trimEnd()
 writeFileSync(join(DIST, 'index.layer.css'), `@layer harmonium {\n${body}\n}\n`)
 
 console.log('Built dist/index.css (with tokens) and dist/index.layer.css')
