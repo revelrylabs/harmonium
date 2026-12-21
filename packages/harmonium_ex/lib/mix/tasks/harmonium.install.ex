@@ -8,8 +8,9 @@ defmodule Mix.Tasks.Harmonium.Install do
 
       $ mix harmonium.install
 
-  Run it from the app's root after adding `:harmonium` to your deps and
-  running `mix deps.get`. It:
+  Run it from the app's root (in an umbrella, from the web app's directory,
+  `apps/my_app_web`) after adding `:harmonium` to your deps and running
+  `mix deps.get`. It:
 
     * replaces `core_components.ex` with Harmonium's version, which keeps the
       functions and attributes the generators call (`flash`, `button`,
@@ -31,12 +32,17 @@ defmodule Mix.Tasks.Harmonium.Install do
     * points Harmonium's form errors at your Gettext backend and updates the
       CSS guidelines in `AGENTS.md`
 
+  Apps generated with `--no-tailwind`, `--no-live` or `--no-gettext` work
+  too. Without Tailwind, it also adds the `heroicons` dependency, the script
+  the theme toggle needs in `root.html.heex`, and `assets/css/app.css`. An
+  app needs esbuild, which bundles Harmonium's CSS and JavaScript.
+
   ## Your changes are kept
 
   A file is replaced or removed without asking only while it is exactly as
   `mix phx.new` generated it (in any Phoenix 1.8 release the installer
   knows). Otherwise the installer asks first, and keeps your file unless you
-  say yes. Other files are edited in place: only the lines Phoenix generated
+  say yes. A file that already uses Harmonium is left alone. Other files are edited in place: only the lines Phoenix generated
   for Tailwind change, and anything the installer can't find is listed for
   you to change by hand. Running it again changes nothing.
 
@@ -55,13 +61,23 @@ defmodule Mix.Tasks.Harmonium.Install do
   @aliases [y: :yes, n: :dry_run]
 
   # Fingerprints (see fingerprint/2) of the files as `mix phx.new` generates
-  # them in Phoenix 1.8.0 to 1.8.19, with and without --no-gettext (for
-  # AGENTS.md, of its "JS and CSS guidelines" section).
+  # them in Phoenix 1.8.0 to 1.8.19, with and without --no-gettext,
+  # --no-live, --no-tailwind and --umbrella (for AGENTS.md, of its "JS and CSS guidelines" section).
   # scripts/phoenix_smoke.sh fails when a new release generates a file that
   # isn't listed; add the fingerprints `mix harmonium.install --fingerprints`
   # prints in a fresh app, after checking the templates still match it.
   @pristine %{
     "core_components.ex" => ~w(
+      dd15f08d6d8a57f90b546136e567248f46161901a0bef28dc36144efe1f90518
+      b1e21f08d7175e86884df679e57de3421a351263bc54d069e30692efd39dfffd
+      8a97b6e42162155b5b42521a22aec1026ccbb25d9fb98b5d23f1e6ff2fa655de
+      73d439fc6c31a62188d35938dc18a897c507c3a50a0a43680e7090e1ed2cf960
+      6645be4805b4ce32a8e57234a81a54fa81bb128df6e3b2d9ce40aa09f9b5a7b1
+      60f6fc81fe435de6614ab3d1747d5d65643ee03e34b87f79d24665835318eedb
+      4e6e5a2de67aec3a11af5ed78230119a16ea4a69d13b702d3c37ae08f9b068f7
+      35d27aad942b309372e45ddaeaad8a6c297f2ba442316622d71a1d92708afb7d
+      2a6c1f9aba84c6f24bb29c3eba51dd2b678b2eaf51b6165435f7ee9534ee724e
+      1534a4497eba1f39fc0562b5e23c862718fc8dedf986134729db9e1e24b2e061
       0bb7dd721702e6f69a10960b78e5977dbd037a63493a71194923b45c3a05ff08
       f0d7e9789efc8798ab4126fa7334f1a5a946b95c2a74f6bd2837956ebb2be673
       c09410ea264d42ebbb9435c72207b4c37ed38e9c7976ec7ed2961395286714a5
@@ -74,6 +90,18 @@ defmodule Mix.Tasks.Harmonium.Install do
       6dda1d6fe9d72728b5115a25947c76a4c22ed72eabf06d11adce5df89df79163
     ),
     "layouts.ex" => ~w(
+      eed4c63d9f6b2c41a0c760c611fe505c2148548e0b36e000d62cefe1036c8ca2
+      ea6b29e7dcbd1ce30c31e2e0f621d3b3f545e8ff466bd0117241e3b780d1ac97
+      c24c6ad8b66f7ac2860834133e1c78399fea6148017300bcc3ac9f8e59810f3e
+      c16418b4ea20c91fbfaf8c59764657414ebd09ff5017f91478ee1f34c6ea5121
+      a37bc859cbf5dc7bd4a5facb28552314b44cb71ecaddfcdddaab14e6b9916513
+      82516c3d035f027def2c134efca5789397907a12ceb89f78de5ed4814769c0fa
+      7c4e91c1e01f32565afade8a821906f58435407840db6e3d170ee3b004faef3e
+      6d4874c83ab8d0155a91a5618a2bca26dc87e0e7189b5d8e0e73aeb233cb6f95
+      6801abafe35b7be6168f63434ab047b33bbbf440ef36cc7ca406875d5afaa576
+      29fd9ec5f556ae7921227c0665935b2cb527afc00051b22351a7fc7f51ad01c4
+      0a5241466a46edebfce7aca7d663c440aee84fa557c5b48416a4991bbce570e1
+      093958c676f95e871927fb24a78fabe8e224dee596abde4de60c8dcb2a283985
       318cb6e29cc52d57f990332b89c6956272e431a33193578f8b6fddde791ec480
       4f65dea470e4c2e8e4c491e72120ee39819f731769fd962aab31a1f2212713a5
       847abd51edc22321208d85e215fb699a1d0859353ae7fc1fad088feed40a3da8
@@ -82,15 +110,23 @@ defmodule Mix.Tasks.Harmonium.Install do
       10f4d89d690f95dff861b6acfc6942c542606e3283249073881d652c17625011
     ),
     "home.html.heex" => ~w(
+      8a20904c52725a1ca782897143018834b754b8c253cc7ad0dda29b9f3d6091da
+      70c43c09bad12300ee2a9c848aa180e90339b659898a611ff557dcb3698ab7e2
       0b71a918a62b68199434c21155677c73c808d04462731d66faf1678e127b3f8f
       c570aada5253aa7eaa49f26420ab3b573017169d367ced7516f23af34c758f0f
     ),
     "app.css" => ~w(
+      ae7fddf41026afe53df4be8914b31a8b62aeb7bc6f4d65ca11f66269e6af4c25
+      a774764dde12d1cc03739417c4037e25205737189bc34fe7d8746d770c389763
+      73da86a85034b9db26fbbfb4093a3bb9c9be3d9555a3ca80fd96c0fa96b9c51f
       b0775575a1640148cfef3cf1f8d08c5da8209f2bf5a4653aa53b4b1a7de34706
       762a32fdb7c2b45686b36ba27cf79980bc611a94dffc24103d6cbd9bb0c680e1
       40673fc2de2b277d84585cb006ea78863d8f8d4912b948653e3c4a2f6ccbb83f
     ),
-    "heroicons.js" => ~w(ef034388d72ae67b2529934fe73ae3209f4f3f7ca7e566a531d142ed52a45623),
+    "heroicons.js" => ~w(
+      487358a2224e5f208d2dc8d0f4f59e599cddb67487b86a24d1d83d48c3d74ca6
+      ef034388d72ae67b2529934fe73ae3209f4f3f7ca7e566a531d142ed52a45623
+    ),
     "daisyui.js" => ~w(
       e0c1f98cc1fb11f7c6b7cfba7c1a9a34243305c736635fcb5f6525515778dca6
       a92e663a1f150d6db47920967b0485ee34f87bfe74d0a80045c3a3a73afbc657
@@ -99,8 +135,14 @@ defmodule Mix.Tasks.Harmonium.Install do
       cd78854d8c0b617b5f619fb0e675c42fe9c65ae3921e2f103216f5d0439fa0e8
       013133abda5c10c3632bfb985795cb90912d873f5f1387f2f0e7e0626ab88453
     ),
-    "AGENTS.md" => ~w(2a92c1cb11389d8a047fe09c3ff8b4d7a2b49b1ef1ec6f8a93d140b48b63ae1b)
+    "AGENTS.md" => ~w(
+      d491962763ed5e8117a281983d07039266e2e07a41d080f19f9059a2a9294525
+      2a92c1cb11389d8a047fe09c3ff8b4d7a2b49b1ef1ec6f8a93d140b48b63ae1b
+    )
   }
+
+  # What `mix phx.new --no-tailwind` writes to priv/static/assets/css/app.css.
+  @empty_css "/* This file is for your main application CSS */"
 
   @templates Path.expand("../../../priv/templates/harmonium.install", __DIR__)
   for file <- File.ls!(@templates), do: @external_resource(Path.join(@templates, file))
@@ -117,17 +159,13 @@ defmodule Mix.Tasks.Harmonium.Install do
 
     if Mix.Project.umbrella?() do
       Mix.raise(
-        "Run mix harmonium.install in your Phoenix web app's directory, not the umbrella root"
+        "Run mix harmonium.install in your Phoenix web app's directory " <>
+          "(such as apps/my_app_web), not the umbrella root"
       )
     end
 
     ctx = context(File.cwd!())
-
-    unless File.dir?(Path.join(ctx.root, ctx.web_path)) do
-      Mix.raise(
-        "#{ctx.web_path} not found. Run mix harmonium.install in a Phoenix app's root directory"
-      )
-    end
+    check!(ctx)
 
     if opts[:fingerprints] do
       for {key, fingerprint} <- fingerprints(ctx), do: Mix.shell().info("#{key}: #{fingerprint}")
@@ -137,27 +175,78 @@ defmodule Mix.Tasks.Harmonium.Install do
   end
 
   @doc false
-  # What the installer needs to know about the app in `root`.
-  def context(root) do
-    app = Mix.Project.config()[:app]
+  # Stops, before changing anything, in an app the installer can't switch.
+  def check!(ctx) do
+    exists? = &File.exists?(Path.join(ctx.root, &1))
 
-    base =
-      case Application.get_env(app, :namespace) do
-        nil -> Macro.camelize(to_string(app))
+    cond do
+      not exists?.(ctx.web_path) ->
+        Mix.raise(
+          "#{ctx.web_path} not found. Run mix harmonium.install in a Phoenix app's root directory"
+        )
+
+      not exists?.("#{ctx.web_path}/components") ->
+        Mix.raise(
+          "#{ctx.web_path}/components not found. mix harmonium.install replaces the " <>
+            "components of an app generated with HTML views, and this one has none (--no-html)"
+        )
+
+      not exists?.("assets/js/app.js") ->
+        Mix.raise(
+          "assets/js/app.js not found. mix harmonium.install has esbuild bundle Harmonium's " <>
+            "CSS and JavaScript, and this app has no esbuild (--no-esbuild or --no-assets). " <>
+            "To add Harmonium by hand, see \"Installation\" in https://hexdocs.pm/harmonium"
+        )
+
+      true ->
+        :ok
+    end
+  end
+
+  @doc false
+  # What the installer needs to know about the app in `root`, given its Mix
+  # project's config.
+  def context(root, project \\ Mix.Project.config()) do
+    app = to_string(project[:app])
+
+    module =
+      case Application.get_env(project[:app], :namespace) do
+        nil -> Macro.camelize(app)
         namespace -> inspect(namespace)
       end
 
-    harmonium = Mix.Project.deps_paths()[:harmonium] || Path.join(root, "deps/harmonium")
+    # The web app of an umbrella is my_app_web; other apps hold MyAppWeb in
+    # my_app.
+    umbrella = String.ends_with?(app, "_web") and not File.dir?(Path.join(root, "lib/#{app}_web"))
+    web_app = if umbrella, do: app, else: app <> "_web"
+
+    top =
+      case Path.dirname(Path.dirname(project[:config_path] || "config/config.exs")) do
+        "." -> ""
+        top -> top
+      end
 
     %{
       root: root,
-      app: to_string(app),
-      base: base,
-      web: base <> "Web",
-      web_path: "lib/#{app}_web",
-      gettext: File.exists?(Path.join(root, "lib/#{app}_web/gettext.ex")),
-      harmonium: harmonium
+      # Where config/, deps/, mix.lock and AGENTS.md are, from `root`: "", or
+      # "../.." in an umbrella.
+      top: top,
+      app: app,
+      base: if(umbrella, do: String.replace_suffix(module, "Web", ""), else: module),
+      web: if(umbrella, do: module, else: module <> "Web"),
+      web_path: "lib/#{web_app}",
+      gettext: File.exists?(Path.join(root, "lib/#{web_app}/gettext.ex")),
+      live: live?(root),
+      harmonium: Mix.Project.deps_paths()[:harmonium] || Path.join([root, top, "deps/harmonium"])
     }
+  end
+
+  # `mix phx.new --no-live` comments the LiveSocket out of app.js.
+  defp live?(root) do
+    case File.read(Path.join(root, "assets/js/app.js")) do
+      {:ok, js} -> js =~ ~r{^(?!\s*//).*\bLiveSocket\b}m
+      {:error, _} -> true
+    end
   end
 
   @doc false
@@ -166,7 +255,7 @@ defmodule Mix.Tasks.Harmonium.Install do
   def install(ctx, opts) do
     results = Enum.map(steps(ctx), &perform(&1, ctx, opts))
     clean_deps(results, ctx, opts)
-    summary(results, opts)
+    summary(results, ctx, opts)
     results
   end
 
@@ -178,16 +267,24 @@ defmodule Mix.Tasks.Harmonium.Install do
       {:replace, "#{web}/components/layouts.ex", "layouts.ex"},
       {:replace, "#{web}/controllers/page_html/home.html.heex", "home.html.heex"},
       {:replace, "assets/css/app.css", "app.css"},
+      {:edit, "#{web}/components/layouts/root.html.heex",
+       [&remove_default_css/2, &theme_script/2]},
       {:delete, "assets/vendor/heroicons.js", "heroicons.js"},
       {:delete, "assets/vendor/daisyui.js", "daisyui.js"},
       {:delete, "assets/vendor/daisyui-theme.js", "daisyui-theme.js"},
       {:edit, "assets/js/app.js", [&import_script/2]},
-      {:edit, "lib/#{ctx.app}_web.ex", [&import_components/2]},
+      {:edit, "#{web}.ex", [&import_components/2]},
       {:edit, "mix.exs",
-       [&remove_dep(&1, &2, :tailwind), &remove_dep(&1, &2, :daisyui), &remove_aliases/2]},
-      {:edit, "config/config.exs", [&remove_config/2, &bundle_css/2, &error_translator/2]},
-      {:edit, "config/dev.exs", [&remove_watcher/2]},
-      {:edit, "AGENTS.md", [&agents_guidelines/2]}
+       [
+         &remove_dep(&1, &2, :tailwind),
+         &remove_dep(&1, &2, :daisyui),
+         &remove_aliases/2,
+         &add_heroicons/2
+       ]},
+      {:edit, Path.join(ctx.top, "config/config.exs"),
+       [&remove_config/2, &bundle_css/2, &error_translator/2]},
+      {:edit, Path.join(ctx.top, "config/dev.exs"), [&remove_watcher/2]},
+      {:edit, Path.join(ctx.top, "AGENTS.md"), [&agents_guidelines/2, &agents_examples/2]}
     ]
   end
 
@@ -195,25 +292,27 @@ defmodule Mix.Tasks.Harmonium.Install do
   # Steps
   # ------------------------------------------------------------------
 
-  defp perform({:replace, path, key}, ctx, opts) do
-    with {:ok, current} <- read(ctx, path) do
-      new = render(key, ctx, current) |> format(ctx, path)
+  # An app generated with --no-tailwind has no assets/css/app.css. The one it
+  # does have is where esbuild now writes, so its styles move to the new file.
+  defp perform({:replace, "assets/css/app.css" = path, key}, ctx, opts) do
+    if File.exists?(Path.join(ctx.root, path)) do
+      replace(path, key, ctx, opts)
+    else
+      css =
+        case read(ctx, "priv/static/assets/css/app.css") do
+          {:ok, css} -> String.trim(String.replace(css, @empty_css, ""))
+          _ -> ""
+        end
 
-      cond do
-        current == new ->
-          {:unchanged, path}
-
-        pristine?(key, current, ctx) ->
-          write(ctx, path, new, opts, "replace")
-
-        confirm?(opts, path, "Replace it with Harmonium's version?") ->
-          write(ctx, path, new, opts, "replace")
-
-        true ->
-          {:kept, path}
-      end
+      # Phoenix imports the colocated CSS since LiveView has it.
+      colocated? = Code.ensure_loaded?(Phoenix.LiveView.ColocatedCSS)
+      new = render(key, ctx, if(colocated?, do: "phoenix-colocated/", else: ""))
+      new = if css == "", do: new, else: new <> "\n" <> css <> "\n"
+      write(ctx, path, new, opts, "create")
     end
   end
+
+  defp perform({:replace, path, key}, ctx, opts), do: replace(path, key, ctx, opts)
 
   defp perform({:delete, path, key}, ctx, opts) do
     with {:ok, current} <- read(ctx, path) do
@@ -258,6 +357,30 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
+  defp replace(path, key, ctx, opts) do
+    with {:ok, current} <- read(ctx, path) do
+      new = render(key, ctx, current) |> format(ctx, path)
+
+      cond do
+        current == new ->
+          {:unchanged, path}
+
+        pristine?(key, current, ctx) ->
+          write(ctx, path, new, opts, "replace")
+
+        # Installed before, and changed since.
+        current =~ ~r/Harmonium\.Components|<\.hm_|harmonium\.css/ ->
+          {:unchanged, path}
+
+        confirm?(opts, path, "Replace it with Harmonium's version?") ->
+          write(ctx, path, new, opts, "replace")
+
+        true ->
+          {:kept, path}
+      end
+    end
+  end
+
   defp read(ctx, path) do
     case File.read(Path.join(ctx.root, path)) do
       {:ok, content} -> {:ok, content}
@@ -267,7 +390,13 @@ defmodule Mix.Tasks.Harmonium.Install do
 
   defp write(ctx, path, content, opts, verb) do
     say(opts, :green, verb, path)
-    unless opts[:dry_run], do: File.write!(Path.join(ctx.root, path), content)
+
+    unless opts[:dry_run] do
+      file = Path.join(ctx.root, path)
+      File.mkdir_p!(Path.dirname(file))
+      File.write!(file, content)
+    end
+
     {:changed, path}
   end
 
@@ -284,12 +413,12 @@ defmodule Mix.Tasks.Harmonium.Install do
       "#{path} has changes of yours (or comes from a Phoenix release this installer doesn't know)."
 
     cond do
+      opts[:yes] ->
+        true
+
       opts[:dry_run] ->
         Mix.shell().info([:yellow, "* would ask: ", :reset, changed <> " " <> question])
         false
-
-      opts[:yes] ->
-        true
 
       true ->
         Mix.shell().yes?(changed <> " " <> question, default: :no)
@@ -316,7 +445,7 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
-  defp summary(results, opts) do
+  defp summary(results, ctx, opts) do
     kept = for {:kept, path} <- results, do: path
     manual = for {:manual, path, _} <- results, do: path
     changed? = Enum.any?(results, &match?({tag, _} when tag in [:changed, :removed], &1))
@@ -350,6 +479,11 @@ defmodule Mix.Tasks.Harmonium.Install do
         :ok
     end
 
+    if {:changed, "mix.exs"} in results and is_nil(opts[:dry_run]) and
+         not File.dir?(Path.join([ctx.root, ctx.top, "deps/heroicons"])) do
+      Mix.shell().info("\nRun mix deps.get to fetch the heroicons dependency.")
+    end
+
     if manual != [] do
       Mix.shell().info([:yellow, "\nSome changes need doing by hand; see \"by hand\" above.\n"])
     end
@@ -359,14 +493,15 @@ defmodule Mix.Tasks.Harmonium.Install do
   # process, which reads the edited mix.exs.
   defp clean_deps(results, ctx, opts) do
     lock =
-      case File.read(Path.join(ctx.root, "mix.lock")) do
+      case File.read(Path.join([ctx.root, ctx.top, "mix.lock"])) do
         {:ok, lock} -> lock
         {:error, _} -> ""
       end
 
     deps =
       for dep <- ~w(tailwind daisyui),
-          File.dir?(Path.join(ctx.root, "deps/#{dep}")) or lock =~ ~s("#{dep}":),
+          File.dir?(Path.join([ctx.root, ctx.top, "deps", dep])) or lock =~ ~s("#{dep}":),
+          not sibling_uses?(ctx, dep),
           do: dep
 
     with true <- deps != [],
@@ -385,6 +520,16 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
+  # Whether another app of the umbrella still has the dependency.
+  defp sibling_uses?(%{top: ""}, _dep), do: false
+
+  defp sibling_uses?(ctx, dep) do
+    Path.join(Path.dirname(ctx.root), "*/mix.exs")
+    |> Path.wildcard()
+    |> Enum.reject(&(Path.dirname(&1) == ctx.root))
+    |> Enum.any?(&(File.read!(&1) =~ "{:#{dep},"))
+  end
+
   # ------------------------------------------------------------------
   # Templates and fingerprints
   # ------------------------------------------------------------------
@@ -396,6 +541,7 @@ defmodule Mix.Tasks.Harmonium.Install do
         web_module: ctx.web,
         app: ctx.app,
         gettext: ctx.gettext,
+        live: ctx.live,
         gettext_call: fn text ->
           if ctx.gettext, do: "gettext(#{inspect(text)})", else: inspect(text)
         end,
@@ -441,7 +587,7 @@ defmodule Mix.Tasks.Harmonium.Install do
           {"assets/vendor/heroicons.js", "heroicons.js"},
           {"assets/vendor/daisyui.js", "daisyui.js"},
           {"assets/vendor/daisyui-theme.js", "daisyui-theme.js"},
-          {"AGENTS.md", "AGENTS.md"}
+          {Path.join(ctx.top, "AGENTS.md"), "AGENTS.md"}
         ],
         {:ok, file} <- [File.read(Path.join(ctx.root, path))],
         content <- [if(key == "AGENTS.md", do: agents_section(file), else: file)],
@@ -485,6 +631,35 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
+  # The stylesheet an app generated with --no-tailwind has for Phoenix's
+  # default components.
+  defp remove_default_css(content, _ctx) do
+    pattern = ~r{^[ \t]*<link [^\n]*/assets/default\.css[^\n]*>\n}m
+
+    cond do
+      not (content =~ "assets/default.css") -> :done
+      Regex.match?(pattern, content) -> {:ok, Regex.replace(pattern, content, "")}
+      true -> {:manual, "remove the link to /assets/default.css"}
+    end
+  end
+
+  # The script behind the theme toggle, also missing with --no-tailwind.
+  defp theme_script(content, ctx) do
+    pattern = ~r{^[ \t]*</head>}m
+
+    cond do
+      content =~ "data-theme" ->
+        :done
+
+      Regex.match?(pattern, content) ->
+        script = render("theme_script.html", ctx, "")
+        {:ok, Regex.replace(pattern, content, &(script <> &1), global: false)}
+
+      true ->
+        {:manual, "set data-theme on <html> from the theme toggle's buttons (data-phx-theme)"}
+    end
+  end
+
   defp import_components(content, ctx) do
     pattern = ~r/^([ \t]*)import #{Regex.escape(ctx.web)}\.CoreComponents\n/m
 
@@ -522,6 +697,29 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
+  # `<.icon>` renders Heroicons from this dependency, which an app generated
+  # with --no-tailwind doesn't have.
+  defp add_heroicons(content, _ctx) do
+    dep = """
+          {:heroicons,
+           github: "tailwindlabs/heroicons",
+           tag: "v2.2.0",
+           sparse: "optimized",
+           app: false,
+           compile: false,
+           depth: 1},
+    """
+
+    pattern = ~r/^[ \t]*\{:esbuild,[^{}]*\},[ \t]*\n/m
+    todo = "add the :heroicons dependency, which <.icon> renders:\n" <> dep
+
+    cond do
+      content =~ "{:heroicons," -> :done
+      Regex.match?(pattern, content) -> valid(Regex.replace(pattern, content, &(&1 <> dep)), todo)
+      true -> {:manual, todo}
+    end
+  end
+
   defp remove_aliases(content, _ctx) do
     pattern = ~r/"tailwind[ .][^"]*",\s*/
 
@@ -535,39 +733,71 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
-  defp remove_config(content, _ctx) do
-    pattern = ~r/(?:# Configure tailwind[^\n]*\n)?config :tailwind,\n.*?\n  \]\n\n?/s
-    edited = Regex.replace(pattern, content, "", global: false)
+  defp remove_config(content, ctx) do
+    app = String.to_atom(ctx.app)
 
-    cond do
-      not (content =~ "config :tailwind") -> :done
-      edited =~ "config :tailwind" -> {:manual, "remove `config :tailwind`"}
-      true -> valid(edited, "remove `config :tailwind`")
+    blocks =
+      with {:ok, {:__block__, _, exprs}} <- Code.string_to_quoted(content, token_metadata: true) do
+        for {:config, meta, [:tailwind | args]} <- exprs, do: {meta, args}
+      else
+        _ -> []
+      end
+
+    # The profiles of an umbrella's other apps stay.
+    ours = Enum.reject(blocks, fn {_, args} -> match?([_], args) and not profile?(args, app) end)
+
+    case ours do
+      [] ->
+        if blocks == [] and content =~ "config :tailwind",
+          do: {:manual, "remove `config :tailwind`"},
+          else: :done
+
+      [{meta, [[_ | _] = options]}] ->
+        if Keyword.keys(options) -- [:version, app] == [] and meta[:end_of_expression],
+          do: {:ok, drop_lines(content, meta[:line], meta[:end_of_expression][:line])},
+          else: {:manual, "remove the #{app} profile from `config :tailwind`"}
+
+      _ ->
+        {:manual, "remove `config :tailwind`"}
+    end
+  end
+
+  defp profile?([options], app), do: Keyword.keyword?(options) and Keyword.has_key?(options, app)
+
+  # Removes the lines from `first` to `last`, the comment above them and the
+  # blank line after them.
+  defp drop_lines(content, first, last) do
+    {before, rest} = content |> String.split("\n") |> Enum.split(first - 1)
+
+    before =
+      before |> Enum.reverse() |> Enum.drop_while(&(&1 =~ ~r/^#.*tailwind/i)) |> Enum.reverse()
+
+    case Enum.drop(rest, last - first + 1) do
+      ["" | rest] -> Enum.join(before ++ rest, "\n")
+      rest -> Enum.join(before ++ rest, "\n")
     end
   end
 
   # esbuild bundles css/app.css (and the Harmonium stylesheet it imports)
-  # into priv/static/assets/css/app.css, next to js/app.js.
-  defp bundle_css(content, _ctx) do
-    todo =
-      "have esbuild bundle css/app.css too: add it after js/app.js in the esbuild args " <>
-        "and change --outdir=../priv/static/assets/js to --outdir=../priv/static/assets"
+  # into priv/static/assets/css/app.css, next to js/app.js. Only the app's own
+  # profile changes.
+  defp bundle_css(content, ctx) do
+    profile = "(\\b#{Regex.escape(ctx.app)}: \\[\\s*args:\\s*~w\\(js/app\\.js )"
+
+    generated =
+      Regex.compile!(profile <> "(--bundle [^)]*--outdir=\\.\\./priv/static/assets)/js(?=[ )])")
 
     cond do
-      content =~ "js/app.js css/app.css" ->
+      Regex.match?(Regex.compile!(profile <> "css/app\\.css "), content) ->
         :done
 
-      content =~ "~w(js/app.js --bundle" and content =~ "--outdir=../priv/static/assets/js " ->
-        {:ok,
-         content
-         |> String.replace("~w(js/app.js --bundle", "~w(js/app.js css/app.css --bundle")
-         |> String.replace(
-           "--outdir=../priv/static/assets/js ",
-           "--outdir=../priv/static/assets "
-         )}
+      Regex.match?(generated, content) ->
+        {:ok, Regex.replace(generated, content, "\\1css/app.css \\2")}
 
       true ->
-        {:manual, todo}
+        {:manual,
+         "have esbuild bundle css/app.css too: add it after js/app.js in the esbuild args " <>
+           "and change --outdir=../priv/static/assets/js to --outdir=../priv/static/assets"}
     end
   end
 
@@ -598,13 +828,13 @@ defmodule Mix.Tasks.Harmonium.Install do
     end
   end
 
-  defp remove_watcher(content, _ctx) do
-    watcher = ~S"tailwind: \{Tailwind, :install_and_run, \[[^\]]*\]\}"
+  defp remove_watcher(content, ctx) do
+    watcher = "tailwind: \\{Tailwind, :install_and_run, \\[:#{ctx.app},[^\\]]*\\]\\}"
     after_another = Regex.compile!(",\\s*\\n[ \\t]*" <> watcher)
     before_another = Regex.compile!(watcher <> ",\\s*")
 
     cond do
-      not (content =~ "{Tailwind,") ->
+      not (content =~ ~r/\{Tailwind,[^}]*:#{ctx.app}\b/) ->
         :done
 
       Regex.match?(after_another, content) ->
@@ -621,7 +851,17 @@ defmodule Mix.Tasks.Harmonium.Install do
   defp agents_guidelines(content, ctx) do
     case agents_section(content) do
       nil ->
-        :done
+        # Apps generated with --no-tailwind have no such section.
+        if content =~ "Harmonium" or not (content =~ "<!-- usage-rules-start -->"),
+          do: :done,
+          else:
+            {:ok,
+             String.replace(
+               content,
+               "<!-- usage-rules-start -->",
+               agents_harmonium() <> "<!-- usage-rules-start -->",
+               global: false
+             )}
 
       section ->
         cond do
@@ -635,6 +875,25 @@ defmodule Mix.Tasks.Harmonium.Install do
             {:manual, "replace the Tailwind guidance under \"JS and CSS guidelines\""}
         end
     end
+  end
+
+  # Tailwind classes in the examples of other sections.
+  defp agents_examples(content, _ctx) do
+    {:ok,
+     content
+     |> String.replace(
+       ~s(<.icon name="hero-x-mark" class="w-5 h-5"/>),
+       ~s(<.icon name="hero-x-mark"/>)
+     )
+     |> String.replace(
+       ~r/- If you override the default input classes \(.*?must fully style the input\n/s,
+       "- A `class` on `<.input>` is added to Harmonium's classes, so it only needs the styles you want to change\n"
+     )
+     |> String.replace(
+       "For empty states, you can use Tailwind classes:",
+       "For empty states, you can use CSS (`.empty:not(:only-child) { display: none }` in `app.css`):"
+     )
+     |> String.replace(~s(<div class="hidden only:block">), ~s(<div class="empty">))}
   end
 
   # The "JS and CSS guidelines" section, up to the next heading.

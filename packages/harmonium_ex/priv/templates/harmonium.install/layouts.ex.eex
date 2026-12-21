@@ -51,27 +51,12 @@ defmodule <%= @web_module %>.Layouts do
         </a>
       </.hm_top_bar_section>
       <.hm_top_bar_section align="right">
-        <.link
-          href="https://phoenixframework.org/"
-          class="hm-button header-link"
-          data-variant="ghost"
-          data-size="sm"
-        >Website</.link>
-        <.link
-          href="https://github.com/phoenixframework/phoenix"
-          class="hm-button header-link"
-          data-variant="ghost"
-          data-size="sm"
-        >GitHub</.link>
+        <.hm_button class="header-link" href="https://phoenixframework.org/" variant="ghost" size="sm">Website</.hm_button>
+        <.hm_button class="header-link" href="https://github.com/phoenixframework/phoenix" variant="ghost" size="sm">GitHub</.hm_button>
         <.theme_toggle />
-        <.link
-          href="https://phoenix.hexdocs.pm/overview.html"
-          class="hm-button"
-          data-variant="primary"
-          data-size="sm"
-        >
+        <.hm_button href="https://phoenix.hexdocs.pm/overview.html" variant="primary" size="sm">
           Get Started <span aria-hidden="true">&rarr;</span>
-        </.link>
+        </.hm_button>
       </.hm_top_bar_section>
     </.hm_top_bar>
 
@@ -104,14 +89,17 @@ defmodule <%= @web_module %>.Layouts do
     ~H"""
     <.hm_toast_container id={@id}>
       <.flash kind={:info} flash={@flash} />
-      <.flash kind={:error} flash={@flash} />
+      <.flash kind={:error} flash={@flash} /><%= if @live do %>
 
       <.flash
         id="client-error"
         kind={:error}
         title={<%= @gettext_call.("We can't find the internet") %>}
-        phx-disconnected={JS.remove_attribute("hidden", to: ".phx-client-error #client-error")}
-        phx-connected={JS.set_attribute({"hidden", ""}, to: "#client-error")}
+        phx-disconnected={
+          show(".phx-client-error #client-error")
+          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
+        }
+        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""}, to: "#client-error")}
         hidden
       >
         {<%= @gettext_call.("Attempting to reconnect") %>}
@@ -122,13 +110,16 @@ defmodule <%= @web_module %>.Layouts do
         id="server-error"
         kind={:error}
         title={<%= @gettext_call.("Something went wrong!") %>}
-        phx-disconnected={JS.remove_attribute("hidden", to: ".phx-server-error #server-error")}
-        phx-connected={JS.set_attribute({"hidden", ""}, to: "#server-error")}
+        phx-disconnected={
+          show(".phx-server-error #server-error")
+          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
+        }
+        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""}, to: "#server-error")}
         hidden
       >
         {<%= @gettext_call.("Attempting to reconnect") %>}
         <.icon name="hero-arrow-path" />
-      </.flash>
+      </.flash><% end %>
     </.hm_toast_container>
     """
   end
@@ -145,8 +136,8 @@ defmodule <%= @web_module %>.Layouts do
       <button
         type="button"
         class="hm-toggle-group-item"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="system"
+<%= if @live do %>        phx-click={JS.dispatch("phx:set-theme")}
+<% end %>        data-phx-theme="system"
         aria-label="System theme"
         title="System theme"
       >
@@ -156,8 +147,8 @@ defmodule <%= @web_module %>.Layouts do
       <button
         type="button"
         class="hm-toggle-group-item"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="light"
+<%= if @live do %>        phx-click={JS.dispatch("phx:set-theme")}
+<% end %>        data-phx-theme="light"
         aria-label="Light theme"
         title="Light theme"
       >
@@ -167,8 +158,8 @@ defmodule <%= @web_module %>.Layouts do
       <button
         type="button"
         class="hm-toggle-group-item"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="dark"
+<%= if @live do %>        phx-click={JS.dispatch("phx:set-theme")}
+<% end %>        data-phx-theme="dark"
         aria-label="Dark theme"
         title="Dark theme"
       >

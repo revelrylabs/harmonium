@@ -28,6 +28,11 @@ mix ecto.migrate
 mix phx.server
 ```
 
+In an umbrella, add the dependency and run the installer in
+`apps/my_app_web`. Apps generated with `--no-tailwind`, `--no-live` or
+`--no-gettext` work too; an app without esbuild (`--no-esbuild`,
+`--no-assets`) needs [Harmonium added by hand](#installation).
+
 The installer:
 
 - Replaces `core_components.ex` with a version built on
@@ -62,7 +67,7 @@ asks, and keeps your file unless you say yes. In other files it changes
 only the lines Phoenix generated for Tailwind, and lists anything it can't
 find for you to change by hand. `--dry-run` lists the changes without
 making them, `--yes` replaces changed files without asking, and running it
-again changes nothing. Templates you wrote with Tailwind classes aren't
+again changes nothing, even after you edit the files it wrote. Templates you wrote with Tailwind classes aren't
 converted.
 
 ## Installation

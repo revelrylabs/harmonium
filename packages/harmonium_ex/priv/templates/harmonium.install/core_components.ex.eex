@@ -58,11 +58,12 @@ defmodule <%= @web_module %>.CoreComponents do
     assigns = assign_new(assigns, :id, fn -> "flash-#{assigns.kind}" end)
 
     ~H"""
-    <div :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)} id={@id} {@rest}>
-      <.hm_toast
+    <div :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)} id={@id}<%= unless @live do %> role="alert" data-flash<% end %> {@rest}>
+      <.hm_toast<%= unless @live do %>
+        role={nil}<% end %>
         variant={if @kind == :error, do: "error", else: "success"}
         duration={if @kind == :error, do: 0, else: 5000}
-        on_dismiss={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
+        on_dismiss={<%= if @live do %>JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")<% else %>%JS{}<% end %>}
       >
         <strong :if={@title} style="display: block">{@title}</strong>
         {msg}
@@ -92,7 +93,7 @@ defmodule <%= @web_module %>.CoreComponents do
   attr :size, :string, default: "md", values: ~w(sm md lg)
   slot :inner_block, required: true
 
-  def button(%{rest: rest} = assigns) do
+  def button(assigns) do
     classes = assigns.class |> List.wrap() |> List.flatten() |> Enum.flat_map(&class_names/1)
 
     variant =
@@ -104,25 +105,11 @@ defmodule <%= @web_module %>.CoreComponents do
 
     assigns = assign(assigns, variant: variant, expanded: "w-full" in classes)
 
-    if rest[:href] || rest[:navigate] || rest[:patch] do
-      ~H"""
-      <.link
-        class={["hm-button", @class]}
-        data-variant={@variant}
-        data-size={@size}
-        data-expanded={@expanded}
-        {@rest}
-      >
-        {render_slot(@inner_block)}
-      </.link>
-      """
-    else
-      ~H"""
-      <.hm_button variant={@variant} size={@size} expanded={@expanded} class={@class} {@rest}>
-        {render_slot(@inner_block)}
-      </.hm_button>
-      """
-    end
+    ~H"""
+    <.hm_button variant={@variant} size={@size} expanded={@expanded} class={@class} {@rest}>
+      {render_slot(@inner_block)}
+    </.hm_button>
+    """
   end
 
   defp class_names(class) when is_binary(class), do: String.split(class)
@@ -236,6 +223,9 @@ defmodule <%= @web_module %>.CoreComponents do
     """
   end
 
+  # The <select> is Harmonium.Components.hm_select/1's markup, written out
+  # because `size` is the number of visible options here. The hidden input
+  # submits an empty list when nothing is chosen.
   def input(%{type: "select"} = assigns) do
     ~H"""
     <div
@@ -244,17 +234,27 @@ defmodule <%= @web_module %>.CoreComponents do
       style="margin-bottom: var(--harmonium-spacing-md)"
     >
       <.hm_field_label :if={@label} for={@id}>{@label}</.hm_field_label>
-      <.hm_select
+      <input
+        :if={@multiple}
+        type="hidden"
+        name={@name}
+        value=""
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
+      <select
         id={@id}
         name={@name}
         multiple={@multiple}
-        errors={@errors}
-        class={[@class, @errors != [] && @error_class]}
+        class={["hm-select", @class, @errors != [] && @error_class]}
+        data-size="md"
+        aria-invalid={@errors != [] && "true"}
+        aria-errormessage={@errors != [] && @id && "#{@id}-error"}
         {@rest}
       >
         <option :if={@prompt} value="">{@prompt}</option>
         {Phoenix.HTML.Form.options_for_select(@options, @value)}
-      </.hm_select>
+      </select>
       <.error id={@id} errors={@errors} />
     </div>
     """

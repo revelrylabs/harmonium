@@ -22,11 +22,13 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
 
     ctx = %{
       root: root,
+      top: "",
       app: "my_app",
       base: "MyApp",
       web: "MyAppWeb",
       web_path: "lib/my_app_web",
       gettext: Map.get(context, :gettext, true),
+      live: Map.get(context, :live, true),
       harmonium: Path.join(root, "deps/harmonium")
     }
 
@@ -161,6 +163,15 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     refute_received {:mix_shell, :yes?, _}
   end
 
+  test "a dry run with --yes lists changed files as replaced", %{ctx: ctx, root: root} do
+    File.write!(Path.join(root, @core), read(root, @core) <> "# mine\n")
+    Install.install(ctx, dry_run: true, yes: true)
+
+    out = output()
+    assert out =~ "would replace #{@core}"
+    refute out =~ "would ask"
+  end
+
   test "asks before replacing a file the developer changed, and keeps it on no",
        %{ctx: ctx, root: root} do
     custom = read(root, @core) <> "\n# Our own button tweaks\n"
@@ -178,6 +189,21 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
 
     # The rest of the install still happens.
     assert read(root, @layouts) =~ "hm_toast_container"
+  end
+
+  test "leaves Harmonium's files alone once the developer has edited them",
+       %{ctx: ctx, root: root} do
+    Install.install(ctx, [])
+    output()
+
+    for path <- [@core, @layouts, @home, "assets/css/app.css"],
+        do: File.write!(Path.join(root, path), read(root, path) <> "\n")
+
+    before = snapshot(root)
+    Install.install(ctx, yes: true)
+
+    assert snapshot(root) == before
+    assert output() =~ "Harmonium is already installed. Nothing to change."
   end
 
   test "replaces a changed file when the developer says yes", %{ctx: ctx, root: root} do
@@ -233,6 +259,149 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     assert edited =~ "config :tailwind"
     assert edited =~ "config :harmonium, :error_translator"
     assert output() =~ "Some changes need doing by hand"
+  end
+
+  test "removes only Tailwind's block from the config", %{ctx: ctx, root: root} do
+    path = Path.join(root, "config/config.exs")
+    config = File.read!(path)
+
+    # Written another way, followed by a block that ends as Phoenix's does.
+    [_, tail] = String.split(config, "# Configure Elixir's Logger")
+    [head, _] = String.split(config, "# Configure tailwind")
+
+    File.write!(path, """
+    #{head}config :tailwind, version: "4.3.3", my_app: [args: ~w(--input=assets/css/app.css)]
+
+    config :other,
+      mine: [
+        kept: true
+      ]
+
+    # Configure Elixir's Logger#{tail}\
+    """)
+
+    Install.install(ctx, [])
+
+    edited = File.read!(path)
+    refute edited =~ "tailwind"
+    assert edited =~ "config :other,\n  mine: [\n    kept: true\n  ]"
+    assert edited =~ "# Configure Elixir's Logger"
+  end
+
+  test "changes only the app's own esbuild profile", %{ctx: ctx, root: root} do
+    path = Path.join(root, "config/config.exs")
+
+    admin =
+      "admin: [args: ~w(js/app.js --bundle --outdir=../priv/static/assets/js --minify)],"
+
+    File.write!(
+      path,
+      String.replace(
+        File.read!(path),
+        ~s(config :esbuild,\n  version: "0.25.4",),
+        ~s(config :esbuild,\n  version: "0.25.4",\n  #{admin})
+      )
+    )
+
+    Install.install(ctx, [])
+
+    edited = File.read!(path)
+    assert edited =~ admin
+    assert edited =~ "~w(js/app.js css/app.css --bundle"
+  end
+
+  test "updates the Tailwind examples in the rest of AGENTS.md", %{ctx: ctx, root: root} do
+    Install.install(ctx, [])
+    agents = read(root, "AGENTS.md")
+
+    refute agents =~ "Tailwind classes:"
+    refute agents =~ "hidden only:block"
+    refute agents =~ "no default classes are inherited"
+    refute agents =~ "w-5 h-5"
+  end
+
+  test "sets up an app generated with --no-tailwind", %{ctx: ctx, root: root} do
+    File.rm_rf!(Path.join(root, "assets/css"))
+    File.rm!(Path.join(root, "assets/vendor/heroicons.js"))
+    layout = Path.join(root, "lib/my_app_web/components/layouts/root.html.heex")
+    File.mkdir_p!(Path.dirname(layout))
+
+    File.write!(layout, """
+    <html>
+      <head>
+        <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+        <link phx-track-static rel="stylesheet" href={~p"/assets/default.css"} />
+      </head>
+    </html>
+    """)
+
+    File.mkdir_p!(Path.join(root, "priv/static/assets/css"))
+
+    File.write!(Path.join(root, "priv/static/assets/css/app.css"), """
+    /* This file is for your main application CSS */
+    .mine { color: red }
+    """)
+
+    mix = read(root, "mix.exs")
+    without = Regex.replace(~r/^ *\{:(tailwind|daisyui|heroicons),[^{}]*\},?\n/m, mix, "")
+    File.write!(Path.join(root, "mix.exs"), without)
+
+    Install.install(ctx, [])
+
+    css = read(root, "assets/css/app.css")
+    assert css =~ "deps/harmonium/priv/static/harmonium.css"
+    assert css =~ ".mine { color: red }"
+    assert length(String.split(css, "main application CSS")) == 2
+
+    root_layout = File.read!(layout)
+    assert root_layout =~ "/assets/css/app.css"
+    refute root_layout =~ "default.css"
+    assert root_layout =~ "data-theme-source"
+
+    assert read(root, "mix.exs") =~ "{:heroicons,"
+    assert output() =~ "Run mix deps.get"
+
+    before = snapshot(root)
+    Install.install(ctx, [])
+    assert snapshot(root) == before
+  end
+
+  @tag live: false
+  test "without LiveView, uses no LiveView commands in the layout", %{ctx: ctx, root: root} do
+    Install.install(ctx, yes: true)
+
+    layouts = read(root, @layouts)
+    refute layouts =~ ~r{phx-(click|connected|disconnected)}
+    refute layouts =~ "client-error"
+    # The app.js Phoenix generates closes these.
+    assert read(root, @core) =~ ~r/<div[^>]*role="alert"\s+data-flash/s
+  end
+
+  test "finds the web app of an umbrella", %{root: root} do
+    app = Path.join(root, "apps/shop_web")
+    File.mkdir_p!(Path.join(app, "lib/shop_web"))
+    project = [app: :shop_web, config_path: "../../config/config.exs"]
+
+    assert %{
+             top: "../..",
+             app: "shop_web",
+             base: "Shop",
+             web: "ShopWeb",
+             web_path: "lib/shop_web"
+           } = Install.context(app, project)
+
+    assert %{top: "", web: "MyAppWeb", web_path: "lib/my_app_web", live: true} =
+             Install.context(root, app: :my_app, config_path: "config/config.exs")
+  end
+
+  test "says what to do in an app it can't switch", %{ctx: ctx, root: root} do
+    assert Install.check!(ctx) == :ok
+
+    File.rm!(Path.join(root, "assets/js/app.js"))
+    assert_raise Mix.Error, ~r/no esbuild/, fn -> Install.check!(ctx) end
+
+    File.rm_rf!(Path.join(root, "lib/my_app_web/components"))
+    assert_raise Mix.Error, ~r/--no-html/, fn -> Install.check!(ctx) end
   end
 
   @tag gettext: false
@@ -325,6 +494,27 @@ defmodule Mix.Tasks.Harmonium.InstallTest do
     plain = render(core, :button, inner_block: slot)
     assert plain =~ ~s(data-variant="outline")
     refute plain =~ "data-expanded"
+  end
+
+  @tag gettext: false
+  test "a select's size is its number of visible options", %{ctx: ctx, root: root} do
+    Install.install(ctx, yes: true)
+    core = compile_core(root)
+
+    html =
+      render(core, :input,
+        type: "select",
+        name: "tags[]",
+        multiple: true,
+        size: 5,
+        options: ~w(a b),
+        value: ["b"]
+      )
+
+    assert html =~ ~s(size="5")
+    assert html =~ ~s(data-size="md")
+    assert html =~ ~s(<input type="hidden" name="tags[]" value="")
+    assert html =~ ~s(<option selected value="b">)
   end
 
   test "imports Harmonium from a path dependency by its relative path", %{ctx: ctx, root: root} do
