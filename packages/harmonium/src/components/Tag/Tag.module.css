@@ -26,7 +26,7 @@
 
 .root[data-variant='primary'] {
   background: color-mix(in srgb, var(--harmonium-color-brand-primary) 12%, transparent);
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
 }
 
 .root[data-variant='secondary'] {

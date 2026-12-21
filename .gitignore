@@ -22,3 +22,6 @@ storybook-static/
 
 # Coverage
 coverage/
+
+# Local scratch output (screenshots, browser checks)
+/tmp/

@@ -31,7 +31,7 @@
 
 .trigger[data-state='active'],
 .trigger[data-active] {
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
   border-bottom-color: var(--harmonium-color-brand-primary);
 }
 

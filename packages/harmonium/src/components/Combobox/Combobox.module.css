@@ -67,7 +67,7 @@
 .option[aria-selected='true'],
 .option[data-selected] {
   font-weight: var(--harmonium-font-weight-medium);
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
 }
 
 .empty {

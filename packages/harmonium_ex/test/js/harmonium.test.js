@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {computePosition, autoPosition} from '../../priv/static/harmonium.js'
 
@@ -668,6 +669,578 @@ describe('<hm-toast>', () => {
   })
 })
 
+// Same markup as hm_menu with a trigger (minus phx-mounted).
+const menuHtml = `
+  <button id="before">Before</button>
+  <hm-menu side="bottom" style="display: contents">
+    <button type="button" id="user-trigger" class="hm-button" aria-haspopup="menu"
+      aria-expanded="false" aria-controls="user">Dana Broussard</button>
+    <div class="hm-menu-positioner" data-side="bottom" role="presentation" hidden>
+      <div class="hm-menu" id="user" role="menu" tabindex="-1" data-side="bottom"
+        aria-labelledby="user-trigger">
+        <div class="hm-menu-label">Account</div>
+        <a href="#profile" role="menuitem" class="hm-menu-item" data-variant="default">Profile</a>
+        <button type="button" role="menuitem" class="hm-menu-item" disabled data-disabled>Billing</button>
+        <button type="button" role="menuitem" class="hm-menu-item" id="settings">Settings</button>
+        <div class="hm-menu-separator" role="separator"></div>
+        <button type="button" role="menuitem" class="hm-menu-item" data-variant="danger">Sign out</button>
+      </div>
+    </div>
+  </hm-menu>
+  <button id="after">After</button>`
+
+const focusedText = () => document.activeElement.textContent.trim()
+
+describe('<hm-menu>', () => {
+  const setup = () => {
+    const host = mount(menuHtml)
+    return {
+      host,
+      trigger: host.querySelector('#user-trigger'),
+      positioner: host.querySelector('.hm-menu-positioner'),
+      menu: host.querySelector('[role="menu"]'),
+      isOpen: () => !host.querySelector('.hm-menu-positioner').hidden,
+    }
+  }
+
+  it('opens with Enter on the first enabled item and positions the menu', () => {
+    const {trigger, positioner, menu, isOpen} = setup()
+    trigger.focus()
+    const event = key(trigger, 'Enter')
+    expect(event.defaultPrevented).toBe(true)
+    expect(isOpen()).toBe(true)
+    expect(positioner.style.position).toBe('fixed')
+    expect(positioner.hasAttribute('data-open')).toBe(true)
+    expect(menu.hasAttribute('data-open')).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(trigger.hasAttribute('data-popup-open')).toBe(true)
+    expect(focusedText()).toBe('Profile')
+    expect(document.activeElement.hasAttribute('data-highlighted')).toBe(true)
+  })
+
+  it('opens with Space and ArrowDown on the first item, ArrowUp on the last', () => {
+    const {trigger, isOpen} = setup()
+    for (const [name, expected] of [
+      [' ', 'Profile'],
+      ['ArrowDown', 'Profile'],
+      ['ArrowUp', 'Sign out'],
+    ]) {
+      trigger.focus()
+      key(trigger, name)
+      expect(isOpen()).toBe(true)
+      expect(focusedText()).toBe(expected)
+      key(document.activeElement, 'Escape')
+      expect(isOpen()).toBe(false)
+    }
+  })
+
+  it('moves with the arrow keys, wrapping and skipping disabled items, and Home/End', () => {
+    const {trigger, menu} = setup()
+    trigger.focus()
+    key(trigger, 'Enter')
+    const press = (name) => {
+      key(document.activeElement, name)
+      return focusedText()
+    }
+    expect(press('ArrowDown')).toBe('Settings')
+    expect(press('ArrowDown')).toBe('Sign out')
+    expect(press('ArrowDown')).toBe('Profile')
+    expect(press('ArrowUp')).toBe('Sign out')
+    expect(press('Home')).toBe('Profile')
+    expect(press('End')).toBe('Sign out')
+    // Roving focus: only the highlighted item is in the tab order.
+    const tabIndexes = Array.from(menu.querySelectorAll('[role=menuitem]')).map(
+      (item) => item.tabIndex,
+    )
+    expect(tabIndexes).toEqual([-1, -1, -1, 0])
+    expect(
+      Array.from(menu.querySelectorAll('[data-highlighted]')).map((el) =>
+        el.textContent.trim(),
+      ),
+    ).toEqual(['Sign out'])
+  })
+
+  it('moves to the next item starting with a typed letter', () => {
+    vi.useFakeTimers()
+    const {trigger} = setup()
+    trigger.focus()
+    key(trigger, 'Enter')
+    key(document.activeElement, 's')
+    expect(focusedText()).toBe('Settings')
+    vi.advanceTimersByTime(600)
+    key(document.activeElement, 's')
+    expect(focusedText()).toBe('Sign out')
+    vi.advanceTimersByTime(600)
+    key(document.activeElement, 'p')
+    expect(focusedText()).toBe('Profile')
+    vi.advanceTimersByTime(600)
+    // "si" within the timeout matches "Sign out", not "Settings"
+    key(document.activeElement, 's')
+    key(document.activeElement, 'i')
+    expect(focusedText()).toBe('Sign out')
+  })
+
+  it('chooses an item with Enter by clicking it, closes and returns focus', () => {
+    const {host, trigger, isOpen} = setup()
+    const onClick = vi.fn()
+    host.querySelector('#settings').addEventListener('click', onClick)
+    trigger.focus()
+    key(trigger, 'Enter')
+    key(document.activeElement, 'ArrowDown')
+    const event = key(document.activeElement, 'Enter')
+    expect(event.defaultPrevented).toBe(true)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('chooses a link item with Space', () => {
+    const {host, trigger, isOpen} = setup()
+    const onClick = vi.fn((event) => event.preventDefault())
+    host.querySelector('a[role=menuitem]').addEventListener('click', onClick)
+    trigger.focus()
+    key(trigger, 'Enter')
+    key(document.activeElement, ' ')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(isOpen()).toBe(false)
+  })
+
+  it('closes on Escape, returns focus, and keeps Escape from enclosing dialogs', () => {
+    const {trigger, isOpen} = setup()
+    trigger.focus()
+    key(trigger, 'Enter')
+    const onWindowKeydown = vi.fn()
+    window.addEventListener('keydown', onWindowKeydown)
+    key(document.activeElement, 'Escape')
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+    expect(onWindowKeydown).not.toHaveBeenCalled()
+    window.removeEventListener('keydown', onWindowKeydown)
+  })
+
+  it('closes on a press outside and returns focus to the trigger', async () => {
+    const {host, trigger, isOpen} = setup()
+    trigger.click()
+    host
+      .querySelector('#settings')
+      .dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    expect(isOpen()).toBe(true)
+    document.activeElement.blur()
+    document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    expect(isOpen()).toBe(false)
+    await flush()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('opens on the menu itself from a pointer click and toggles closed', () => {
+    const {trigger, menu, isOpen} = setup()
+    trigger.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}))
+    expect(isOpen()).toBe(true)
+    expect(document.activeElement).toBe(menu)
+    expect(menu.querySelector('[data-highlighted]')).toBeNull()
+    trigger.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}))
+    expect(isOpen()).toBe(false)
+  })
+
+  it('highlights the item under the pointer', () => {
+    const {host, trigger} = setup()
+    trigger.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}))
+    const settings = host.querySelector('#settings')
+    settings.dispatchEvent(new Event('pointermove', {bubbles: true}))
+    expect(document.activeElement).toBe(settings)
+    expect(settings.hasAttribute('data-highlighted')).toBe(true)
+    // Disabled items aren't highlighted.
+    host
+      .querySelector('[disabled]')
+      .dispatchEvent(new Event('pointermove', {bubbles: true}))
+    expect(document.activeElement).toBe(settings)
+  })
+
+  it('closes after Tab moves focus on, without pulling it back', async () => {
+    const {host, trigger, isOpen} = setup()
+    trigger.focus()
+    key(trigger, 'Enter')
+    key(document.activeElement, 'Tab')
+    host.querySelector('#after').focus() // the browser's Tab
+    await flush()
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement.id).toBe('after')
+  })
+
+  it('keeps its open state and focus when LiveView patches it in place', () => {
+    const {host, trigger, menu, isOpen} = setup()
+    trigger.focus()
+    key(trigger, 'Enter')
+    key(document.activeElement, 'ArrowDown')
+    const settings = host.querySelector('#settings')
+    settings.setAttribute('phx-value-id', '2')
+    settings.textContent = 'Settings (2)'
+    expect(isOpen()).toBe(true)
+    expect(document.activeElement).toBe(settings)
+    expect(settings.hasAttribute('data-highlighted')).toBe(true)
+    // An item patched in gets the roving tabindex.
+    const added = document.createElement('button')
+    added.setAttribute('role', 'menuitem')
+    added.textContent = 'Help'
+    menu.append(added)
+    return flush().then(() => {
+      expect(added.tabIndex).toBe(-1)
+      key(document.activeElement, 'End')
+      expect(document.activeElement).toBe(added)
+    })
+  })
+
+  it('leaves Escape alone while closed', () => {
+    const {trigger} = setup()
+    expect(key(trigger, 'Escape').defaultPrevented).toBe(false)
+  })
+})
+
+describe('<hm-menu> after a LiveView patch', () => {
+  it('works when its elements were replaced and the wrapper kept', async () => {
+    const host = mount(menuHtml)
+    const wrapper = host.querySelector('hm-menu')
+    wrapper.innerHTML = String(wrapper.innerHTML)
+    await flush()
+    host.querySelector('[aria-haspopup="menu"]').click()
+    expect(host.querySelector('.hm-menu-positioner').hidden).toBe(false)
+  })
+})
+
+describe('<hm-menu> inline', () => {
+  const inlineHtml = `
+    <hm-menu style="display: contents">
+      <div class="hm-menu" role="menu">
+        <button type="button" role="menuitem" class="hm-menu-item">Rename</button>
+        <button type="button" role="menuitem" class="hm-menu-item" disabled>Move</button>
+        <button type="button" role="menuitem" class="hm-menu-item">Delete</button>
+      </div>
+    </hm-menu>`
+
+  it('has one tab stop and moves with the arrow keys', () => {
+    const host = mount(inlineHtml)
+    const items = Array.from(host.querySelectorAll('[role=menuitem]'))
+    expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1])
+    items[0].focus()
+    key(items[0], 'ArrowDown')
+    expect(document.activeElement).toBe(items[2])
+    expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0])
+    expect(host.querySelector('[data-highlighted]')).toBeNull()
+  })
+})
+
+// Same markup as hm_app_shell with a header, menu button and sidebar.
+const shellHtml = (collapsed = false) => `
+  <hm-app-shell style="display: contents">
+    <div class="hm-app-shell" ${collapsed ? 'data-sidebar-collapsed' : ''}>
+      <header class="hm-app-shell-header">
+        <div class="hm-top-bar"><div class="hm-top-bar-inner">
+          <div class="hm-top-bar-section" data-align="left">
+            <button type="button" class="hm-app-shell-menu-button" aria-label="Menu"
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="app-shell-sidebar"></button>
+            <strong>Dispatch</strong>
+          </div>
+        </div></div>
+      </header>
+      <div class="hm-app-shell-backdrop"></div>
+      <aside id="app-shell-sidebar" class="hm-app-shell-sidebar">
+        <button type="button" class="hm-app-shell-close-button" aria-label="Close menu"></button>
+        <nav class="hm-sidebar" data-width="md" aria-label="Main" ${collapsed ? 'data-collapsed' : ''}>
+          <div class="hm-sidebar-section" role="group" aria-labelledby="admin-label">
+            <div id="admin-label" class="hm-sidebar-section-label">Admin</div>
+            <a href="#users" class="hm-sidebar-item" aria-current="page" data-active>
+              <span class="hm-sidebar-item-label">Users</span></a>
+            <a href="#flights" class="hm-sidebar-item" id="flights">
+              <span class="hm-sidebar-item-label">Flight list</span></a>
+            <a class="hm-sidebar-item" aria-disabled="true" id="disabled">
+              <span class="hm-sidebar-item-label">Settings</span></a>
+          </div>
+        </nav>
+      </aside>
+      <main class="hm-app-shell-main"><a href="#x" id="main-link">Main</a></main>
+    </div>
+  </hm-app-shell>`
+
+function mockMatchMedia(matches) {
+  const listeners = new Set()
+  const list = {
+    matches,
+    media: '(max-width: 767.98px)',
+    addEventListener: (type, fn) => listeners.add(fn),
+    removeEventListener: (type, fn) => listeners.delete(fn),
+  }
+  window.matchMedia = vi.fn(() => list)
+  return (value) => {
+    list.matches = value
+    for (const fn of listeners) fn({matches: value})
+  }
+}
+
+describe('<hm-app-shell>', () => {
+  afterEach(() => {
+    delete window.matchMedia
+  })
+
+  const setup = (collapsed) => {
+    const host = mount(shellHtml(collapsed))
+    const sidebar = host.querySelector('.hm-app-shell-sidebar')
+    return {
+      host,
+      button: host.querySelector('.hm-app-shell-menu-button'),
+      sidebar,
+      backdrop: host.querySelector('.hm-app-shell-backdrop'),
+      root: host.querySelector('.hm-app-shell'),
+      isOpen: () => sidebar.hasAttribute('data-open'),
+    }
+  }
+
+  it('opens the drawer as a modal dialog from the menu button on phones', () => {
+    mockMatchMedia(true)
+    const {button, sidebar, backdrop, root, isOpen} = setup()
+    expect(window.matchMedia).toHaveBeenCalledWith('(max-width: 767.98px)')
+    button.focus()
+    button.click()
+    expect(isOpen()).toBe(true)
+    expect(backdrop.hasAttribute('data-open')).toBe(true)
+    expect(root.hasAttribute('data-sidebar-open')).toBe(true)
+    expect(sidebar.getAttribute('role')).toBe('dialog')
+    expect(sidebar.getAttribute('aria-modal')).toBe('true')
+    expect(sidebar.getAttribute('aria-label')).toBe('Navigation')
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
+  })
+
+  it('keeps a name the page gave the sidebar', () => {
+    mockMatchMedia(true)
+    const {button, sidebar} = setup()
+    sidebar.setAttribute('aria-label', 'Site')
+    button.click()
+    expect(sidebar.getAttribute('aria-label')).toBe('Site')
+    key(document.activeElement, 'Escape')
+    expect(sidebar.getAttribute('aria-label')).toBe('Site')
+  })
+
+  it('traps Tab inside the drawer', () => {
+    mockMatchMedia(true)
+    const {host, button} = setup()
+    button.click()
+    const flights = host.querySelector('#flights')
+    flights.focus()
+    const event = key(flights, 'Tab')
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
+    key(document.activeElement, 'Tab', {shiftKey: true})
+    expect(document.activeElement).toBe(flights)
+    // Focus that escapes is pulled back.
+    host.querySelector('#main-link').focus()
+    expect(document.activeElement.ariaLabel).toBe('Close menu')
+  })
+
+  it('closes on Escape, restores the sidebar and returns focus to the menu button', () => {
+    mockMatchMedia(true)
+    const {button, sidebar, backdrop, root, isOpen} = setup()
+    button.focus()
+    button.click()
+    key(document.activeElement, 'Escape')
+    expect(isOpen()).toBe(false)
+    expect(backdrop.hasAttribute('data-open')).toBe(false)
+    expect(root.hasAttribute('data-sidebar-open')).toBe(false)
+    expect(sidebar.hasAttribute('role')).toBe(false)
+    expect(sidebar.hasAttribute('aria-modal')).toBe(false)
+    expect(sidebar.hasAttribute('aria-label')).toBe(false)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(document.body.style.overflow).toBe('')
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('closes from its close button', () => {
+    mockMatchMedia(true)
+    const {host, button, isOpen} = setup()
+    button.click()
+    host.querySelector('.hm-app-shell-close-button').click()
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('works after LiveView replaces the shell and keeps the wrapper', async () => {
+    mockMatchMedia(true)
+    const {host, root} = setup()
+    root.replaceWith(root.cloneNode(true))
+    await flush()
+    host.querySelector('.hm-app-shell-menu-button').click()
+    const sidebar = host.querySelector('.hm-app-shell-sidebar')
+    expect(sidebar.hasAttribute('data-open')).toBe(true)
+  })
+
+  it('leaves focus and Escape to a dialog opened from it', async () => {
+    mockMatchMedia(true)
+    const {button, isOpen} = setup()
+    button.click()
+    const dialog = mount(dialogHtml)
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    key(document.activeElement, 'Escape')
+    expect(isOpen()).toBe(true)
+    dialog.remove()
+    await flush()
+    key(document.body, 'Escape')
+    expect(isOpen()).toBe(false)
+  })
+
+  it('uses the same media query as the stylesheet', () => {
+    mockMatchMedia(true)
+    setup()
+    const [[query]] = window.matchMedia.mock.calls
+    const css = readFileSync('priv/static/harmonium.css', 'utf8')
+    expect(css).toContain(`@media ${query}`)
+  })
+
+  it('closes on a backdrop press and returns focus to the menu button', () => {
+    mockMatchMedia(true)
+    const {button, backdrop, isOpen} = setup()
+    button.click()
+    document.activeElement.blur()
+    backdrop.dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    backdrop.click()
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('toggles closed from the menu button', () => {
+    mockMatchMedia(true)
+    const {button, isOpen} = setup()
+    button.click()
+    button.click()
+    expect(isOpen()).toBe(false)
+  })
+
+  it('closes when a sidebar item is chosen, not a disabled one', () => {
+    mockMatchMedia(true)
+    const {host, button, isOpen} = setup()
+    button.click()
+    host.querySelector('#disabled').click()
+    expect(isOpen()).toBe(true)
+    host
+      .querySelector('#flights .hm-sidebar-item-label')
+      .dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}))
+    expect(isOpen()).toBe(false)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('stays open when the item click was cancelled', () => {
+    mockMatchMedia(true)
+    const {host, button, isOpen} = setup()
+    const flights = host.querySelector('#flights')
+    flights.addEventListener('click', (event) => event.preventDefault())
+    button.click()
+    flights.click()
+    expect(isOpen()).toBe(true)
+  })
+
+  it('closes when the screen grows past md', () => {
+    const setMobile = mockMatchMedia(true)
+    const {button, isOpen} = setup()
+    button.click()
+    setMobile(false)
+    expect(isOpen()).toBe(false)
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('does nothing on wider screens', () => {
+    mockMatchMedia(false)
+    const {button, sidebar, isOpen} = setup()
+    button.click()
+    expect(isOpen()).toBe(false)
+    expect(sidebar.hasAttribute('role')).toBe(false)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('shows full labels in the drawer, across patches, and collapses again on close', async () => {
+    mockMatchMedia(true)
+    const {host, button} = setup(true)
+    const nav = host.querySelector('.hm-sidebar')
+    button.click()
+    expect(nav.hasAttribute('data-collapsed')).toBe(false)
+    // A LiveView patch puts the server's attribute back.
+    nav.setAttribute('data-collapsed', '')
+    await flush()
+    expect(nav.hasAttribute('data-collapsed')).toBe(false)
+    key(document.activeElement, 'Escape')
+    expect(nav.hasAttribute('data-collapsed')).toBe(true)
+  })
+
+  it('keeps the drawer open and focus in it when LiveView patches it in place', () => {
+    mockMatchMedia(true)
+    const {host, button, isOpen} = setup()
+    button.click()
+    const flights = host.querySelector('#flights')
+    flights.focus()
+    flights.querySelector('.hm-sidebar-item-label').textContent = 'Flights (3)'
+    host.querySelector('.hm-app-shell-main').append('updated')
+    expect(isOpen()).toBe(true)
+    expect(document.activeElement).toBe(flights)
+  })
+
+  it('releases scroll lock and listeners when LiveView navigates away', async () => {
+    mockMatchMedia(true)
+    const {host, button} = setup()
+    button.click()
+    host.remove()
+    await flush()
+    expect(document.body.style.overflow).toBe('')
+  })
+})
+
+describe('<hm-sidebar>', () => {
+  const item = (label, extra = '') =>
+    `<a class="hm-sidebar-item" href="#" ${extra}><span class="hm-sidebar-item-label">${label}</span></a>`
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('titles items with their label while collapsed, and only then', async () => {
+    const host = mount(
+      `<hm-sidebar style="display: contents"><nav class="hm-sidebar" data-collapsed>${item('Users')}${item('Flight list')}</nav></hm-sidebar>`,
+    )
+    await flush()
+    const [users, flights] = host.querySelectorAll('.hm-sidebar-item')
+    expect(users.title).toBe('Users')
+    expect(flights.title).toBe('Flight list')
+
+    host.querySelector('nav').removeAttribute('data-collapsed')
+    await flush()
+    expect(users.hasAttribute('title')).toBe(false)
+    expect(flights.hasAttribute('title')).toBe(false)
+  })
+
+  it("keeps the page's own title", async () => {
+    const host = mount(
+      `<hm-sidebar style="display: contents"><nav class="hm-sidebar" data-collapsed>${item('Users', 'title="All users"')}</nav></hm-sidebar>`,
+    )
+    await flush()
+    const users = host.querySelector('.hm-sidebar-item')
+    expect(users.title).toBe('All users')
+    host.querySelector('nav').removeAttribute('data-collapsed')
+    await flush()
+    expect(users.title).toBe('All users')
+  })
+
+  it('puts titles back after a LiveView patch strips them, and titles new items', async () => {
+    const host = mount(
+      `<hm-sidebar style="display: contents"><nav class="hm-sidebar" data-collapsed>${item('Users')}</nav></hm-sidebar>`,
+    )
+    await flush()
+    const users = host.querySelector('.hm-sidebar-item')
+    users.removeAttribute('title')
+    host.querySelector('nav').insertAdjacentHTML('beforeend', item('Aircraft'))
+    await flush()
+    expect(users.title).toBe('Users')
+    expect(host.querySelectorAll('.hm-sidebar-item')[1].title).toBe('Aircraft')
+  })
+})
+
 describe('loading', () => {
   it('can be imported twice', async () => {
     const overlay = customElements.get('hm-overlay')
@@ -676,7 +1249,14 @@ describe('loading', () => {
       import('../../priv/static/harmonium.js'),
     ).resolves.toBeDefined()
     expect(customElements.get('hm-overlay')).toBe(overlay)
-    for (const name of ['hm-overlay', 'hm-popover', 'hm-tooltip', 'hm-toast']) {
+    for (const name of [
+      'hm-overlay',
+      'hm-popover',
+      'hm-tooltip',
+      'hm-toast',
+      'hm-menu',
+      'hm-app-shell',
+    ]) {
       expect(customElements.get(name)).toBeDefined()
     }
   })

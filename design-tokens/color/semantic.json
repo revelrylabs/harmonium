@@ -15,6 +15,10 @@
       "$value": "#767676",
       "$description": "Input placeholders. At least 4.5:1 on surface and surface-raised."
     },
+    "text-accent": {
+      "$value": "{color.brand.primary}",
+      "$description": "Brand-colored text: active nav items, selected tabs, toggles and options, info alerts, primary text. At least 4.5:1 on bg, surface, surface-raised and their 10% brand tint."
+    },
     "text-inverse": {
       "$value": "{color.white}",
       "$description": "Text on surface-inverse (tooltips, neutral toasts)."
