@@ -100,13 +100,19 @@ TabsTrigger.displayName = 'TabsTrigger'
 export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Tab ID this content belongs to */
   value: string
+  /**
+   * Keep the inactive panel mounted but hidden, preserving form field values.
+   * @default false
+   */
+  keepMounted?: boolean
 }
 
 /** The panel (`role="tabpanel"`) shown while its tab is active. */
 export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
-  ({value, className, ...props}, ref) => (
+  ({value, keepMounted, className, ...props}, ref) => (
     <BaseTabs.Panel
       ref={ref}
+      keepMounted={keepMounted}
       value={value}
       className={clsx(styles.content, className)}
       {...props}
