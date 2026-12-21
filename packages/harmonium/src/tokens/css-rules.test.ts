@@ -6,7 +6,9 @@
  * - focus styles stay visible in forced-colors mode (no `outline: none`)
  * - width media queries sit on a breakpoint
  * - @keyframes names are namespaced `hm-`
- * - text/surface token pairs meet WCAG AA (4.5:1) in light and the README dark set
+ * - focus styles use the focus-ring token, not the brand color
+ * - text/surface token pairs meet WCAG AA (4.5:1) in light and the README dark set,
+ *   and focus-ring is at least 3:1 on every surface
  */
 import {readFileSync, readdirSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -118,6 +120,12 @@ describe('component CSS', () => {
     }
   })
 
+  it.each(cssFiles)('$path draws focus indicators with the focus-ring token', ({css}) => {
+    for (const rule of parseRules(css).filter((r) => r.selectors.some((s) => /:focus/.test(s)))) {
+      expect(rule.body, rule.selectors.join(', ')).not.toMatch(/--harmonium-color-brand-primary/)
+    }
+  })
+
   it.each(cssFiles)('$path keeps focus indicators visible in forced-colors mode', ({css}) => {
     const focusRules = parseRules(css).filter((r) => r.selectors.some((s) => /:focus/.test(s)))
     const fileHasFocusOutline = focusRules.some((r) => declaration(r.body, 'outline') !== undefined)
@@ -203,7 +211,19 @@ const light = readTokens()
 const dark = readDarkTokens()
 
 /** Semantic tokens a dark theme has to set: everything but brand, status and on-* colors. */
-const themeable = Object.keys(light).filter((name) => /^(bg|text|surface|border|disabled)/.test(name))
+const themeable = Object.keys(light).filter((name) => /^(bg|text|surface|border|disabled|focus-ring)/.test(name))
+
+/** Labels on a solid fill (Button, Badge, Pagination, the label inside a Progress bar): [label, fill]. */
+const fillPairs: [string, string][] = [
+  ['on-primary', 'brand.primary'],
+  ['on-secondary', 'brand.secondary'],
+  ['bg', 'text-success'],
+  ['bg', 'text-warning'],
+  ['bg', 'text-error'],
+]
+
+/** Surfaces a focus ring sits next to: WCAG 1.4.11 asks for 3:1. */
+const focusSurfaces = ['bg', 'surface', 'surface-raised', 'surface-muted', 'surface-hover', 'surface-active']
 
 describe('color tokens', () => {
   it('README dark-mode block sets every surface, text and border token', () => {
@@ -220,6 +240,16 @@ describe('color tokens', () => {
           expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5)
         })
       }
+    }
+    for (const [fg, fill] of fillPairs) {
+      it(`${theme}: ${fg} on a ${fill} fill meets WCAG AA (4.5:1)`, () => {
+        expect(contrast(tokens[fg], tokens[fill])).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+    for (const bg of focusSurfaces) {
+      it(`${theme}: focus-ring on ${bg} meets WCAG 1.4.11 (3:1)`, () => {
+        expect(contrast(tokens['focus-ring'], tokens[bg])).toBeGreaterThanOrEqual(3)
+      })
     }
   }
 })

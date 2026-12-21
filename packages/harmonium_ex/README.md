@@ -60,6 +60,9 @@ The installer:
   `js/app.js` instead.
 - Points Harmonium's form errors at your Gettext backend, and updates the
   CSS guidelines in `AGENTS.md`.
+- In apps from Phoenix 1.8.0 to 1.8.7, fixes the theme script in
+  `root.html.heex` so the System theme follows the operating system's dark
+  mode (see [Dark mode](#dark-mode)).
 
 Your changes are kept. A file is replaced or removed without asking only
 while it is exactly as `mix phx.new` generated it; otherwise the installer
@@ -120,6 +123,8 @@ In `assets/css/app.css`:
 
 ```css
 @import "../../deps/harmonium/priv/static/harmonium.css";
+/* Optional: the dark theme, for pages with data-theme="dark" on <html>. */
+@import "../../deps/harmonium/priv/static/dark.css";
 ```
 
 ### Option B: Static plug
@@ -137,6 +142,7 @@ Then in your root layout:
 
 ```html
 <link rel="stylesheet" href="/vendor/harmonium.css" />
+<link rel="stylesheet" href="/vendor/dark.css" />
 ```
 
 ## Usage
@@ -740,15 +746,164 @@ attributes.
 
 ## Theming
 
-Override CSS custom properties:
+Harmonium is themed with CSS custom properties (`--harmonium-*`), so there's
+nothing to compile and no Harmonium file to edit. Put your overrides in
+`assets/css/app.css`, after the `@import` of `harmonium.css`; the app.css
+the installer writes already has that order. Which components each token
+reaches, the contrast to check and the dark theme's values are in
+[Theming](https://github.com/revelrylabs/harmonium#theming) in the main
+README, and every token with its default is in
+[TOKENS.md](https://github.com/revelrylabs/harmonium/blob/main/TOKENS.md).
+
+### Brand color
+
+For a brand color of `#0B6E4F`, add this to `assets/css/app.css`, below the
+`@import`s (`dark.css` uses the same `[data-theme="dark"]` selector, so the
+later one wins):
 
 ```css
 :root {
-  --harmonium-color-brand-primary: #E91E63;
-  --harmonium-radius-md: 8px;
-  --harmonium-font-family-sans: 'Inter', sans-serif;
+  --harmonium-color-brand-primary: #0B6E4F;
+}
+
+[data-theme="dark"] {
+  --harmonium-color-text-accent: #4FD1A5;
+  --harmonium-color-focus-ring: #4FD1A5;
 }
 ```
+
+The `:root` line recolors primary buttons and badges, links (the installer's
+app.css colors `a` with `--harmonium-color-text-accent`, which follows the
+brand color), focus rings (`--harmonium-color-focus-ring` follows it too),
+the active sidebar item, selected tabs, checked controls, info alerts,
+primary tags and progress bars. Hover and pressed shades are computed from
+it.
+
+Dark mode needs its own text and focus colors. `dark.css` sets
+`--harmonium-color-text-accent` and `--harmonium-color-focus-ring` to a
+light blue, so without the second rule links, the active nav item and focus
+rings stay blue; and `#0B6E4F` itself is too dark to read, or to see as a
+focus ring, on dark surfaces. So dark mode uses a lighter shade of the brand
+for both. The fills stay `#0B6E4F`, with white labels:
+
+| Pair (WCAG AA) | Contrast |
+|----------------|----------|
+| White label on `#0B6E4F` (buttons, badges, current page) | 6.25:1 (7.27:1 hovered), passes 4.5:1 |
+| `#0B6E4F` text on white (`bg`, `surface`) | 6.25:1, passes 4.5:1 |
+| `#0B6E4F` text on its 10% and 12% tints (active nav, info alert, primary tag) | 5.42:1 and 5.26:1, pass 4.5:1 |
+| `#0B6E4F` focus ring on white | 6.25:1, passes 3:1 |
+| Dark mode, `#0B6E4F` as text on `#141414` (why `text-accent` is set) | 2.95:1, **fails** 4.5:1 |
+| Dark mode, `#0B6E4F` focus ring on `#1c1c1c` (why `focus-ring` is set) | 2.72:1, **fails** 3:1 |
+| Dark mode, `#4FD1A5` text on `#141414`, `#1c1c1c`, `#262626` | 9.65:1, 8.92:1, 7.92:1, pass 4.5:1 |
+| Dark mode, `#4FD1A5` text on the 12% brand tint over `#262626` | 7.27:1, passes 4.5:1 |
+| Dark mode, `#4FD1A5` focus ring on every dark surface (`#141414` to `#3b3b3b`) | 9.65:1 to 5.87:1, passes 3:1 |
+
+For your own brand color, check the same pairs: the label color
+(`--harmonium-color-on-primary`, white by default) on the brand color, and
+the brand color as text on the backgrounds and on its tint, at 4.5:1; the
+focus ring against the backgrounds, at 3:1. Then the same in dark mode, with
+the values you set there. If white on your brand color is under 4.5:1, set
+`--harmonium-color-on-primary` to a dark color.
+
+Checked checkboxes and switches keep the `#0B6E4F` fill in dark mode; their
+white checkmark and thumb (6.25:1) show the state. For brighter fills there,
+also set a lighter `--harmonium-color-brand-primary` in `[data-theme="dark"]`
+with a dark `--harmonium-color-on-primary` (`#141414` on `#4FD1A5` is
+9.65:1).
+
+### Font
+
+Harmonium doesn't load fonts. Its default font list starts with Inter, so
+serving Inter is enough to use it; to use another font, also set
+`--harmonium-font-family-sans`. To serve Inter from your app, download
+`InterVariable.woff2` (and `InterVariable-Italic.woff2`) from
+[rsms.me/inter](https://rsms.me/inter/) into `priv/static/fonts/` (Phoenix
+serves `fonts/`, and esbuild leaves `/fonts/` URLs alone), then in
+`assets/css/app.css`:
+
+```css
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
+:root {
+  --harmonium-font-family-sans: "Inter", system-ui, sans-serif;
+  --harmonium-font-family-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+```
+
+`@font-face` rules go after the `@import` lines. Every component uses
+`--harmonium-font-family-sans`, directly or through the page font (the
+installer's app.css sets `body` to it). No component uses
+`--harmonium-font-family-mono`; it's there for your own code samples. A
+hosted font service (a `<link>` in `root.html.heex`) works too, but it
+sends every visitor's IP address to that service and adds a connection
+before text can render.
+
+### Dark mode
+
+Harmonium doesn't turn on dark mode by itself: `harmonium.css` has the light
+theme only. The dark theme is `dark.css`, imported after it in your `app.css`
+(the installer does this; without the installer, add
+`@import "../../deps/harmonium/priv/static/dark.css";`), and it applies when
+`<html>` has `data-theme="dark"`.
+
+In an app the installer set up, the System / Light / Dark toggle in the
+header (`theme_toggle` in `layouts.ex`) sets that attribute through the
+script Phoenix puts in `root.html.heex`. That script runs in `<head>`,
+before the page is drawn, so there's no flash of the wrong theme. With
+System selected, the default, it sets `data-theme` from the operating
+system's setting (`prefers-color-scheme`) and follows it when it changes;
+choosing Light or Dark is saved in `localStorage`.
+
+Phoenix 1.8.0 to 1.8.7 generate an older script that removes `data-theme`
+for System, so System would always show the light theme; the installer
+replaces its `setTheme` with the one below. If you set Harmonium up by hand
+in such an app, or the installer lists the script for you to change by hand,
+replace `setTheme` in `root.html.heex` with:
+
+```js
+const setTheme = (theme) => {
+  if (theme === "system") {
+    localStorage.removeItem("phx:theme");
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme-source", "system");
+  } else {
+    localStorage.setItem("phx:theme", theme);
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme-source", "user");
+  }
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (document.documentElement.getAttribute("data-theme-source") === "system") {
+    setTheme("system");
+  }
+});
+```
+
+### Upgrades
+
+Overrides of `--harmonium-*` properties keep working across releases: the
+names are stable within a major version, and a major release that removes
+or renames one says so in the changelog and in
+[MIGRATION.md](https://github.com/revelrylabs/harmonium/blob/main/MIGRATION.md).
+Default values can change in any release, and the
+[changelog](https://github.com/revelrylabs/harmonium/blob/main/packages/harmonium/CHANGELOG.md)
+says when they do. Light and dark values both update with the package,
+because `app.css` imports them.
 
 ## Class Reference
 

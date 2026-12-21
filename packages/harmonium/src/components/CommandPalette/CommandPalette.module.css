@@ -5,7 +5,7 @@
   align-items: flex-start;
   justify-content: center;
   padding-top: 20vh;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--harmonium-color-backdrop);
   z-index: var(--harmonium-z-index-modal);
 }
 

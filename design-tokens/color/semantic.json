@@ -1,12 +1,30 @@
 {
   "color": {
     "$type": "color",
-    "success": { "$value": "#00A67F" },
-    "warning": { "$value": "#D94011" },
-    "error": { "$value": "#D10034" },
-    "info": { "$value": "{color.brand.primary}" },
-    "bg": { "$value": "{color.white}" },
-    "text": { "$value": "{color.gray.800}" },
+    "success": {
+      "$value": "#00A67F",
+      "$description": "Success fills and borders: progress bars; tinted behind success alerts and tags. For text, use text-success."
+    },
+    "warning": {
+      "$value": "#D94011",
+      "$description": "Warning fills and borders: progress bars; tinted behind warning alerts and tags. For text, use text-warning."
+    },
+    "error": {
+      "$value": "#D10034",
+      "$description": "Error fills and borders: invalid inputs, progress bars; tinted behind error alerts and tags. For text, use text-error."
+    },
+    "info": {
+      "$value": "{color.brand.primary}",
+      "$description": "Follows brand-primary. For your own CSS; info alerts use brand-primary and text-accent."
+    },
+    "bg": {
+      "$value": "{color.white}",
+      "$description": "Page background: set body's background to it."
+    },
+    "text": {
+      "$value": "{color.gray.800}",
+      "$description": "Body text: set body's color to it."
+    },
     "text-muted": {
       "$value": "#636363",
       "$description": "Secondary text. At least 4.5:1 on bg, surface, surface-raised, surface-muted and surface-neutral."
@@ -34,6 +52,10 @@
     "text-error": {
       "$value": "#C0002F",
       "$description": "Error text: field errors, danger menu items, error alerts and tags. At least 4.5:1 on bg, surface and the 12% error tint."
+    },
+    "focus-ring": {
+      "$value": "{color.brand.primary}",
+      "$description": "Focus indicators: focus-visible outlines, and the border and halo of a focused input. Follows brand-primary. Keep it at least 3:1 against bg, surface, surface-raised, surface-hover and surface-active."
     },
     "text-inverse": {
       "$value": "{color.white}",
@@ -68,9 +90,25 @@
       "$value": "{color.gray.800}",
       "$description": "Inverted surface for tooltips and neutral toasts; pair with text-inverse."
     },
-    "border": { "$value": "{color.gray.300}" },
-    "on-primary": { "$value": "{color.white}" },
-    "on-secondary": { "$value": "{color.white}" },
-    "disabled": { "$value": "{color.gray.300}" }
+    "border": {
+      "$value": "{color.gray.300}",
+      "$description": "Borders of inputs, cards, tables and outline buttons."
+    },
+    "on-primary": {
+      "$value": "{color.white}",
+      "$description": "Text and icons on a brand-primary fill: primary buttons and badges, the current page, the active step, checkbox checks, the checked switch thumb. Keep it at least 4.5:1 on brand-primary."
+    },
+    "on-secondary": {
+      "$value": "{color.white}",
+      "$description": "Text on a brand-secondary fill: secondary buttons and badges. Keep it at least 4.5:1 on brand-secondary."
+    },
+    "disabled": {
+      "$value": "{color.gray.300}",
+      "$description": "For your own CSS; disabled components fade with opacity-disabled instead."
+    },
+    "backdrop": {
+      "$value": "rgba(0, 0, 0, 0.5)",
+      "$description": "Dims the page behind a dialog, drawer, command palette or the phone sidebar."
+    }
   }
 }

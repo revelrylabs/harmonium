@@ -13,6 +13,7 @@
  * - llms.txt, llms-full.txt (repo root; served from the docs site and copied
  *   into the npm package on pack)
  * - packages/harmonium/AGENTS.md
+ * - TOKENS.md (repo root): every --harmonium-* custom property in tokens.css
  * - the component table in README.md and the count and table in
  *   Introduction.mdx, and the dark-mode block in both (llm-docs/dark-mode.css)
  *
@@ -664,8 +665,74 @@ introMdx = region(
 introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:components */}', '{/* /generated:components */}', introRows)
 introMdx = region(introMdx, 'Introduction.mdx', '{/* generated:dark-mode */}', '{/* /generated:dark-mode */}', darkMode)
 
+/**
+ * TOKENS.md: every public `--harmonium-*` custom property in tokens.css, with
+ * its default. Apps theme Harmonium by overriding these names, so it doubles
+ * as the snapshot that makes removing or renaming one show up in review
+ * (`--check` fails until it's regenerated).
+ */
+const tokensPath = join(ROOT, 'TOKENS.md')
+const tokensCss = join(SRC, 'tokens', 'tokens.css')
+const tokenGroups: [title: string, test: RegExp][] = [
+  ['Colors', /^color-(?!white$|black$|gray-)/],
+  ['Gray scale', /^color-/],
+  ['Typography', /^(font|line-height)-/],
+  ['Spacing', /^spacing-/],
+  ['Radius', /^radius-/],
+  ['Shadows', /^shadow-/],
+  ['Motion', /^transition-/],
+  ['Layers', /^z-index-/],
+  ['Opacity', /^opacity-/],
+  ['Breakpoints', /^screen-/],
+]
+const tokens = existsSync(tokensCss)
+  ? [...readFileSync(tokensCss, 'utf8').matchAll(/^\s*--harmonium-([a-z0-9-]+):\s*(.*?);(?:\s*\/\*\*\s*(.*?)\s*\*\/)?$/gm)].map(
+      ([, name, value, description]) => ({name, value, description: description ?? ''}),
+    )
+  : []
+if (!tokens.length) problems.push('src/tokens/tokens.css: missing or empty. Run `pnpm --filter harmonium run tokens` first.')
+for (const t of tokens) {
+  if (!tokenGroups.some(([, test]) => test.test(t.name))) problems.push(`TOKENS.md: no group for --harmonium-${t.name}`)
+}
+const tokensMd = [
+  header,
+  '',
+  '# Design tokens',
+  '',
+  "Every `--harmonium-*` CSS custom property Harmonium defines, with its default value. Override them in your own CSS, after Harmonium's stylesheet, to theme every component: see [Theming](README.md#theming), and [Theming a Phoenix app](packages/harmonium_ex/README.md#theming).",
+  '',
+  'These names are public API: they are not removed or renamed within a major version, and a release that does says so in the changelog and in [MIGRATION.md](MIGRATION.md). Default values can change in any release; the changelog says when they do.',
+  '',
+  'A default of `var(--harmonium-…)` follows that token: set `--harmonium-color-brand-primary` on `:root` and `--harmonium-color-info`, `--harmonium-color-text-accent` and `--harmonium-color-focus-ring` follow it. The dark-mode block in the README sets its own values for the `bg`, `surface-*`, `text-*`, `border`, `focus-ring` and `disabled` tokens.',
+  ...tokenGroups.flatMap(([title, test]) => {
+    const rows = tokens.filter((t) => tokenGroups.find(([, g]) => g.test(t.name))?.[1] === test)
+    if (!rows.length) return []
+    return [
+      '',
+      `## ${title}`,
+      '',
+      '| Token | Default | Use |',
+      '|-------|---------|-----|',
+      ...rows.map((t) => `| \`--harmonium-${t.name}\` | \`${t.value}\` | ${t.description} |`),
+    ]
+  }),
+].join('\n')
+
+// Names that were in TOKENS.md and aren't in tokens.css any more.
+const listedTokens = existsSync(tokensPath)
+  ? [...readFileSync(tokensPath, 'utf8').matchAll(/^\| `--harmonium-([a-z0-9-]+)`/gm)].map((m) => m[1])
+  : []
+const removedTokens = tokens.length ? listedTokens.filter((name) => !tokens.some((t) => t.name === name)) : []
+if (removedTokens.length) {
+  console.error(
+    `Removed or renamed tokens: ${removedTokens.map((n) => `--harmonium-${n}`).join(', ')}.\n` +
+      'Apps that override them lose their overrides on upgrade: this needs a `major` changeset and a MIGRATION.md note (see CONTRIBUTING.md, "Design tokens").',
+  )
+}
+
 const outputs: Record<string, string> = {
   [join(PKG, 'components.json')]: JSON.stringify(manifest, null, 2) + '\n',
+  [tokensPath]: tidy(tokensMd),
   [join(ROOT, 'llms.txt')]: tidy(llmsTxt),
   [join(ROOT, 'llms-full.txt')]: tidy(llmsFullTxt),
   [join(PKG, 'AGENTS.md')]: tidy(agentsMd),

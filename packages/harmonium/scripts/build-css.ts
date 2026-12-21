@@ -1,7 +1,8 @@
 /**
  * Finish dist/ CSS after tsup:
  * - dist/index.css (harmonium/styles.css) gets the design tokens prepended,
- *   so the one documented import is enough to style components.
+ *   so the one documented import is enough to style components, without
+ *   their descriptions (those are in dist/tokens.css).
  * - dist/index.layer.css (harmonium/styles.layer.css) is the same CSS inside
  *   `@layer harmonium`, so any unlayered app CSS (including a single
  *   className) or a later-declared layer overrides it.
@@ -19,7 +20,12 @@ for (const file of readdirSync(join(DIST, 'components')).filter((f) => /\.css(\.
   rmSync(join(DIST, 'components', file))
 }
 
-const tokens = readFileSync(join(import.meta.dirname, '..', 'src', 'tokens', 'tokens.css'), 'utf8')
+// Token descriptions (`/** ... */` after a declaration) stay in dist/tokens.css
+// and TOKENS.md; the stylesheet apps load doesn't need them.
+const tokens = readFileSync(join(import.meta.dirname, '..', 'src', 'tokens', 'tokens.css'), 'utf8').replace(
+  / \/\*\*[^*]*\*\//g,
+  '',
+)
 const css = readFileSync(join(DIST, 'index.css'), 'utf8')
 
 if (css.includes('--harmonium-color-brand-primary:')) {

@@ -73,6 +73,12 @@
   background: var(--harmonium-color-brand-primary);
 }
 
+/* The thumb sits on the brand color, like a primary button's label. */
+.input:checked + .track .thumb,
+.track[data-checked] .thumb {
+  background: var(--harmonium-color-on-primary);
+}
+
 .root[data-size='sm'] .input:checked + .track .thumb,
 .root[data-size='sm'] .track[data-checked] .thumb {
   transform: translateX(14px);
@@ -90,7 +96,7 @@
 
 .input:focus-visible + .track,
 .track:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 

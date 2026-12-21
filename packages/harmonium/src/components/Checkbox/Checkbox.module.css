@@ -47,14 +47,14 @@
   display: block;
   width: 5px;
   height: 9px;
-  border: solid var(--harmonium-color-white);
+  border: solid var(--harmonium-color-on-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .input:focus-visible + .indicator,
 .indicator:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 

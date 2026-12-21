@@ -55,6 +55,7 @@
   background: transparent;
   color: var(--harmonium-color-text);
   cursor: pointer;
+  font-family: inherit;
   transition: background-color var(--harmonium-transition-duration-base) ease;
 }
 
@@ -70,7 +71,7 @@
 
 .menuButton:focus-visible,
 .closeButton:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -139,7 +140,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--harmonium-color-backdrop);
     z-index: var(--harmonium-z-index-modal);
     transition: opacity var(--harmonium-transition-duration-slow) ease;
   }

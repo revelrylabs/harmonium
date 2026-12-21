@@ -42,7 +42,21 @@
 .bar > .label {
   margin-top: 0;
   padding-right: var(--harmonium-spacing-xs);
-  color: var(--harmonium-color-white);
+}
+
+/*
+ * The label sits on the fill, so it takes the fill's "on" color. Status fills
+ * are too light for text (white on success is 3.1:1), so a bar with a label
+ * uses the darker text shade as its fill and the page background as the label
+ * color, like Badge: at least 4.5:1 in light and dark mode.
+ */
+.root[data-variant='primary'] .bar > .label { color: var(--harmonium-color-on-primary); }
+.root[data-variant='secondary'] .bar > .label { color: var(--harmonium-color-on-secondary); }
+.root[data-variant='success'] .bar:has(> .label) { background: var(--harmonium-color-text-success); }
+.root[data-variant='warning'] .bar:has(> .label) { background: var(--harmonium-color-text-warning); }
+.root[data-variant='error'] .bar:has(> .label) { background: var(--harmonium-color-text-error); }
+.root:is([data-variant='success'], [data-variant='warning'], [data-variant='error']) .bar > .label {
+  color: var(--harmonium-color-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

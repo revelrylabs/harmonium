@@ -1,8 +1,4 @@
 /* === Design Tokens === */
-/**
- * Do not edit directly, this file was auto-generated.
- */
-
 :root {
   --harmonium-color-white: #ffffff;
   --harmonium-color-black: #000000;
@@ -22,11 +18,12 @@
   --harmonium-color-success: #00a67f;
   --harmonium-color-warning: #d94011;
   --harmonium-color-error: #d10034;
-  --harmonium-color-text-muted: #636363; /** Secondary text. At least 4.5:1 on bg, surface, surface-raised, surface-muted and surface-neutral. */
-  --harmonium-color-text-placeholder: #767676; /** Input placeholders. At least 4.5:1 on surface and surface-raised. */
-  --harmonium-color-text-success: #047857; /** Success text (alerts, tags, stats). success is for fills and borders; this darker shade is at least 4.5:1 on bg, surface and the 12% success tint. */
-  --harmonium-color-text-warning: #b4340c; /** Warning text. At least 4.5:1 on bg, surface and the 12% warning tint. */
-  --harmonium-color-text-error: #c0002f; /** Error text: field errors, danger menu items, error alerts and tags. At least 4.5:1 on bg, surface and the 12% error tint. */
+  --harmonium-color-text-muted: #636363;
+  --harmonium-color-text-placeholder: #767676;
+  --harmonium-color-text-success: #047857;
+  --harmonium-color-text-warning: #b4340c;
+  --harmonium-color-text-error: #c0002f;
+  --harmonium-color-backdrop: rgba(0, 0, 0, 0.5);
   --harmonium-opacity-disabled: 0.4;
   --harmonium-z-index-dropdown: 100;
   --harmonium-z-index-sticky: 200;
@@ -81,23 +78,23 @@
   --harmonium-color-info: var(--harmonium-color-brand-primary);
   --harmonium-color-bg: var(--harmonium-color-white);
   --harmonium-color-text: var(--harmonium-color-gray-800);
-  --harmonium-color-text-accent: var(--harmonium-color-brand-primary); /** Brand-colored text: active nav items, selected tabs, toggles and options, info alerts, primary text. At least 4.5:1 on bg, surface, surface-raised and their 10% brand tint. */
-  --harmonium-color-text-accent-secondary: var(--harmonium-color-brand-secondary); /** Secondary-brand text, such as secondary tags. At least 4.5:1 on bg, surface, surface-raised and their 12% tint. */
-  --harmonium-color-text-inverse: var(--harmonium-color-white); /** Text on surface-inverse (tooltips, neutral toasts). */
+  --harmonium-color-text-accent: var(--harmonium-color-brand-primary);
+  --harmonium-color-text-accent-secondary: var(--harmonium-color-brand-secondary);
+  --harmonium-color-focus-ring: var(--harmonium-color-brand-primary);
+  --harmonium-color-text-inverse: var(--harmonium-color-white);
   --harmonium-color-surface: var(--harmonium-color-white);
-  --harmonium-color-surface-raised: var(--harmonium-color-white); /** Floating layers: menus, popovers, dropdown lists, dialogs, drawers. */
-  --harmonium-color-surface-muted: var(--harmonium-color-gray-50); /** Subdued fill: filled cards, striped rows, segmented-control tracks, stepper buttons. */
-  --harmonium-color-surface-hover: var(--harmonium-color-gray-50); /** Hover background for items on surface or surface-raised. */
-  --harmonium-color-surface-active: var(--harmonium-color-gray-100); /** Pressed background, and hover on surface-muted. */
-  --harmonium-color-surface-neutral: var(--harmonium-color-gray-100); /** Neutral chips and placeholders: neutral badges/tags, skeletons, progress tracks, avatars. */
-  --harmonium-color-surface-strong: var(--harmonium-color-gray-200); /** Stronger neutral fill: slider/switch tracks, spinner ring, pending stepper connector. */
-  --harmonium-color-surface-inverse: var(--harmonium-color-gray-800); /** Inverted surface for tooltips and neutral toasts; pair with text-inverse. */
+  --harmonium-color-surface-raised: var(--harmonium-color-white);
+  --harmonium-color-surface-muted: var(--harmonium-color-gray-50);
+  --harmonium-color-surface-hover: var(--harmonium-color-gray-50);
+  --harmonium-color-surface-active: var(--harmonium-color-gray-100);
+  --harmonium-color-surface-neutral: var(--harmonium-color-gray-100);
+  --harmonium-color-surface-strong: var(--harmonium-color-gray-200);
+  --harmonium-color-surface-inverse: var(--harmonium-color-gray-800);
   --harmonium-color-border: var(--harmonium-color-gray-300);
   --harmonium-color-on-primary: var(--harmonium-color-white);
   --harmonium-color-on-secondary: var(--harmonium-color-white);
   --harmonium-color-disabled: var(--harmonium-color-gray-300);
 }
-
 
 /* === Accordion === */
 .hm-accordion {
@@ -144,7 +141,7 @@
 }
 
 .hm-accordion-trigger:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -170,7 +167,6 @@
     transition: none;
   }
 }
-
 
 /* === Alert === */
 .hm-alert {
@@ -216,6 +212,7 @@
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-lg);
   line-height: 1;
   opacity: 0.7;
@@ -233,7 +230,6 @@
   opacity: 1;
 }
 
-
 /* === AppShell === */
 .hm-app-shell {
   display: grid;
@@ -246,7 +242,6 @@
   min-height: 100vh;
 }
 
-/* Collapsed: a narrow icon rail (matches Sidebar's collapsed width) */
 .hm-app-shell[data-sidebar-collapsed] {
   grid-template-columns: 60px 1fr;
 }
@@ -277,7 +272,6 @@
   padding: var(--harmonium-spacing-md);
 }
 
-/* Open and close the sidebar drawer; shown only below md */
 .hm-app-shell-menu-button,
 .hm-app-shell-close-button {
   display: none;
@@ -292,6 +286,7 @@
   background: transparent;
   color: var(--harmonium-color-text);
   cursor: pointer;
+  font-family: inherit;
   transition: background-color var(--harmonium-transition-duration-base) ease;
 }
 
@@ -307,16 +302,14 @@
 
 .hm-app-shell-menu-button:focus-visible,
 .hm-app-shell-close-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
-/* Behind the open drawer, below md only */
 .hm-app-shell-backdrop {
   display: none;
 }
 
-/* Below the md breakpoint; 767.98px so it doesn't overlap `min-width: 768px` rules */
 @media (max-width: 767.98px) {
   .hm-app-shell,
   .hm-app-shell[data-sidebar-collapsed] {
@@ -332,7 +325,6 @@
     display: inline-flex;
   }
 
-  /* The sidebar is an off-canvas drawer, shown while it has data-open */
   .hm-app-shell-sidebar {
     display: none;
   }
@@ -359,7 +351,6 @@
     transform: translateX(-100%);
   }
 
-  /* The Sidebar fills the drawer's height, and narrows with it */
   .hm-app-shell-sidebar > * {
     flex: 1 0 auto;
     max-width: 100%;
@@ -376,7 +367,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--harmonium-color-backdrop);
     z-index: var(--harmonium-z-index-modal);
     transition: opacity var(--harmonium-transition-duration-slow) ease;
   }
@@ -397,7 +388,6 @@
     transition: none;
   }
 }
-
 
 /* === Avatar === */
 .hm-avatar {
@@ -452,7 +442,6 @@
   text-transform: uppercase;
   user-select: none;
 }
-
 
 /* === Badge === */
 .hm-badge {
@@ -510,7 +499,6 @@
   color: var(--harmonium-color-text);
 }
 
-
 /* === Breadcrumbs === */
 .hm-breadcrumbs {
   font-size: var(--harmonium-font-size-sm);
@@ -547,7 +535,7 @@
 }
 
 .hm-breadcrumbs-link:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -561,7 +549,6 @@
     transition: none;
   }
 }
-
 
 /* === Button === */
 .hm-button {
@@ -586,11 +573,10 @@
 }
 
 .hm-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
-/* Variants */
 .hm-button[data-variant='primary'] {
   background: var(--harmonium-color-brand-primary);
   color: var(--harmonium-color-on-primary);
@@ -647,7 +633,6 @@
   background: var(--harmonium-color-surface-active);
 }
 
-/* Sizes */
 .hm-button[data-size='sm'] {
   padding: var(--harmonium-spacing-xs) var(--harmonium-spacing-sm);
   font-size: var(--harmonium-font-size-sm);
@@ -658,13 +643,11 @@
   font-size: var(--harmonium-font-size-md);
 }
 
-/* States */
 .hm-button:disabled {
   opacity: var(--harmonium-opacity-disabled);
   cursor: not-allowed;
 }
 
-/* A link can't be :disabled (harmonium_ex renders this for a disabled link) */
 a.hm-button[aria-disabled='true'] {
   opacity: var(--harmonium-opacity-disabled);
   pointer-events: none;
@@ -679,7 +662,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Card === */
 .hm-card {
@@ -738,7 +720,6 @@ a.hm-button[aria-disabled='true'] {
   border-top: 1px solid var(--harmonium-color-border);
 }
 
-
 /* === Checkbox === */
 .hm-checkbox {
   display: inline-flex;
@@ -756,12 +737,6 @@ a.hm-button[aria-disabled='true'] {
   height: 0;
 }
 
-/*
- * The React component renders Base UI's checkbox: `.indicator` is the
- * `<span role="checkbox">` and carries data-checked/data-disabled. Plain-HTML
- * markup uses a native `<input class="…-input">` followed by the indicator.
- * Every state rule accepts both.
- */
 .hm-checkbox-indicator {
   display: inline-flex;
   align-items: center;
@@ -789,14 +764,14 @@ a.hm-button[aria-disabled='true'] {
   display: block;
   width: 5px;
   height: 9px;
-  border: solid var(--harmonium-color-white);
+  border: solid var(--harmonium-color-on-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .hm-checkbox-input:focus-visible + .hm-checkbox-indicator,
 .hm-checkbox-indicator:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -824,7 +799,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Combobox === */
 .hm-combobox {
   position: relative;
@@ -849,10 +823,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-combobox-input:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-combobox-input::placeholder {
@@ -891,7 +864,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-combobox-option:hover,
 .hm-combobox-option[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
-  /* Focus stays in the input: forced-colors mode paints this instead */
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
@@ -919,11 +891,6 @@ a.hm-button[aria-disabled='true'] {
   text-align: center;
 }
 
-/*
- * Popup wrappers rendered by the React component (Base UI positions them
- * against the input). `.list` and `.empty` stay absolutely positioned for
- * plain-HTML usage; inside the positioner they flow normally instead.
- */
 .hm-combobox-positioner {
   z-index: var(--harmonium-z-index-dropdown);
   width: var(--anchor-width);
@@ -933,7 +900,6 @@ a.hm-button[aria-disabled='true'] {
   display: none;
 }
 
-/* Base UI keeps the empty-state live region mounted; collapse it while blank */
 .hm-combobox-positioner .hm-combobox-empty:empty {
   margin: 0;
   padding: 0;
@@ -957,7 +923,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === CommandPalette === */
 .hm-command-palette-overlay {
   position: fixed;
@@ -966,7 +931,7 @@ a.hm-button[aria-disabled='true'] {
   align-items: flex-start;
   justify-content: center;
   padding-top: 20vh;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--harmonium-color-backdrop);
   z-index: var(--harmonium-z-index-modal);
 }
 
@@ -991,7 +956,6 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-command-palette-input:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
@@ -1006,7 +970,6 @@ a.hm-button[aria-disabled='true'] {
   padding: var(--harmonium-spacing-xs) 0;
 }
 
-/* No results: the list is empty and .empty (after it) shows instead */
 .hm-command-palette-list:empty {
   padding: 0;
 }
@@ -1030,7 +993,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-command-palette-item:hover,
 .hm-command-palette-item[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
-  /* Focus stays in the input: forced-colors mode paints this instead */
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
@@ -1048,10 +1010,8 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Container === */
 .hm-container {
-  /* width: 100% includes the padding, so a padded container fits its parent */
   box-sizing: border-box;
   width: 100%;
   margin-left: auto;
@@ -1069,7 +1029,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-container[data-padding='md'] { padding-left: var(--harmonium-spacing-md); padding-right: var(--harmonium-spacing-md); }
 .hm-container[data-padding='lg'] { padding-left: var(--harmonium-spacing-lg); padding-right: var(--harmonium-spacing-lg); }
 
-/* sm (640px) */
 @media (min-width: 640px) {
   .hm-container[data-size-sm='sm'] { max-width: var(--harmonium-screen-sm); }
   .hm-container[data-size-sm='md'] { max-width: var(--harmonium-screen-md); }
@@ -1082,7 +1041,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-container[data-padding-sm='lg'] { padding-left: var(--harmonium-spacing-lg); padding-right: var(--harmonium-spacing-lg); }
 }
 
-/* md (768px) */
 @media (min-width: 768px) {
   .hm-container[data-size-md='sm'] { max-width: var(--harmonium-screen-sm); }
   .hm-container[data-size-md='md'] { max-width: var(--harmonium-screen-md); }
@@ -1095,7 +1053,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-container[data-padding-md='lg'] { padding-left: var(--harmonium-spacing-lg); padding-right: var(--harmonium-spacing-lg); }
 }
 
-/* lg (1024px) */
 @media (min-width: 1024px) {
   .hm-container[data-size-lg='sm'] { max-width: var(--harmonium-screen-sm); }
   .hm-container[data-size-lg='md'] { max-width: var(--harmonium-screen-md); }
@@ -1108,7 +1065,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-container[data-padding-lg='lg'] { padding-left: var(--harmonium-spacing-lg); padding-right: var(--harmonium-spacing-lg); }
 }
 
-/* xl (1280px) */
 @media (min-width: 1280px) {
   .hm-container[data-size-xl='sm'] { max-width: var(--harmonium-screen-sm); }
   .hm-container[data-size-xl='md'] { max-width: var(--harmonium-screen-md); }
@@ -1121,7 +1077,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-container[data-padding-xl='lg'] { padding-left: var(--harmonium-spacing-lg); padding-right: var(--harmonium-spacing-lg); }
 }
 
-
 /* === DataGrid === */
 .hm-data-grid-wrapper {
   overflow-x: auto;
@@ -1129,7 +1084,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-data-grid-wrapper:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1169,7 +1124,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-data-grid-sort-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1195,7 +1150,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-data-grid[data-hoverable] .hm-data-grid-body .hm-data-grid-row:hover {
   background: var(--harmonium-color-surface-hover);
 }
-
 
 /* === DatePicker === */
 .hm-date-picker {
@@ -1228,10 +1182,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-date-picker:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-date-picker[aria-invalid='true'] {
@@ -1253,7 +1206,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Dialog === */
 .hm-dialog-overlay {
   position: fixed;
@@ -1261,7 +1213,7 @@ a.hm-button[aria-disabled='true'] {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--harmonium-color-backdrop);
   z-index: var(--harmonium-z-index-modal);
   padding: var(--harmonium-spacing-md);
 }
@@ -1305,13 +1257,11 @@ a.hm-button[aria-disabled='true'] {
   border-top: 1px solid var(--harmonium-color-border);
 }
 
-
 /* === Drawer === */
 .hm-drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  /* Same layer as Dialog, so whichever opened last (rendered later) is on top. */
+  background: var(--harmonium-color-backdrop);
   z-index: var(--harmonium-z-index-modal);
 }
 
@@ -1333,7 +1283,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-drawer[data-size='sm'] { width: 280px; }
 .hm-drawer[data-size='md'] { width: 400px; }
 .hm-drawer[data-size='lg'] { width: 560px; }
-
 
 /* === EmptyState === */
 .hm-empty-state {
@@ -1420,7 +1369,6 @@ a.hm-button[aria-disabled='true'] {
   margin-top: var(--harmonium-spacing-sm);
 }
 
-
 /* === Field === */
 .hm-field {
   display: flex;
@@ -1450,7 +1398,6 @@ a.hm-button[aria-disabled='true'] {
   margin: 0;
 }
 
-
 /* === FileUpload === */
 .hm-file-upload {
   display: flex;
@@ -1472,7 +1419,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-file-upload:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -1511,7 +1458,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Grid === */
 .hm-grid {
   display: grid;
@@ -1533,7 +1479,6 @@ a.hm-button[aria-disabled='true'] {
   grid-column: var(--col-span, auto);
 }
 
-/* sm (640px) */
 @media (min-width: 640px) {
   .hm-grid[data-responsive-columns] {
     grid-template-columns: var(--grid-columns-sm, var(--grid-columns, repeat(12, 1fr)));
@@ -1552,7 +1497,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-/* md (768px) */
 @media (min-width: 768px) {
   .hm-grid[data-responsive-columns] {
     grid-template-columns: var(--grid-columns-md, var(--grid-columns-sm, var(--grid-columns, repeat(12, 1fr))));
@@ -1571,7 +1515,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-/* lg (1024px) */
 @media (min-width: 1024px) {
   .hm-grid[data-responsive-columns] {
     grid-template-columns: var(--grid-columns-lg, var(--grid-columns-md, var(--grid-columns-sm, var(--grid-columns, repeat(12, 1fr)))));
@@ -1590,7 +1533,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-/* xl (1280px) */
 @media (min-width: 1280px) {
   .hm-grid[data-responsive-columns] {
     grid-template-columns: var(--grid-columns-xl, var(--grid-columns-lg, var(--grid-columns-md, var(--grid-columns-sm, var(--grid-columns, repeat(12, 1fr))))));
@@ -1608,7 +1550,6 @@ a.hm-button[aria-disabled='true'] {
     grid-column: var(--col-span-xl, var(--col-span-lg, var(--col-span-md, var(--col-span-sm, var(--col-span, auto)))));
   }
 }
-
 
 /* === Group === */
 .hm-group {
@@ -1640,7 +1581,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-group[data-grow]:not(:where([data-grow='false'])) > * { flex: 1; }
 .hm-group[data-grow='false'] > * { flex: initial; }
 
-/* sm (640px) */
 @media (min-width: 640px) {
   .hm-group[data-gap-sm='xs'] { gap: var(--harmonium-spacing-xs); }
   .hm-group[data-gap-sm='sm'] { gap: var(--harmonium-spacing-sm); }
@@ -1662,7 +1602,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-group[data-grow-sm='false'] > * { flex: initial; }
 }
 
-/* md (768px) */
 @media (min-width: 768px) {
   .hm-group[data-gap-md='xs'] { gap: var(--harmonium-spacing-xs); }
   .hm-group[data-gap-md='sm'] { gap: var(--harmonium-spacing-sm); }
@@ -1684,7 +1623,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-group[data-grow-md='false'] > * { flex: initial; }
 }
 
-/* lg (1024px) */
 @media (min-width: 1024px) {
   .hm-group[data-gap-lg='xs'] { gap: var(--harmonium-spacing-xs); }
   .hm-group[data-gap-lg='sm'] { gap: var(--harmonium-spacing-sm); }
@@ -1706,7 +1644,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-group[data-grow-lg='false'] > * { flex: initial; }
 }
 
-/* xl (1280px) */
 @media (min-width: 1280px) {
   .hm-group[data-gap-xl='xs'] { gap: var(--harmonium-spacing-xs); }
   .hm-group[data-gap-xl='sm'] { gap: var(--harmonium-spacing-sm); }
@@ -1727,7 +1664,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-group[data-grow-xl]:not(:where([data-grow-xl='false'])) > * { flex: 1; }
   .hm-group[data-grow-xl='false'] > * { flex: initial; }
 }
-
 
 /* === Input === */
 .hm-input {
@@ -1760,10 +1696,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-input:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-input[aria-invalid='true'] {
@@ -1788,7 +1723,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Menu === */
 .hm-menu {
@@ -1816,7 +1750,6 @@ a.hm-button[aria-disabled='true'] {
   font-size: var(--harmonium-font-size-sm);
   color: var(--harmonium-color-text);
   text-align: left;
-  /* Items can be links (plain HTML, harmonium_ex) */
   text-decoration: none;
   transition: background-color var(--harmonium-transition-duration-fast) ease;
 }
@@ -1831,7 +1764,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-menu-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -1865,7 +1798,6 @@ a.hm-button[aria-disabled='true'] {
   letter-spacing: 0.05em;
 }
 
-/* Dropdown (React `trigger` prop): Base UI positions this wrapper next to the trigger. */
 .hm-menu-positioner {
   z-index: var(--harmonium-z-index-popover);
 }
@@ -1880,7 +1812,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === MultiSelect === */
 .hm-multi-select {
@@ -1908,10 +1839,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-multi-select-control:focus-within {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-multi-select-tag {
@@ -1934,6 +1864,7 @@ a.hm-button[aria-disabled='true'] {
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
   color: var(--harmonium-color-text-muted);
   padding: 0;
@@ -1949,7 +1880,6 @@ a.hm-button[aria-disabled='true'] {
   flex: 1;
   min-width: 60px;
   border: none;
-  /* The focus ring is drawn on .control (:focus-within) */
   outline: none;
   background: transparent;
   font-family: inherit;
@@ -1992,16 +1922,10 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-multi-select-option[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
-  /* Focus stays in the input: forced-colors mode paints this instead */
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
 
-/*
- * Popup wrappers rendered by the React component (Base UI positions them
- * against the control). `.list` stays absolutely positioned for plain-HTML
- * usage; inside the positioner it flows normally instead.
- */
 .hm-multi-select-positioner {
   z-index: var(--harmonium-z-index-dropdown);
   width: var(--anchor-width);
@@ -2019,12 +1943,6 @@ a.hm-button[aria-disabled='true'] {
   position: static;
 }
 
-/*
- * Status message (no matches, loading) for the plain-HTML and Phoenix
- * MultiSelect, which search on the server. React's MultiSelect hides its
- * popup when nothing matches instead. It is a live region, so it stays
- * rendered and collapses while blank.
- */
 .hm-multi-select-empty {
   margin: var(--harmonium-spacing-xs) 0 0;
   padding: var(--harmonium-spacing-md);
@@ -2051,7 +1969,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === NumberInput === */
 .hm-number-input {
   display: inline-flex;
@@ -2062,15 +1979,13 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-number-input:focus-within {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-number-input-input {
   border: none;
-  /* The focus ring is drawn on .root (:focus-within) */
   outline: none;
   text-align: center;
   font-family: inherit;
@@ -2139,7 +2054,6 @@ a.hm-button[aria-disabled='true'] {
   background: var(--harmonium-color-surface-active);
 }
 
-/* Base UI keeps read-only steppers focusable: they get aria-disabled instead. */
 .hm-number-input-button:disabled,
 .hm-number-input-button[aria-disabled='true'] {
   opacity: var(--harmonium-opacity-disabled);
@@ -2151,7 +2065,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Pagination === */
 .hm-pagination {
@@ -2173,7 +2086,6 @@ a.hm-button[aria-disabled='true'] {
   color: var(--harmonium-color-text);
   font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
-  /* Page links (plain HTML, harmonium_ex) */
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -2181,7 +2093,6 @@ a.hm-button[aria-disabled='true'] {
     border-color var(--harmonium-transition-duration-fast) ease;
 }
 
-/* Not the current page: its text would lose contrast on the hover color */
 .hm-pagination-button:hover:not(:disabled, [data-active]) {
   background: var(--harmonium-color-surface-hover);
 }
@@ -2198,7 +2109,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-pagination-button:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -2218,7 +2129,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Popover === */
 .hm-popover {
   position: relative;
@@ -2229,7 +2139,6 @@ a.hm-button[aria-disabled='true'] {
   cursor: pointer;
 }
 
-/* React: Base UI positions this wrapper next to the trigger (in a portal). */
 .hm-popover-positioner {
   z-index: var(--harmonium-z-index-popover);
 }
@@ -2249,10 +2158,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-popover-content[data-side='left'] { margin-right: var(--harmonium-spacing-xs); }
 .hm-popover-content[data-side='right'] { margin-left: var(--harmonium-spacing-xs); }
 
-/*
- * Plain HTML: content placed inside the root is positioned with CSS.
- * (The React component portals it, so these rules don't apply there.)
- */
 .hm-popover .hm-popover-content {
   position: absolute;
 }
@@ -2281,26 +2186,14 @@ a.hm-button[aria-disabled='true'] {
   transform: translateY(-50%);
 }
 
-/*
- * Plain HTML with harmonium.js: the script places the .positioner wrapper
- * (position: fixed, kept on screen), so the content inside it is not offset
- * again by the rules above.
- */
 .hm-popover .hm-popover-positioner .hm-popover-content {
   position: static;
   transform: none;
 }
 
-
 /* === PricingTable === */
 .hm-pricing-table {
   display: grid;
-  /*
-   * Up to --pricing-columns columns (unset: as many as fit), each at least
-   * 260px (or the full width when narrower), wrapping onto more rows as the
-   * container shrinks instead of overflowing it. (The 1px absorbs rounding,
-   * so exactly N columns still fit.)
-   */
   --hm-pricing-gap: var(--harmonium-spacing-md);
   grid-template-columns: repeat(
     auto-fit,
@@ -2403,7 +2296,6 @@ a.hm-button[aria-disabled='true'] {
   padding: var(--harmonium-spacing-md) var(--harmonium-spacing-lg) var(--harmonium-spacing-lg);
 }
 
-
 /* === Progress === */
 .hm-progress {
   width: 100%;
@@ -2428,7 +2320,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-progress[data-variant='warning'] .hm-progress-bar { background: var(--harmonium-color-warning); }
 .hm-progress[data-variant='error'] .hm-progress-bar { background: var(--harmonium-color-error); }
 
-/* Rendered after the progressbar (a sibling of .root), right-aligned below it */
 .hm-progress-label {
   display: block;
   margin-top: var(--harmonium-spacing-xs);
@@ -2439,7 +2330,6 @@ a.hm-button[aria-disabled='true'] {
   white-space: nowrap;
 }
 
-/* Older markup with the label inside the bar */
 .hm-progress-bar:has(> .hm-progress-label) {
   display: flex;
   align-items: center;
@@ -2449,7 +2339,15 @@ a.hm-button[aria-disabled='true'] {
 .hm-progress-bar > .hm-progress-label {
   margin-top: 0;
   padding-right: var(--harmonium-spacing-xs);
-  color: var(--harmonium-color-white);
+}
+
+.hm-progress[data-variant='primary'] .hm-progress-bar > .hm-progress-label { color: var(--harmonium-color-on-primary); }
+.hm-progress[data-variant='secondary'] .hm-progress-bar > .hm-progress-label { color: var(--harmonium-color-on-secondary); }
+.hm-progress[data-variant='success'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-success); }
+.hm-progress[data-variant='warning'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-warning); }
+.hm-progress[data-variant='error'] .hm-progress-bar:has(> .hm-progress-label) { background: var(--harmonium-color-text-error); }
+.hm-progress:is([data-variant='success'], [data-variant='warning'], [data-variant='error']) .hm-progress-bar > .hm-progress-label {
+  color: var(--harmonium-color-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2457,7 +2355,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Radio === */
 .hm-radio-group {
@@ -2496,13 +2393,6 @@ a.hm-button[aria-disabled='true'] {
   height: 0;
 }
 
-/*
- * Inside a RadioGroup the React component renders Base UI's radio:
- * `.indicator` is the `<span role="radio">` and carries
- * data-checked/data-disabled. Plain-HTML markup (and a Radio outside a group)
- * uses a native `<input class="…-input">` followed by the indicator. Every
- * state rule accepts both.
- */
 .hm-radio-indicator {
   display: inline-flex;
   align-items: center;
@@ -2534,7 +2424,7 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-radio-input:focus-visible + .hm-radio-indicator,
 .hm-radio-indicator:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -2562,7 +2452,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Select === */
 .hm-select {
   display: block;
@@ -2577,7 +2466,6 @@ a.hm-button[aria-disabled='true'] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23818181'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
-  /* Room for the chevron: the size rules below set the other sides only. */
   padding-right: 32px;
   cursor: pointer;
   transition:
@@ -2603,16 +2491,14 @@ a.hm-button[aria-disabled='true'] {
   font-size: var(--harmonium-font-size-md);
 }
 
-/* The empty placeholder option is selected */
 .hm-select:has(> option[value='']:checked) {
   color: var(--harmonium-color-text-placeholder);
 }
 
 .hm-select:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-select[aria-invalid='true'] {
@@ -2633,7 +2519,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Separator === */
 .hm-separator {
@@ -2665,10 +2550,7 @@ a.hm-button[aria-disabled='true'] {
 .hm-separator[data-orientation='vertical'][data-spacing='lg'] { margin: 0 var(--harmonium-spacing-lg); }
 .hm-separator[data-orientation='vertical'][data-spacing='xl'] { margin: 0 var(--harmonium-spacing-xl); }
 
-
 /* === Show === */
-/* above: hidden by default, shown at breakpoint and above */
-
 .hm-show[data-above='sm'] { display: none; }
 .hm-show[data-above='md'] { display: none; }
 .hm-show[data-above='lg'] { display: none; }
@@ -2690,8 +2572,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-show[data-above='xl'] { display: block; }
 }
 
-/* below: shown by default, hidden at breakpoint and above */
-
 @media (min-width: 640px) {
   .hm-show[data-below='sm'] { display: none; }
 }
@@ -2707,7 +2587,6 @@ a.hm-button[aria-disabled='true'] {
 @media (min-width: 1280px) {
   .hm-show[data-below='xl'] { display: none; }
 }
-
 
 /* === Sidebar === */
 .hm-sidebar {
@@ -2801,7 +2680,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-sidebar-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -2820,7 +2699,6 @@ a.hm-button[aria-disabled='true'] {
   text-overflow: ellipsis;
 }
 
-/* Visually hidden, so collapsed items keep their accessible name */
 .hm-sidebar[data-collapsed] .hm-sidebar-item-label {
   position: absolute;
   width: 1px;
@@ -2844,7 +2722,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Skeleton === */
 .hm-skeleton {
@@ -2881,7 +2758,6 @@ a.hm-button[aria-disabled='true'] {
     animation: none;
   }
 }
-
 
 /* === Slider === */
 .hm-slider {
@@ -2935,7 +2811,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-slider-input:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -2952,12 +2828,6 @@ a.hm-button[aria-disabled='true'] {
   text-align: right;
 }
 
-/*
- * The React component renders Base UI's slider: `.control` > `.track` >
- * `.thumb` (Base UI positions the thumb inline; a visually hidden range input
- * inside it carries the value). The `.input` rules above remain for plain-HTML
- * markup that uses a native `<input type="range">`.
- */
 .hm-slider-control {
   flex: 1;
   display: flex;
@@ -3003,7 +2873,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-slider-thumb:has(:focus-visible) {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3011,7 +2881,6 @@ a.hm-button[aria-disabled='true'] {
   opacity: var(--harmonium-opacity-disabled);
   cursor: not-allowed;
 }
-
 
 /* === Spinner === */
 .hm-spinner {
@@ -3051,13 +2920,11 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-/* Keep a slow spin so the busy state still reads, without fast motion. */
 @media (prefers-reduced-motion: reduce) {
   .hm-spinner-circle {
     animation-duration: 1.5s;
   }
 }
-
 
 /* === Stack === */
 .hm-stack {
@@ -3087,7 +2954,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-stack[data-wrap]:not(:where([data-wrap='false'])) { flex-wrap: wrap; }
 .hm-stack[data-wrap='false'] { flex-wrap: nowrap; }
 
-/* sm (640px) */
 @media (min-width: 640px) {
   .hm-stack[data-direction-sm='vertical'] { flex-direction: column; }
   .hm-stack[data-direction-sm='horizontal'] { flex-direction: row; }
@@ -3109,7 +2975,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-stack[data-wrap-sm='false'] { flex-wrap: nowrap; }
 }
 
-/* md (768px) */
 @media (min-width: 768px) {
   .hm-stack[data-direction-md='vertical'] { flex-direction: column; }
   .hm-stack[data-direction-md='horizontal'] { flex-direction: row; }
@@ -3131,7 +2996,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-stack[data-wrap-md='false'] { flex-wrap: nowrap; }
 }
 
-/* lg (1024px) */
 @media (min-width: 1024px) {
   .hm-stack[data-direction-lg='vertical'] { flex-direction: column; }
   .hm-stack[data-direction-lg='horizontal'] { flex-direction: row; }
@@ -3153,7 +3017,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-stack[data-wrap-lg='false'] { flex-wrap: nowrap; }
 }
 
-/* xl (1280px) */
 @media (min-width: 1280px) {
   .hm-stack[data-direction-xl='vertical'] { flex-direction: column; }
   .hm-stack[data-direction-xl='horizontal'] { flex-direction: row; }
@@ -3174,7 +3037,6 @@ a.hm-button[aria-disabled='true'] {
   .hm-stack[data-wrap-xl]:not(:where([data-wrap-xl='false'])) { flex-wrap: wrap; }
   .hm-stack[data-wrap-xl='false'] { flex-wrap: nowrap; }
 }
-
 
 /* === Stat === */
 .hm-stat {
@@ -3235,7 +3097,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-stat-change[data-trend='neutral'] {
   color: var(--harmonium-color-text-muted);
 }
-
 
 /* === Stepper === */
 .hm-stepper {
@@ -3335,7 +3196,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Switch === */
 .hm-switch {
   display: inline-flex;
@@ -3352,12 +3212,6 @@ a.hm-button[aria-disabled='true'] {
   height: 0;
 }
 
-/*
- * The React component renders Base UI's switch: `.track` is the
- * `<span role="switch">` and carries data-checked/data-disabled. Plain-HTML
- * markup uses a native `<input class="…-input">` followed by the track.
- * Every state rule accepts both.
- */
 .hm-switch-track {
   position: relative;
   display: inline-flex;
@@ -3412,6 +3266,11 @@ a.hm-button[aria-disabled='true'] {
   background: var(--harmonium-color-brand-primary);
 }
 
+.hm-switch-input:checked + .hm-switch-track .hm-switch-thumb,
+.hm-switch-track[data-checked] .hm-switch-thumb {
+  background: var(--harmonium-color-on-primary);
+}
+
 .hm-switch[data-size='sm'] .hm-switch-input:checked + .hm-switch-track .hm-switch-thumb,
 .hm-switch[data-size='sm'] .hm-switch-track[data-checked] .hm-switch-thumb {
   transform: translateX(14px);
@@ -3429,7 +3288,7 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-switch-input:focus-visible + .hm-switch-track,
 .hm-switch-track:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3459,7 +3318,6 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Table === */
 .hm-table {
   width: 100%;
@@ -3473,7 +3331,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-table-responsive:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3503,12 +3361,6 @@ a.hm-button[aria-disabled='true'] {
   background: var(--harmonium-color-surface-hover);
 }
 
-/*
- * Plain-HTML and Phoenix table extras; React's Table doesn't render these.
- * The empty-state row sits in its own <tbody> right after the body and shows
- * only while the body has no rows, so a LiveView stream shows it again once
- * its last row is deleted.
- */
 .hm-table-body:has(> .hm-table-row) + .hm-table-empty {
   display: none;
 }
@@ -3519,16 +3371,10 @@ a.hm-button[aria-disabled='true'] {
   text-align: center;
 }
 
-/* Rows that respond to a click (Phoenix `row_click`) */
 .hm-table-row[data-clickable] {
   cursor: pointer;
 }
 
-/*
- * Header text for screen readers only (e.g. the actions column's name). Not
- * absolutely positioned: that would escape the scroll container and widen
- * the page.
- */
 .hm-table-visually-hidden {
   display: inline-block;
   width: 1px;
@@ -3539,11 +3385,6 @@ a.hm-button[aria-disabled='true'] {
   white-space: nowrap;
 }
 
-/*
- * The first cell's link or button in a clickable row (Phoenix `row_navigate`,
- * `row_patch`, `row_click`), so keyboard and screen reader users can open
- * the row too.
- */
 .hm-table-row-link {
   padding: 0;
   border: 0;
@@ -3562,10 +3403,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-table-row-link:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
-
 
 /* === Tabs === */
 .hm-tabs {
@@ -3606,7 +3446,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-tabs-trigger:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
 }
 
@@ -3615,7 +3455,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-tabs-content:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -3624,7 +3464,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Tag === */
 .hm-tag {
@@ -3703,6 +3542,7 @@ a.hm-button[aria-disabled='true'] {
   cursor: pointer;
   padding: 0;
   margin-left: 2px;
+  font-family: inherit;
   font-size: inherit;
   line-height: 1;
   color: inherit;
@@ -3719,7 +3559,6 @@ a.hm-button[aria-disabled='true'] {
   outline-offset: 1px;
   opacity: 1;
 }
-
 
 /* === Textarea === */
 .hm-textarea {
@@ -3741,10 +3580,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-textarea:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-textarea[aria-invalid='true'] {
@@ -3769,7 +3607,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === TimePicker === */
 .hm-time-picker {
@@ -3802,10 +3639,9 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-time-picker:focus {
-  /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .hm-time-picker[aria-invalid='true'] {
@@ -3826,7 +3662,6 @@ a.hm-button[aria-disabled='true'] {
     transition: none;
   }
 }
-
 
 /* === Toast === */
 .hm-toast-container {
@@ -3859,14 +3694,12 @@ a.hm-button[aria-disabled='true'] {
     transform var(--harmonium-transition-duration-base) ease;
 }
 
-/* Enter / exit (set by the React component while a toast mounts or closes) */
 .hm-toast-toast[data-starting-style],
 .hm-toast-toast[data-ending-style] {
   opacity: 0;
   transform: translateY(0.5rem);
 }
 
-/* Swipe to dismiss */
 .hm-toast-toast[data-swiping] {
   transition: none;
   transform: translate(var(--toast-swipe-movement-x), var(--toast-swipe-movement-y));
@@ -3909,6 +3742,7 @@ a.hm-button[aria-disabled='true'] {
   border: none;
   color: inherit;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-lg);
   line-height: 1;
   opacity: 0.7;
@@ -3935,7 +3769,6 @@ a.hm-button[aria-disabled='true'] {
     transform: none;
   }
 }
-
 
 /* === ToggleGroup === */
 .hm-toggle-group {
@@ -3989,7 +3822,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-toggle-group-item:focus-visible {
-  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline: 2px solid var(--harmonium-color-focus-ring);
   outline-offset: -2px;
   z-index: 1;
 }
@@ -4011,14 +3844,12 @@ a.hm-button[aria-disabled='true'] {
   }
 }
 
-
 /* === Tooltip === */
 .hm-tooltip {
   position: relative;
   display: inline-flex;
 }
 
-/* React: Base UI positions this wrapper next to the trigger (in a portal). */
 .hm-tooltip-positioner {
   z-index: var(--harmonium-z-index-tooltip);
 }
@@ -4038,10 +3869,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-tooltip-content[data-side='left'] { margin-right: var(--harmonium-spacing-xs); }
 .hm-tooltip-content[data-side='right'] { margin-left: var(--harmonium-spacing-xs); }
 
-/*
- * Plain HTML: content placed inside the root is positioned with CSS.
- * (The React component portals it, so these rules don't apply there.)
- */
 .hm-tooltip .hm-tooltip-content {
   position: absolute;
 }
@@ -4070,16 +3897,10 @@ a.hm-button[aria-disabled='true'] {
   transform: translateY(-50%);
 }
 
-/*
- * Plain HTML with harmonium.js: the script places the .positioner wrapper
- * (position: fixed, kept on screen), so the content inside it is not offset
- * again by the rules above.
- */
 .hm-tooltip .hm-tooltip-positioner .hm-tooltip-content {
   position: static;
   transform: none;
 }
-
 
 /* === TopBar === */
 .hm-top-bar {
@@ -4097,7 +3918,6 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-top-bar-inner {
   display: flex;
-  /* Sections that don't fit wrap onto another row instead of overflowing */
   flex-wrap: wrap;
   align-items: center;
   gap: var(--harmonium-spacing-md);
@@ -4126,7 +3946,6 @@ a.hm-button[aria-disabled='true'] {
 .hm-top-bar-section[data-align='right'] {
   margin-left: auto;
 }
-
 
 /* === Typography === */
 .hm-typography-text {

@@ -5,6 +5,22 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "harmonium#build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/design-tokens/**"
+      ],
+      "outputs": [
+        "dist/**",
+        "src/tokens/tokens.css",
+        "src/tokens/tokens.ts",
+        "$TURBO_ROOT$/packages/harmonium_ex/priv/static/*.css"
+      ]
+    },
+    "harmonium#test": {
+      "dependsOn": ["build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/README.md"]
+    },
     "@harmonium/docs#build": {
       "dependsOn": ["^build"],
       "inputs": [

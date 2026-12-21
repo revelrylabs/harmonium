@@ -25,8 +25,8 @@
 .control:focus-within {
   /* Transparent, not none: forced-colors mode paints it as the focus ring. */
   outline: 2px solid transparent;
-  border-color: var(--harmonium-color-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-brand-primary) 20%, transparent);
+  border-color: var(--harmonium-color-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--harmonium-color-focus-ring) 20%, transparent);
 }
 
 .tag {
@@ -49,6 +49,7 @@
   background: none;
   border: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
   color: var(--harmonium-color-text-muted);
   padding: 0;

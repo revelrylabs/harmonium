@@ -277,7 +277,7 @@ function App() {
     </tr>
     <tr>
       <td><strong>JS for all components (gzip)</strong></td>
-      <td>126.2 KB (15.9 KB Harmonium + Base UI)</td>
+      <td>126.3 KB (16.0 KB Harmonium + Base UI)</td>
       <td>164.5 KB</td>
       <td>307.6 KB</td>
       <td>187.8 KB</td>
@@ -285,7 +285,7 @@ function App() {
     </tr>
     <tr>
       <td><strong>CSS (gzip)</strong></td>
-      <td>13.1 KB</td>
+      <td>12.7 KB</td>
       <td>Runtime</td>
       <td>Runtime</td>
       <td>40.0 KB</td>
@@ -437,7 +437,9 @@ Override design tokens with plain CSS — no build tools required:
 }
 ```
 
-Dark mode: components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
+[TOKENS.md](https://github.com/revelrylabs/harmonium/blob/main/TOKENS.md) lists every token with its default. The README's [Theming](https://github.com/revelrylabs/harmonium#theming) section covers which components the brand color reaches and the contrast to check, loading fonts, following the system's dark mode, and what upgrades can change.
+
+Dark mode: Harmonium doesn't turn it on by itself. Components only use semantic color tokens, so overriding them is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and import `harmonium/dark.css` after Harmonium's stylesheet. It holds these values:
 
 {/* generated:dark-mode */}
 ```css
@@ -462,6 +464,7 @@ Dark mode: components only use semantic color tokens, so overriding them is enou
   --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
+  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
   --harmonium-color-disabled: #5c5c5c;
 }
 ```

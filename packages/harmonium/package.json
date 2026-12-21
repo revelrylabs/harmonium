@@ -23,6 +23,7 @@
     "./styles.layer.css": "./dist/index.layer.css",
     "./tokens.css": "./dist/tokens.css",
     "./harmonium.css": "./dist/harmonium.css",
+    "./dark.css": "./dist/dark.css",
     "./package.json": "./package.json",
     "./*": {
       "import": {
@@ -70,7 +71,7 @@
     "lint": "eslint src/",
     "clean": "rm -rf dist/",
     "prepack": "cp ../../README.md ../../llms.txt ../../llms-full.txt .",
-    "docs:llms": "node --import tsx scripts/generate-llm-docs.ts"
+    "docs:llms": "pnpm run tokens && node --import tsx scripts/generate-llm-docs.ts"
   },
   "peerDependencies": {
     "react": ">=18.0.0",

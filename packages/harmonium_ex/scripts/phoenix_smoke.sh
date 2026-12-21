@@ -52,6 +52,15 @@ fi
 # Without Tailwind, the installer adds the heroicons dependency.
 mix deps.get
 
+# The theme script sets data-theme from the system setting for System (Phoenix
+# 1.8.0 to 1.8.7 generate one that removes it; the installer fixes it).
+layout="lib/${app%_web}_web/components/layouts/root.html.heex"
+grep -q 'setAttribute("data-theme-source", "system")' "$layout"
+if grep -q 'removeAttribute("data-theme")' "$layout"; then
+  echo "::error::$layout still removes data-theme for the System theme"
+  exit 1
+fi
+
 # Running it again changes nothing.
 mix harmonium.install | tee install-again.log
 grep -q "Harmonium is already installed" install-again.log

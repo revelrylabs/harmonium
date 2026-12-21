@@ -19,5 +19,6 @@
   --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
+  --harmonium-color-focus-ring: #8aabff;       /* focus outlines; lighten your brand color here too */
   --harmonium-color-disabled: #5c5c5c;
 }
