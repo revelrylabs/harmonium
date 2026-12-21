@@ -1,5 +1,16 @@
+import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react'
-import {Tabs, TabsList, TabsTrigger, TabsContent} from 'harmonium'
+import {
+  Button,
+  Field,
+  FieldLabel,
+  Input,
+  Stack,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from 'harmonium'
 
 const meta = {
   title: 'Navigation/Tabs',
@@ -40,9 +51,65 @@ export const Default: Story = {
         <TabsTrigger value="password">Password</TabsTrigger>
         <TabsTrigger value="notifications">Notifications</TabsTrigger>
       </TabsList>
-      <TabsContent value="account">Manage your account settings here.</TabsContent>
+      <TabsContent value="account">
+        Manage your account settings here.
+      </TabsContent>
       <TabsContent value="password">Change your password here.</TabsContent>
-      <TabsContent value="notifications">Configure notification preferences.</TabsContent>
+      <TabsContent value="notifications">
+        Configure notification preferences.
+      </TabsContent>
     </Tabs>
   ),
+}
+
+function SettingsForm() {
+  const [submitted, setSubmitted] = useState<string>()
+
+  return (
+    <form
+      aria-label="Account settings"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        setSubmitted(JSON.stringify(Object.fromEntries(data)))
+      }}
+    >
+      <Stack gap="md">
+        <Tabs defaultValue="profile">
+          <TabsList aria-label="Settings sections">
+            <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="contact">Contact</TabsTrigger>
+          </TabsList>
+          <TabsContent value="profile" keepMounted>
+            <Field>
+              <FieldLabel>Display name</FieldLabel>
+              <Input name="displayName" />
+            </Field>
+          </TabsContent>
+          <TabsContent value="contact" keepMounted>
+            <Field>
+              <FieldLabel>Email</FieldLabel>
+              <Input name="email" type="email" />
+            </Field>
+          </TabsContent>
+        </Tabs>
+        <div>
+          <Button type="submit">Show form values</Button>
+        </div>
+        <output>{submitted}</output>
+      </Stack>
+    </form>
+  )
+}
+
+export const FormAcrossTabs: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Type in both tabs, switch between them, and submit. With `keepMounted`, the inactive field stays hidden but retains its value and is included in the submission.',
+      },
+    },
+  },
+  render: () => <SettingsForm />,
 }
