@@ -3,11 +3,13 @@
  * - components use semantic color tokens, never the raw gray scale (dark mode)
  * - every transition/animation has a prefers-reduced-motion override
  * - focus styles stay visible in forced-colors mode (no `outline: none`)
+ * - width media queries sit on a breakpoint
  * - @keyframes names are namespaced `hm-`
  * - text/surface token pairs meet WCAG AA (4.5:1) in light and the README dark set
  */
 import {readFileSync, readdirSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {breakpoints} from './breakpoints'
 
 const componentsDir = resolve(import.meta.dirname, '../components') + '/'
 const tokensDir = resolve(import.meta.dirname, '../../../../design-tokens') + '/'
@@ -67,6 +69,20 @@ const declaration = (body: string, prop: string) =>
 describe('component CSS', () => {
   it.each(cssFiles)('$path uses semantic color tokens, not the gray scale', ({css}) => {
     expect(css.match(/--harmonium-color-gray-[\w-]+/g) ?? []).toEqual([])
+  })
+
+  // `max-width` stops 0.02px short, so it never overlaps `min-width` rules.
+  it.each(cssFiles)('$path uses the breakpoints in its media queries', ({css}) => {
+    const widths = Object.values(breakpoints)
+    const allowed = [
+      ...widths.map((width) => `min-width: ${width}px`),
+      ...widths.map((width) => `max-width: ${width - 0.02}px`),
+    ]
+    for (const [prelude] of css.matchAll(/@media[^{]*/g)) {
+      for (const [query] of prelude.matchAll(/(?:min|max)-width:[^)]*/g)) {
+        expect(allowed).toContain(query)
+      }
+    }
   })
 
   it.each(cssFiles)('$path names its @keyframes with an hm- prefix', ({css}) => {

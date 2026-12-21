@@ -40,6 +40,45 @@
   padding: var(--harmonium-spacing-md);
 }
 
+/* Open and close the sidebar drawer; shown only below md */
+.menuButton,
+.closeButton {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--harmonium-radius-md);
+  background: transparent;
+  color: var(--harmonium-color-text);
+  cursor: pointer;
+  transition: background-color var(--harmonium-transition-duration-base) ease;
+}
+
+.menuButton:hover,
+.closeButton:hover {
+  background: var(--harmonium-color-surface-hover);
+}
+
+.menuButton:active,
+.closeButton:active {
+  background: var(--harmonium-color-surface-active);
+}
+
+.menuButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid var(--harmonium-color-brand-primary);
+  outline-offset: 2px;
+}
+
+/* Behind the open drawer, below md only */
+.backdrop {
+  display: none;
+}
+
 /* Below the md breakpoint; 767.98px so it doesn't overlap `min-width: 768px` rules */
 @media (max-width: 767.98px) {
   .root,
@@ -51,7 +90,73 @@
     grid-template-columns: 1fr;
   }
 
+  .menuButton,
+  .closeButton {
+    display: inline-flex;
+  }
+
+  /* The sidebar is an off-canvas drawer, shown while it has data-open */
   .sidebar {
     display: none;
+  }
+
+  .sidebar[data-open],
+  .sidebar[data-ending-style] {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    max-width: calc(100vw - 48px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--harmonium-color-surface);
+    box-shadow: var(--harmonium-shadow-xl);
+    z-index: var(--harmonium-z-index-modal);
+    transition: transform var(--harmonium-transition-duration-slow) ease;
+  }
+
+  .sidebar[data-starting-style],
+  .sidebar[data-ending-style] {
+    transform: translateX(-100%);
+  }
+
+  /* The Sidebar fills the drawer's height, and narrows with it */
+  .sidebar > * {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .sidebar > .closeButton {
+    flex: none;
+    align-self: flex-end;
+    margin: var(--harmonium-spacing-xs);
+  }
+
+  .backdrop[data-open],
+  .backdrop[data-ending-style] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: var(--harmonium-z-index-modal);
+    transition: opacity var(--harmonium-transition-duration-slow) ease;
+  }
+
+  .backdrop[data-starting-style],
+  .backdrop[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuButton,
+  .closeButton,
+  .sidebar[data-open],
+  .sidebar[data-ending-style],
+  .backdrop[data-open],
+  .backdrop[data-ending-style] {
+    transition: none;
   }
 }

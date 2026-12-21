@@ -112,11 +112,15 @@ Main props of each component, and how compound components fit together. Every pr
 
 - `<Separator orientation="horizontal|vertical" spacing="xs|sm|md|lg|xl">`: A horizontal or vertical divider (`<hr>`).
 - `<Container size="sm|md|lg|xl|full" padding="none|sm|md|lg">`: Centers content with a max width and horizontal padding.
-- `<AppShell sidebarCollapsed>`: Page layout grid with header, sidebar, main and footer areas.
+- `<AppShell sidebarCollapsed sidebarOpen defaultSidebarOpen onSidebarOpenChange={…}>`: Page layout grid with header, sidebar, main and footer areas.
 
 ```tsx
 <AppShell sidebarCollapsed={collapsed}>
-  <AppShellHeader><TopBar>…</TopBar></AppShellHeader>
+  <AppShellHeader>
+    <TopBar>
+      <TopBarSection><AppShellMenuButton /><strong>Acme</strong></TopBarSection>
+    </TopBar>
+  </AppShellHeader>
   <AppShellSidebar><Sidebar collapsed={collapsed}>…</Sidebar></AppShellSidebar>
   <AppShellMain>{children}</AppShellMain>
   <AppShellFooter>© 2026</AppShellFooter>

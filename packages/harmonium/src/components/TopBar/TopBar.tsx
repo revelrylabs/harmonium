@@ -10,7 +10,8 @@ export interface TopBarProps extends React.HTMLAttributes<HTMLElement> {
 
 /**
  * An application header bar (`<header>`) with `TopBarSection`s aligned
- * left, center or right. `fixed` pins it to the top of the viewport.
+ * left, center or right. `fixed` pins it to the top of the viewport. Items
+ * that don't fit wrap onto another row rather than overflowing the screen.
  *
  * @category Navigation
  * @example

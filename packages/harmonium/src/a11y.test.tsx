@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi} from 'vitest'
 import {act, render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {configureAxe} from 'vitest-axe'
@@ -13,6 +13,7 @@ import {
   AppShellFooter,
   AppShellHeader,
   AppShellMain,
+  AppShellMenuButton,
   AppShellSidebar,
   Avatar,
   Badge,
@@ -207,7 +208,10 @@ const cases: Case[] = [
       <AppShell>
         <AppShellHeader>
           <TopBar>
-            <TopBarSection>Logo</TopBarSection>
+            <TopBarSection>
+              <AppShellMenuButton />
+              Logo
+            </TopBarSection>
             <TopBarSection align="right">
               <Button variant="ghost">Sign out</Button>
             </TopBarSection>
@@ -855,5 +859,50 @@ describe('axe: every component and state', () => {
     // Base UI may update after mount (e.g. once it has measured the DOM)
     const results = await act(() => axe(document.body))
     expect(results).toHaveNoViolations()
+  })
+})
+
+describe('axe: AppShell below the md breakpoint', () => {
+  it('mobile sidebar drawer open', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      media: query,
+      matches: query.includes('max-width'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    try {
+      const user = userEvent.setup()
+      render(
+        <AppShell>
+          <AppShellHeader>
+            <TopBar>
+              <TopBarSection>
+                <AppShellMenuButton />
+                Logo
+              </TopBarSection>
+            </TopBar>
+          </AppShellHeader>
+          <AppShellSidebar>
+            <Sidebar aria-label="Main" collapsed>
+              <SidebarSection label="Admin">
+                <SidebarItem href="/users" active>
+                  Users
+                </SidebarItem>
+                <SidebarItem href="/flights">Flight list</SidebarItem>
+              </SidebarSection>
+            </Sidebar>
+          </AppShellSidebar>
+          <AppShellMain>
+            <Heading level={1}>Users</Heading>
+          </AppShellMain>
+        </AppShell>,
+      )
+      await user.click(screen.getByRole('button', {name: 'Menu'}))
+      await settled('dialog')
+      const results = await act(() => axe(document.body))
+      expect(results).toHaveNoViolations()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

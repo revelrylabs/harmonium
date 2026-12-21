@@ -49,6 +49,12 @@ const CASES: Case[] = [
   {name: "import {Button} from 'harmonium'", code: "export {Button} from 'harmonium'", limit: 0.6},
   {name: "import {Button} from 'harmonium/button'", code: "export {Button} from 'harmonium/button'", limit: 0.6},
   {name: "import {Dialog} from 'harmonium'", code: "export {Dialog} from 'harmonium'", limit: 26},
+  // Below md the sidebar is a Base UI Dialog drawer, so AppShell carries Dialog's cost.
+  {
+    name: "import {AppShell} from 'harmonium'",
+    code: "export {AppShell, AppShellSidebar, AppShellMenuButton} from 'harmonium'",
+    limit: 26.5,
+  },
   // Unused components defined in the same file must drop out too (Text, the
   // other Table parts); see annotatePure in tsup.config.ts.
   {name: "import {Heading} from 'harmonium'", code: "export {Heading} from 'harmonium'", limit: 0.6, absent: ['Text']},

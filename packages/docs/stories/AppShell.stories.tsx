@@ -5,6 +5,7 @@ import {
   AppShellSidebar,
   AppShellMain,
   AppShellFooter,
+  AppShellMenuButton,
   TopBar,
   TopBarSection,
   Sidebar,
@@ -22,17 +23,19 @@ const meta = {
         component: `Full page scaffold with header, sidebar, main content, and footer regions. Composes with TopBar and Sidebar for complete app layouts.
 
 \`\`\`tsx
-import { AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter } from 'harmonium'
+import { AppShell, AppShellHeader, AppShellMenuButton, AppShellSidebar, AppShellMain, AppShellFooter } from 'harmonium'
 
 <AppShell>
-  <AppShellHeader><TopBar>...</TopBar></AppShellHeader>
+  <AppShellHeader>
+    <TopBar><TopBarSection><AppShellMenuButton /> My App</TopBarSection></TopBar>
+  </AppShellHeader>
   <AppShellSidebar><Sidebar>...</Sidebar></AppShellSidebar>
   <AppShellMain>Page content</AppShellMain>
   <AppShellFooter>Footer</AppShellFooter>
 </AppShell>
 \`\`\`
 
-Uses CSS Grid with \`min-height: 100vh\`. Sidebar hides on mobile breakpoints.`,
+Uses CSS Grid with \`min-height: 100vh\`. Below 768px the sidebar becomes a modal drawer from the left, opened by \`AppShellMenuButton\` (shown only at that size). Escape, a backdrop click or activating a \`SidebarItem\` closes it. It's uncontrolled by default (\`defaultSidebarOpen\`); pass \`sidebarOpen\` and \`onSidebarOpenChange\` to control it, for example to close it when your router navigates. Narrow the viewport to try it, or see the Responsive app shell recipe.`,
       },
     },
     layout: 'fullscreen',
@@ -47,7 +50,7 @@ export const Default: Story = {
     <AppShell style={{height: '500px', minHeight: 'auto', border: '1px solid var(--harmonium-color-border)', borderRadius: '8px', overflow: 'hidden'}}>
       <AppShellHeader>
         <TopBar>
-          <TopBarSection align="left"><strong>My App</strong></TopBarSection>
+          <TopBarSection align="left"><AppShellMenuButton /><strong>My App</strong></TopBarSection>
           <TopBarSection align="right">
             <Button variant="ghost" size="sm">Settings</Button>
           </TopBarSection>
