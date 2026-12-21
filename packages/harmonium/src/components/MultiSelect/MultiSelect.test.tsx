@@ -207,4 +207,20 @@ describe('MultiSelect', () => {
       }),
     ).toHaveNoViolations()
   })
+
+  it('keeps the selection on a second Escape and clears only the text', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<MultiSelect options={options} defaultValue={['react', 'vue']} onChange={onChange} />)
+    const input = screen.getByRole('combobox')
+    await user.click(input)
+    await user.type(input, 'Sv')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(input).toHaveValue('')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Remove React')).toBeInTheDocument()
+    expect(screen.getByLabelText('Remove Vue')).toBeInTheDocument()
+  })
 })

@@ -3,6 +3,7 @@ import {Combobox as BaseCombobox} from '@base-ui/react/combobox'
 import {mergeProps} from '@base-ui/react/merge-props'
 import {clsx} from 'clsx'
 import {useFieldContext} from '../Field'
+import {isExpanded} from '../../utils/isExpanded'
 import styles from './Combobox.module.css'
 
 /** An option of a `Combobox`. */
@@ -37,7 +38,8 @@ const toBaseValue = (value: string | undefined) =>
 
 /**
  * A searchable single-select: typing filters `options`, arrow keys move
- * through them and Enter picks one. Follows the ARIA combobox pattern.
+ * through them and Enter picks one. Escape closes the list; it never clears
+ * the selection. Follows the ARIA combobox pattern.
  * Controlled with `value` + `onChange`, or uncontrolled with `defaultValue`.
  * Wired to the surrounding `Field`.
  *
@@ -104,6 +106,14 @@ export const Combobox =React.forwardRef<HTMLDivElement, ComboboxProps>(
           <BaseCombobox.Input
             className={styles.input}
             placeholder={placeholder}
+            onKeyDown={(event) => {
+              // Escape with the list closed would clear the selection in
+              // Base UI. Keep it (remove it only by clearing the text) and
+              // let the key bubble, e.g. to close an enclosing dialog.
+              if (event.key === 'Escape' && !isExpanded(event.currentTarget)) {
+                event.preventBaseUIHandler()
+              }
+            }}
             id={ctx?.fieldId}
             aria-describedby={ctx?.describedBy}
             aria-errormessage={ctx?.error ? ctx.errorId : undefined}

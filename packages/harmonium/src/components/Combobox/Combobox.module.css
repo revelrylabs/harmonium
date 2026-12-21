@@ -6,6 +6,7 @@
 }
 
 .input {
+  box-sizing: border-box;
   width: 100%;
   padding: var(--harmonium-spacing-sm);
   font-family: inherit;
@@ -62,6 +63,9 @@
 .option:hover,
 .option[data-highlighted] {
   background: var(--harmonium-color-surface-hover);
+  /* Focus stays in the input: forced-colors mode paints this instead */
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .option[aria-selected='true'],

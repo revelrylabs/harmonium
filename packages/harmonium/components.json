@@ -1151,7 +1151,7 @@
         {
           "name": "Combobox",
           "kind": "component",
-          "description": "A searchable single-select: typing filters `options`, arrow keys move through them and Enter picks one. Follows the ARIA combobox pattern. Controlled with `value` + `onChange`, or uncontrolled with `defaultValue`. Wired to the surrounding `Field`.",
+          "description": "A searchable single-select: typing filters `options`, arrow keys move through them and Enter picks one. Escape closes the list; it never clears the selection. Follows the ARIA combobox pattern. Controlled with `value` + `onChange`, or uncontrolled with `defaultValue`. Wired to the surrounding `Field`.",
           "category": "Forms",
           "examples": [
             "```tsx\n<Field>\n  <FieldLabel>Country</FieldLabel>\n  <Combobox\n    options={[{value: 'us', label: 'United States'}, {value: 'ca', label: 'Canada'}]}\n    value={country}\n    onChange={setCountry}\n    placeholder=\"Search countries\"\n  />\n</Field>\n```"
@@ -1375,7 +1375,7 @@
         {
           "name": "MultiSelect",
           "kind": "component",
-          "description": "A searchable multi-select. Selected options show as removable tags (Backspace removes the last one); typing filters the list. Follows the ARIA combobox pattern. Controlled with `value` + `onChange`, or uncontrolled with `defaultValue`. Wired to the surrounding `Field`.",
+          "description": "A searchable multi-select. Selected options show as removable tags (Backspace removes the last one); typing filters the list. Escape closes the list and then clears the typed text; it never removes tags. Follows the ARIA combobox pattern. Controlled with `value` + `onChange`, or uncontrolled with `defaultValue`. Wired to the surrounding `Field`.",
           "category": "Forms",
           "examples": [
             "```tsx\n<Field>\n  <FieldLabel>Labels</FieldLabel>\n  <MultiSelect\n    options={[{value: 'bug', label: 'Bug'}, {value: 'docs', label: 'Docs'}]}\n    value={labels}\n    onChange={setLabels}\n  />\n</Field>\n```"
@@ -1448,6 +1448,7 @@
       "classes": [
         "hm-multi-select",
         "hm-multi-select-control",
+        "hm-multi-select-empty",
         "hm-multi-select-input",
         "hm-multi-select-list",
         "hm-multi-select-option",

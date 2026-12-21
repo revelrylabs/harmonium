@@ -246,12 +246,133 @@ the page's `<header>` banner. `sidebar_collapsed` on the shell and
 slot); the phone drawer always shows full labels. A menu without a
 `trigger` slot renders inline.
 
+### Combobox and MultiSelect
+
+`hm_combobox` and `hm_multi_select` pick from lists too long to send to the
+page, such as 20,000 airports: typing sends the query to your LiveView,
+which answers with the matching options. They need `harmonium.js` (see
+[Interactive components](#interactive-components)) and a form with
+`phx-change`.
+
+```heex
+<.form for={@form} phx-change="validate" phx-submit="save">
+  <.hm_field field={@form[:departure]}>
+    <.hm_field_label field={@form[:departure]}>Departure</.hm_field_label>
+    <.hm_combobox
+      field={@form[:departure]}
+      options={@airports}
+      selected={@departure}
+      on_search="search_airports"
+      loading={@airports_loading}
+      placeholder="Search airports"
+    />
+    <.hm_field_error field={@form[:departure]} />
+  </.hm_field>
+  <.hm_field field={@form[:crew]}>
+    <.hm_field_label field={@form[:crew]}>Crew</.hm_field_label>
+    <.hm_multi_select
+      field={@form[:crew]}
+      options={@people}
+      selected={@crew}
+      on_search="search_crew"
+      placeholder="Add crew"
+    />
+    <.hm_field_error field={@form[:crew]} />
+  </.hm_field>
+  <.hm_button type="submit">Save</.hm_button>
+</.form>
+```
+
+```elixir
+def mount(_params, _session, socket) do
+  {:ok,
+   assign(socket,
+     form: to_form(Flights.change_flight(%Flight{})),
+     airports: [],
+     airports_loading: false,
+     departure: nil,
+     people: [],
+     crew: []
+   )}
+end
+
+# After the user pauses typing, `on_search` gets the query as "value".
+def handle_event("search_airports", %{"value" => query}, socket) do
+  {:noreply,
+   socket
+   |> assign(airports_loading: true)
+   |> start_async(:airports, fn -> Airports.search(query, limit: 10) end)}
+end
+
+def handle_event("search_crew", %{"value" => query}, socket) do
+  {:noreply, assign(socket, people: Crew.search(query))}
+end
+
+# Choosing or removing an option runs the form's phx-change, like any field.
+def handle_event("validate", %{"flight" => params}, socket) do
+  {:noreply, assign_flight(socket, params, :validate)}
+end
+
+def handle_event("save", %{"flight" => params}, socket) do
+  case Flights.create_flight(params) do
+    {:ok, flight} -> {:noreply, push_navigate(socket, to: ~p"/flights/#{flight}")}
+    {:error, _changeset} -> {:noreply, assign_flight(socket, params, :insert)}
+  end
+end
+
+def handle_async(:airports, {:ok, airports}, socket) do
+  {:noreply, assign(socket, airports: airports, airports_loading: false)}
+end
+
+# Keep the chosen options, so their labels show after any re-render, even
+# when the latest search results no longer include them.
+defp assign_flight(socket, params, action) do
+  changeset = Flights.change_flight(%Flight{}, params)
+  departure = Ecto.Changeset.get_field(changeset, :departure)
+  crew = Ecto.Changeset.get_field(changeset, :crew) || []
+
+  assign(socket,
+    form: to_form(changeset, action: action),
+    departure: departure && Airports.get(departure),
+    crew: Crew.get_all(crew)
+  )
+end
+```
+
+Options (in `options` and `selected`) are `{label, value}` tuples, maps or
+keyword lists with `:label` and `:value`, or plain strings. `on_search` can
+also be a `Phoenix.LiveView.JS` command, e.g.
+`JS.push("search", target: @myself)` in a LiveComponent.
+
+- The text input only searches: it has no `name`, so it isn't submitted and
+  typing doesn't run the form's `phx-change`. The chosen value is in a
+  hidden input with the field's name; a multi select submits one `name[]`
+  per tag, after an empty one, so removing every tag submits `[""]`, which
+  `Ecto.Changeset.cast/4` turns into `[]`.
+- The input shows the label of the current value, found in `options` or
+  `selected`. Pass `selected` so it survives a failed submit or a new
+  search; otherwise the value itself shows.
+- Errors show once the field has been used, as with `hm_input`.
+- `loading` shows "Loading..." (`loading_text`) instead of results; no
+  options show "No results" (`empty_text`). `debounce` (default 300 ms) is
+  the pause before searching.
+- Keyboard: ArrowDown and ArrowUp move through the results, Enter or a click
+  chooses (and it is announced), Escape closes and then clears the typed
+  text (never the chosen values), Tab closes. A multi select is one Tab
+  stop: ArrowLeft at the start of the input moves to the last tag,
+  ArrowLeft and ArrowRight move between tags, and Backspace or Delete
+  removes the focused tag; Backspace in the empty input removes the last
+  tag, and each tag's "Remove …" button removes it.
+
+Without `harmonium.js`, the input shows the chosen label and the form
+submits the current value, but you can't search.
+
 ## Interactive components
 
-Dialog, drawer, popover, tooltip, toast, menu and the app shell's phone
-drawer need a little browser behavior: focus management, Escape and
-outside-click dismissal, keyboard navigation, positioning that keeps popups
-on screen, and toast timers. It ships in this package as one
+Dialog, drawer, popover, tooltip, toast, menu, combobox, multi select and
+the app shell's phone drawer need a little browser behavior: focus
+management, Escape and outside-click dismissal, keyboard navigation,
+positioning that keeps popups on screen, toast timers and server search. It ships in this package as one
 dependency-free ES module, `priv/static/harmonium.js`, with no build step.
 Add it once.
 
@@ -268,7 +389,7 @@ root layout:
 <script type="module" src="/vendor/harmonium.js"></script>
 ```
 
-Loading it twice is harmless. It defines seven custom elements, which the
+Loading it twice is harmless. It defines custom elements, which the
 components render around their markup with `display: contents` (so layout is
 the same with or without the script), and attaches behavior whenever they
 appear, in controller-rendered pages and in LiveView, including markup that
@@ -281,6 +402,7 @@ LiveView patches in later:
 | `<hm-tooltip>` | `hm_tooltip` | Shows on hover (after `delay`) and keyboard focus, hides on blur, Escape and when the pointer leaves the trigger and the tooltip; `aria-describedby` on the trigger; positioned like the popover |
 | `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs; F6 moves focus to the toasts |
 | `<hm-menu>` | `hm_menu` | Menu button pattern: Enter, Space or ArrowDown open on the first item (ArrowUp on the last); arrow keys wrap, Home/End, typeahead, disabled items skipped; Enter or Space clicks the item (so `phx-click` and links run) and closes; Escape or an outside click close and return focus to the trigger, Tab closes and moves on; positioned like the popover |
+| `<hm-combobox>`, `<hm-multi-select>` | `hm_combobox`, `hm_multi_select` | Typing sends the query to `on_search` after `debounce` ms (waiting for LiveView's reply before sending the next one) and opens the results below the input, at its width, flipping and staying on screen; WAI-ARIA combobox: ArrowDown/ArrowUp move the highlight (`aria-activedescendant`, `data-highlighted`), Enter or a click chooses, fills the hidden input(s) and fires the form's `phx-change`, and the choice is announced; Escape closes, then clears the typed text (never the selection); Tab and an outside click close; multi select adds and removes tags, arrow keys move between tags, Backspace or Delete removes one |
 | `<hm-app-shell>` | `hm_app_shell` | Below 768px the menu button opens the sidebar as a modal drawer (`role="dialog"`, named "Navigation" unless you give it an `aria-label`): focus moves in and stays, page scroll locks, a collapsed sidebar shows its labels; its close button, Escape, a backdrop click, choosing a sidebar item or widening past 768px close it and return focus to the menu button |
 | `<hm-sidebar>` | `hm_sidebar` | While `collapsed`, gives each item its label as a tooltip (`title`) |
 
@@ -291,7 +413,7 @@ popover or tooltip in a dialog doesn't also close the dialog. A `JS` command in
 `on_close` needs an explicit `to` for its target.
 
 The open state the script sets (`hidden`, `aria-expanded`, `data-side`, the
-popup's position, the drawer's `data-open`) is kept across LiveView
+popup's position, the drawer's `data-open`, the highlighted option) is kept across LiveView
 re-renders with `phx-mounted={JS.ignore_attributes(...)}`, which needs
 LiveView 1.1 or later; an open popover, menu or drawer stays open and keeps
 focus when the page around it updates. Following a sidebar item closes the
@@ -301,8 +423,9 @@ screens the layout is plain CSS, so nothing shifts when the script loads.
 Without the script, everything else still works: the other components are
 plain HTML and CSS. Dialogs and drawers still render, but only your own
 buttons close them, and focus isn't managed. Toasts still show and dismiss from
-their button, but don't time out. Popovers, tooltips and
-dropdown menus stay closed, and on phones the app shell's sidebar stays hidden.
+their button, but don't time out. Popovers, tooltips and dropdown menus stay
+closed, comboboxes and multi selects can't search (they still show and submit
+their value), and on phones the app shell's sidebar stays hidden.
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.
@@ -345,6 +468,8 @@ Override CSS custom properties:
 | AppShell | `.hm-app-shell` (`-header`, `-sidebar`, `-main`, `-footer`, `-backdrop`, `-menu-button`, `-close-button`) | `data-sidebar-collapsed`, `data-sidebar-open`; `data-open` on the sidebar and backdrop |
 | TopBar | `.hm-top-bar` (`-inner`, `-section`) | `data-fixed`; `data-align` on sections |
 | Sidebar | `.hm-sidebar` (`-section`, `-section-label`, `-item`, `-item-icon`, `-item-label`) | `data-collapsed`, `data-width`; `data-active` on items |
+| Combobox | `.hm-combobox` (`-input`, `-positioner`, `-popup`, `-list`, `-option`, `-empty`) | `data-empty` on the positioner; `aria-selected`, `data-highlighted` on options |
+| MultiSelect | `.hm-multi-select` (`-control`, `-tag`, `-tag-remove`, `-input`, `-positioner`, `-popup`, `-list`, `-option`, `-empty`) | `data-disabled`; `data-highlighted` on options |
 | Menu | `.hm-menu` (`-positioner`, `-item`, `-label`, `-separator`) | `data-side`; `data-variant`, `data-highlighted`, `data-disabled` on items |
 | Container | `.hm-container` | `data-size`, `data-padding` |
 

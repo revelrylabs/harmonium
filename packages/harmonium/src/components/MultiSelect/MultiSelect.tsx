@@ -3,6 +3,7 @@ import {Combobox as BaseCombobox} from '@base-ui/react/combobox'
 import {mergeProps} from '@base-ui/react/merge-props'
 import {clsx} from 'clsx'
 import {useFieldContext} from '../Field'
+import {isExpanded} from '../../utils/isExpanded'
 import styles from './MultiSelect.module.css'
 
 /** An option of a `MultiSelect`. */
@@ -36,7 +37,8 @@ const EMPTY: string[] = []
 
 /**
  * A searchable multi-select. Selected options show as removable tags
- * (Backspace removes the last one); typing filters the list. Follows the ARIA
+ * (Backspace removes the last one); typing filters the list. Escape closes
+ * the list and then clears the typed text; it never removes tags. Follows the ARIA
  * combobox pattern. Controlled with `value` + `onChange`, or uncontrolled with
  * `defaultValue`. Wired to the surrounding `Field`.
  *
@@ -148,6 +150,14 @@ export const MultiSelect =React.forwardRef<HTMLDivElement, MultiSelectProps>(
             })}
             <BaseCombobox.Input
               className={styles.input}
+              onKeyDown={(event) => {
+                // Escape with the list closed would remove every tag in Base
+                // UI. Clear only the typed text, and let the key bubble.
+                if (event.key === 'Escape' && !isExpanded(event.currentTarget)) {
+                  event.preventBaseUIHandler()
+                  setQuery('')
+                }
+              }}
               placeholder={value.length === 0 ? placeholder : ''}
               id={ctx?.fieldId}
               aria-describedby={ctx?.describedBy}
