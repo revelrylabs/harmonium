@@ -300,6 +300,39 @@ end
   `phx-*`, `required`, ...) go on the `<input>`. `hm_switch` takes `size`
   (`sm`, `md`, `lg`).
 
+### Date and time
+
+`hm_date_picker` and `hm_time_picker` are native `<input type="date">` and
+`<input type="time">`, as React's `DatePicker` and `TimePicker` are, so they
+need no JavaScript. Keyboard users type the date, phones show their own
+picker, and the form submits ISO 8601 values (`"2026-12-26"`, `"09:00"`) that
+Ecto `:date` and `:time` fields cast as they are.
+
+```heex
+<.form for={@form} phx-change="validate" phx-submit="save">
+  <.hm_field field={@form[:departs_on]}>
+    <.hm_field_label field={@form[:departs_on]}>Departure date</.hm_field_label>
+    <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
+    <.hm_field_error field={@form[:departs_on]} />
+  </.hm_field>
+  <.hm_field field={@form[:departs_at]}>
+    <.hm_field_label field={@form[:departs_at]}>Departure time</.hm_field_label>
+    <.hm_time_picker field={@form[:departs_at]} />
+    <.hm_field_error field={@form[:departs_at]} />
+  </.hm_field>
+</.form>
+```
+
+- `value`, `min` and `max` take a `Date` or `Time` or a string. Whole-minute
+  times render as `"09:00"`, so browsers don't show a seconds field; pass a
+  `step` under 60 for seconds.
+- The browser won't let users pick a date outside `min` and `max`, and
+  blocks submitting a typed one. Validate on the server too.
+- Errors show once the field has been used, as with `hm_input`. Both take
+  `size` (`sm`, `md`, `lg`).
+- Time zones aren't converted: the values are the wall-clock date and time
+  the user entered.
+
 ### Combobox and MultiSelect
 
 `hm_combobox` and `hm_multi_select` pick from lists too long to send to the
@@ -617,6 +650,8 @@ Override CSS custom properties:
 | Input | `.hm-input` | `data-size` |
 | Textarea | `.hm-textarea` | — |
 | Select | `.hm-select` | `data-size` |
+| DatePicker | `.hm-date-picker` | `data-size` |
+| TimePicker | `.hm-time-picker` | `data-size` |
 | Checkbox | `.hm-checkbox` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
 | RadioGroup | `.hm-radio-group`, `.hm-radio-legend`, `.hm-radio-options` | — |
 | Radio | `.hm-radio` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
