@@ -1,0 +1,13 @@
+<.hm_button phx-click="open_dialog">Open Dialog</.hm_button>
+<.hm_dialog open={@show_dialog} on_close="close_dialog">
+  <.hm_dialog_header>Confirm Action</.hm_dialog_header>
+  <.hm_dialog_body>
+    Are you sure you want to proceed? This action cannot be undone.
+  </.hm_dialog_body>
+  <.hm_dialog_footer>
+    <.hm_group>
+      <.hm_button variant="outline" phx-click="close_dialog">Cancel</.hm_button>
+      <.hm_button variant="primary" phx-click="confirm">Confirm</.hm_button>
+    </.hm_group>
+  </.hm_dialog_footer>
+</.hm_dialog>

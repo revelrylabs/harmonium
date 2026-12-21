@@ -2,11 +2,13 @@ import type {Preview} from '@storybook/react'
 import '../../harmonium/src/tokens/tokens.css'
 import '../../harmonium/dist/harmonium.css'
 import './preview.css'
+import {ComponentDocsPage} from './ComponentDocsPage'
 
 const preview: Preview = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
+    docs: {page: ComponentDocsPage},
     controls: {
       matchers: {
         color: /(background|color)$/i,

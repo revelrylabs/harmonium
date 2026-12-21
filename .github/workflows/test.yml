@@ -25,6 +25,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Builds every package, Storybook included (packages/docs), so a docs
+      # page or story that doesn't build fails the pull request.
       - run: pnpm build
       # The build refreshes harmonium_ex's copy of the stylesheet; fail when the
       # refreshed copy wasn't committed.
@@ -43,8 +45,13 @@ jobs:
       # DOM tests for packages/harmonium_ex/priv/static/harmonium.js, the
       # browser behavior of the Elixir components.
       - run: pnpm --filter @harmonium/ex test
+      # Fails when an Elixir example on a docs page (harmonium_ex/snippets)
+      # renders different hm-* classes, styled data attributes or roles from
+      # the React story next to it.
+      - run: pnpm --filter @harmonium/docs test
       # Fails when llms.txt, llms-full.txt, AGENTS.md, components.json or the
-      # README/Storybook component lists are out of date with the source JSDoc.
+      # README/Storybook component lists are out of date with the source JSDoc,
+      # or with harmonium_ex's components.json and HEEx snippets.
       - run: pnpm docs:llms --check
       # Fails when packages/harmonium_ex/mix.exs isn't at the npm package's
       # version, so npm and Hex releases stay in step.

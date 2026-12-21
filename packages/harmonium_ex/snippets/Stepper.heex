@@ -1,0 +1,16 @@
+<.hm_stepper>
+  <.hm_stepper_step
+    state="completed"
+    number={1}
+    label="Account"
+    description="Create your account"
+  />
+  <.hm_stepper_connector state="completed" />
+  <.hm_stepper_step state="active" number={2} label="Profile" description="Set up your profile" />
+  <.hm_stepper_connector />
+  <.hm_stepper_step number={3} label="Review" description="Review and confirm" />
+</.hm_stepper>
+<.hm_group gap="sm" style="margin-top: 24px">
+  <.hm_button variant="outline" phx-click="previous_step">Back</.hm_button>
+  <.hm_button phx-click="next_step">Next</.hm_button>
+</.hm_group>

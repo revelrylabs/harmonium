@@ -8,10 +8,14 @@ on:
     branches: [main]
     paths:
       - packages/harmonium_ex/**
+      - .tool-versions
+      - packages/harmonium/scripts/llm-docs/dark-mode.css
       - .github/workflows/elixir.yml
   pull_request:
     paths:
       - packages/harmonium_ex/**
+      - .tool-versions
+      - packages/harmonium/scripts/llm-docs/dark-mode.css
       - .github/workflows/elixir.yml
   workflow_call:
 
@@ -35,18 +39,69 @@ jobs:
       - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1.24.1
         with:
-          version-file: packages/harmonium_ex/.tool-versions
+          version-file: .tool-versions
           version-type: strict
       - uses: actions/cache@v6
         with:
           path: |
             packages/harmonium_ex/deps
             packages/harmonium_ex/_build
-          key: mix-${{ runner.os }}-${{ hashFiles('packages/harmonium_ex/.tool-versions', 'packages/harmonium_ex/mix.lock') }}
+          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/harmonium_ex/mix.lock') }}
       - run: mix deps.get --check-locked
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
       - run: mix test
+      # components.json lists the components' attributes and slots for the
+      # LLM docs (llms-full.txt); fail when it doesn't match the source.
+      - run: mix run scripts/component_docs.exs --check
       - run: mix hex.build
         env:
           MIX_ENV: dev
+
+  # The oldest Elixir and LiveView the package supports (see mix.exs).
+  oldest-supported:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/harmonium_ex
+    env:
+      MIX_ENV: test
+      LIVE_VIEW: 1.1.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1.24.1
+        with:
+          elixir-version: '1.15'
+          otp-version: '26'
+      # The lock file has newer versions than these.
+      - run: rm mix.lock && mix deps.get
+      - run: mix compile
+      - run: mix test
+
+  # The example app (example/example.exs): fails when it compiles with a
+  # warning, doesn't use every component, or its page or form stop working.
+  example:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/harmonium_ex
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/mix/installs
+          key: mix-install-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/harmonium_ex/example/example.exs') }}
+      - run: elixir example/example.exs --test
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Drives the example app in Chromium.
+      - run: pnpm test:browser

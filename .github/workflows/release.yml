@@ -95,7 +95,7 @@ jobs:
       - if: steps.hex.outputs.enabled == 'true'
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          version-file: packages/harmonium_ex/.tool-versions
+          version-file: .tool-versions
           version-type: strict
       # Everything that can fail without publishing runs before npm publish,
       # which can't be undone, and without the Hex key.

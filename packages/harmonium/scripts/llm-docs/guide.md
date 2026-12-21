@@ -67,3 +67,5 @@ Dark mode: components only use semantic color tokens, so overriding them is enou
 ```
 
 Interactive components (dialogs, menus, comboboxes, tabs) need your own JavaScript for their behaviour in plain HTML.
+
+For Phoenix, the `harmonium` Hex package renders this markup from function components (`<.hm_button variant="primary">Save</.hm_button>`) and ships the script the interactive ones need. `llms-full.txt` lists them under "Elixir components", with a HEEx example for each component.

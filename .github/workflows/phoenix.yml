@@ -16,6 +16,7 @@ on:
       - packages/harmonium_ex/priv/**
       - packages/harmonium_ex/scripts/phoenix_smoke.sh
       - packages/harmonium_ex/mix.exs
+      - .tool-versions
       - .github/workflows/phoenix.yml
   pull_request:
     paths:
@@ -23,6 +24,7 @@ on:
       - packages/harmonium_ex/priv/**
       - packages/harmonium_ex/scripts/phoenix_smoke.sh
       - packages/harmonium_ex/mix.exs
+      - .tool-versions
       - .github/workflows/phoenix.yml
 
 permissions:
@@ -45,7 +47,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1.24.1
         with:
-          version-file: packages/harmonium_ex/.tool-versions
+          version-file: .tool-versions
           version-type: strict
       - name: Install the latest phx_new
         run: mix archive.install hex phx_new --force

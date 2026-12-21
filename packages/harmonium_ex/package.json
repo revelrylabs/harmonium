@@ -5,11 +5,13 @@
   "description": "Tests and lint for priv/static/harmonium.js, the browser behavior of the harmonium_ex components (Hex package; not published to npm)",
   "type": "module",
   "scripts": {
-    "lint": "eslint priv/static test/js",
-    "test": "vitest run"
+    "lint": "eslint priv/static test/js test/browser",
+    "test": "vitest run test/js",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",
+    "@playwright/test": "1.66.0",
     "eslint": "^9.20.0",
     "eslint-config-prettier": "^10.1.0",
     "globals": "^14.0.0",

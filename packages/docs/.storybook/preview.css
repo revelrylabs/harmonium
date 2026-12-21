@@ -36,3 +36,8 @@ img {
   max-width: 100%;
   display: block;
 }
+
+/* The React / Elixir code tabs on each docs page (ComponentDocsPage.tsx) */
+.elixir-docs {
+  margin: 24px 0 40px;
+}

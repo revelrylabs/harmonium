@@ -4,7 +4,7 @@ Harmonium 9 lives on `main`; v8 fixes go to the `8.x` branch (see [Releasing](#r
 
 ## Setup
 
-You need [Node.js](https://nodejs.org/) 18+ and [pnpm](https://pnpm.io/) 10+.
+You need [Node.js](https://nodejs.org/) 18+ and [pnpm](https://pnpm.io/) 10+. For the Elixir package (`packages/harmonium_ex`), you need Erlang and Elixir at the versions in the root `.tool-versions`, which asdf and mise read from anywhere in the repo and CI installs with `setup-beam`.
 
 ```bash
 pnpm install
@@ -35,10 +35,11 @@ Run from the repo root:
 | `pnpm lint` | ESLint, including the `require-docs` rule |
 | `pnpm size` | Check bundle sizes against their budgets (after `pnpm build`) |
 | `pnpm docs:llms` | Regenerate the LLM docs and component lists; `--check` fails if they're stale |
+| `elixir packages/harmonium_ex/example/example.exs` | The Phoenix example app on port 4000; `--test` runs its tests |
 | `pnpm storybook` | Storybook on port 6006 |
 | `pnpm changeset` | Describe your change for the changelog |
 
-CI runs build, `pnpm size`, the tests, `pnpm docs:llms --check` and lint on every pull request.
+CI runs build (Storybook included), `pnpm size`, the tests, `pnpm docs:llms --check` and lint on every pull request.
 
 ## Adding or changing a component
 
@@ -86,6 +87,13 @@ The build also writes `dist/harmonium.css`: the same styles as global `hm-*` cla
 ## The Phoenix installer
 
 `mix harmonium.install` (`packages/harmonium_ex/lib/mix/tasks/harmonium.install.ex`) switches a new Phoenix 1.8 app from Tailwind to Harmonium, writing the templates in `packages/harmonium_ex/priv/templates/harmonium.install/`. It replaces a file without asking only when the file's fingerprint is in its `@pristine` list of files `mix phx.new` generates. The **Phoenix installer** workflow runs `packages/harmonium_ex/scripts/phoenix_smoke.sh` weekly with the latest `phx_new`: for a default app and for each `mix phx.new` flag the installer supports, it generates an app, runs the installer and `mix phx.gen.live`, and runs the app's tests. Run it locally with `packages/harmonium_ex/scripts/phoenix_smoke.sh [work-dir [flags]]`. When a Phoenix release changes a generated file, the script fails: compare the new file with the templates, update them if the generators need something new, and add the fingerprints `mix harmonium.install --fingerprints` prints in the new app to `@pristine`.
+
+## Elixir examples, docs and the example app
+
+- **HEEx snippets.** `packages/harmonium_ex/snippets/<Name>.heex` is the Elixir example for a component: the Elixir tab on its Storybook docs page (named by the last part of the story title, so `Forms/Combobox` shows `Combobox.heex`) and the "In Phoenix (HEEx)" part of its `llms-full.txt` section. Mirror the page's first story. A component with no snippet says on its docs page that it has no Elixir version yet, and lists its CSS classes. The `harmonium_ex` tests compile and render every snippet (an unknown attribute or a class `harmonium.css` doesn't have fails), and fail when a public `hm_*` component isn't used in any snippet. A snippet that reads assigns (`@form`, `@users`) gets them from `test/harmonium/snippets_test.exs`. The tests also keep each snippet's HTML in `snippets/rendered/<Name>.html` (rewrite them with `HARMONIUM_UPDATE_SNIPPETS=1 mix test test/harmonium/snippets_test.exs`), and `pnpm --filter @harmonium/docs test` (`packages/docs/test/parity.test.tsx`) compares that HTML with the React story: the same `hm-*` classes, styled `data-*` attributes and roles. List an intentional difference, with its reason, in that test's `EXCEPTIONS`.
+- **Component reference.** `packages/harmonium_ex/components.json` lists every `hm_*` component's attributes and slots, from `Harmonium.Components`; `pnpm docs:llms` renders it into `llms.txt` and `llms-full.txt`. After changing a component's attributes, slots or docs, run `mix run scripts/component_docs.exs` in `packages/harmonium_ex`, then `pnpm docs:llms`. CI runs both with `--check`.
+- **Example app.** `elixir packages/harmonium_ex/example/example.exs` starts a Phoenix app (`example/app.ex`) on http://localhost:4000 that shows every component and a form with live validation. Add a new component to its page: `elixir packages/harmonium_ex/example/example.exs --test`, which CI runs, fails when one is missing, when the app compiles with a warning, or when the page or form stop working.
+- **Browser tests.** `pnpm --filter @harmonium/ex test:browser` runs the Elixir example app and drives it in Chromium (install it once with `pnpm --filter @harmonium/ex exec playwright install chromium`): put what needs a real browser and a running LiveView in `packages/harmonium_ex/test/browser/`, and everything else in `test/js/`.
 
 ## Submitting changes
 

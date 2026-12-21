@@ -5,8 +5,26 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@harmonium/docs#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/harmonium_ex/snippets/**",
+        "$TURBO_ROOT$/llms.txt",
+        "$TURBO_ROOT$/llms-full.txt"
+      ],
+      "outputs": ["storybook-static/**"]
+    },
     "test": {
       "dependsOn": ["build"]
+    },
+    "@harmonium/docs#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/harmonium_ex/snippets/**",
+        "$TURBO_ROOT$/packages/harmonium_ex/priv/static/harmonium.js"
+      ]
     },
     "lint": {},
     "clean": {

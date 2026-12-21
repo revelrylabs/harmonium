@@ -1,0 +1,18 @@
+<.form for={%{}} id="upload-form" phx-change="validate_upload" phx-submit="save_upload">
+  <.hm_field>
+    <.hm_field_label id="attachments-label" for={@uploads.attachments.ref}>
+      Attachments
+    </.hm_field_label>
+    <.hm_file_upload
+      upload={@uploads.attachments}
+      aria-labelledby="attachments-label"
+      aria-describedby="attachments-help"
+    >
+      <.hm_file_upload_placeholder>
+        <span class="hm-file-upload-icon" aria-hidden="true">↑</span>
+        <span>Drop files here or click to browse</span>
+      </.hm_file_upload_placeholder>
+    </.hm_file_upload>
+    <.hm_field_description id="attachments-help">Images or PDFs.</.hm_field_description>
+  </.hm_field>
+</.form>

@@ -1,0 +1,8 @@
+<.form for={@form} phx-change="validate">
+  <.hm_field field={@form[:email]}>
+    <.hm_field_label field={@form[:email]}>Email</.hm_field_label>
+    <.hm_field_description field={@form[:email]}>We'll never share it.</.hm_field_description>
+    <.hm_input field={@form[:email]} type="email" described />
+    <.hm_field_error field={@form[:email]} />
+  </.hm_field>
+</.form>

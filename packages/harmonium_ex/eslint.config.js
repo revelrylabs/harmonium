@@ -6,11 +6,11 @@ export default [
   js.configs.recommended,
   prettierConfig,
   {
-    files: ['priv/static/*.js', 'test/js/**/*.js'],
+    files: ['priv/static/*.js', 'test/**/*.js'],
     languageOptions: {globals: globals.browser},
   },
   {
-    files: ['test/js/**/*.js'],
+    files: ['test/**/*.js'],
     languageOptions: {globals: globals.node},
   },
   {ignores: ['deps/', '_build/', 'doc/', 'node_modules/', '*.config.js']},

@@ -50,10 +50,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     ## Interactive components
 
     `hm_dialog/1`, `hm_drawer/1`, `hm_popover/1`, `hm_tooltip/1`,
-    `hm_toast/1`, `hm_menu/1`, `hm_combobox/1`, `hm_multi_select/1` and the
-    `hm_app_shell/1` drawer get their browser behavior (focus management,
-    dismissal, keyboard navigation, positioning, auto-dismiss, server
-    search) from `priv/static/harmonium.js`, which also keeps
+    `hm_toast/1`, `hm_menu/1`, `hm_combobox/1`, `hm_multi_select/1`,
+    `hm_file_upload/1` and the `hm_app_shell/1` drawer get their browser
+    behavior (focus management, dismissal, keyboard navigation, positioning,
+    auto-dismiss, server search, the file picker) from
+    `priv/static/harmonium.js`, which also keeps
     `hm_table/1`'s scroll container a Tab stop only while it overflows. Import it once
     in `assets/js/app.js`:
 
@@ -107,7 +108,6 @@ if Code.ensure_loaded?(Phoenix.Component) do
       {:hm_stat, "div", "hm-stat", %{}, "Renders a stat display card."},
       {:hm_stat_label, "span", "hm-stat-label", %{}, "Renders the stat label."},
       {:hm_stat_value, "div", "hm-stat-value", %{}, "Renders the stat value."},
-      {:hm_tabs, "div", "hm-tabs", %{}, "Renders a tabbed interface container."},
       {:hm_tabs_list, "div", "hm-tabs-list", %{role: "tablist"}, "Renders a tab trigger list."},
       {:hm_menu_label, "div", "hm-menu-label", %{},
        "Renders a non-interactive heading for a group of menu items."}
@@ -2137,6 +2137,47 @@ if Code.ensure_loaded?(Phoenix.Component) do
     # Navigation
     # ------------------------------------------------------------------
 
+    @doc """
+    Renders a tabbed interface. Which tab is `active` stays with the server:
+
+        <.hm_tabs>
+          <.hm_tabs_list aria-label="Settings">
+            <.hm_tabs_trigger
+              id="tab-account"
+              aria-controls="panel-account"
+              active={@tab == "account"}
+              phx-click="select_tab"
+              phx-value-tab="account"
+            >
+              Account
+            </.hm_tabs_trigger>
+            ...
+          </.hm_tabs_list>
+          <.hm_tabs_content
+            id="panel-account"
+            aria-labelledby="tab-account"
+            active={@tab == "account"}
+          >
+            ...
+          </.hm_tabs_content>
+        </.hm_tabs>
+
+    With `harmonium.js` (`<hm-tabs>`), the tabs are one Tab stop, and the arrow
+    keys, Home and End move between them; Enter, Space or a click chooses one.
+    Without it, each tab is a Tab stop.
+    """
+    attr :class, :any, default: nil
+    attr :rest, :global
+    slot :inner_block, required: true
+
+    def hm_tabs(assigns) do
+      ~H"""
+      <hm-tabs style="display: contents">
+        <div class={["hm-tabs", @class]} {@rest}>{render_slot(@inner_block)}</div>
+      </hm-tabs>
+      """
+    end
+
     @doc "Renders a tab trigger (`role=\"tab\"`). Set `active` on the selected tab."
     attr :active, :boolean, default: false
     attr :class, :any, default: nil
@@ -2148,6 +2189,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <button
         type="button"
         class={["hm-tabs-trigger", @class]}
+        data-active={@active}
         data-state={if @active, do: "active", else: "inactive"}
         {attrs(@rest, role: "tab", "aria-selected": to_string(@active))}
       >
@@ -2164,7 +2206,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_tabs_content(assigns) do
       ~H"""
-      <div :if={@active} class={["hm-tabs-content", @class]} {attrs(@rest, role: "tabpanel")}>
+      <div
+        :if={@active}
+        class={["hm-tabs-content", @class]}
+        {attrs(@rest, role: "tabpanel", tabindex: "0")}
+      >
         {render_slot(@inner_block)}
       </div>
       """
@@ -3234,21 +3280,95 @@ if Code.ensure_loaded?(Phoenix.Component) do
       ~H"{render_slot(@inner_block)}"
     end
 
-    @doc "Renders a file upload drop zone. Put a `live_file_input` inside it."
+    @doc """
+    Renders a file upload drop zone, as React's `FileUpload` renders it.
+
+    Pass a LiveView upload (from `allow_upload/3`) as `upload`: the zone
+    renders its `live_file_input/1` (which takes `accept`, `multiple` through
+    `max_entries`, and the size limit from the upload) and is its
+    `phx-drop-target`, so dropped files are uploaded too. Without `upload`,
+    put your own `<input type="file">` in the inner block, for a
+    controller-rendered `multipart` form.
+
+    The inner block replaces the default "Drop files here or click to
+    browse" text, which names the zone unless you name it: point
+    `aria-labelledby` at the field label and `aria-describedby` at help text
+    such as the accepted types. Set the label's `for` to the upload's `ref`
+    too, so it labels the input when that shows (without the script) and a
+    click on it opens the file picker.
+
+    With `harmonium.js` (`<hm-file-upload>`), the zone becomes a button that
+    opens the file picker on click, Enter or Space, the input is hidden, a
+    drag over the zone sets `data-drag-active`, and the chosen or dropped
+    files are announced (`selected_text`). Without the script, the native file
+    input shows inside the zone and works as usual.
+
+        <.hm_field>
+          <.hm_field_label id="avatar-label" for={@uploads.avatar.ref}>Avatar</.hm_field_label>
+          <.hm_file_upload
+            upload={@uploads.avatar}
+            aria-labelledby="avatar-label"
+            aria-describedby="avatar-help"
+          />
+          <.hm_field_description id="avatar-help">PNG or JPG, up to 2 MB.</.hm_field_description>
+        </.hm_field>
+    """
+    attr :upload, Phoenix.LiveView.UploadConfig,
+      default: nil,
+      doc: "A LiveView upload, `@uploads.name`."
+
     attr :disabled, :boolean, default: false
+
+    attr :selected_text, :string,
+      default: "%{files} selected",
+      doc: "Announced when files are chosen or dropped; `%{files}` is their names."
+
     attr :class, :any, default: nil
     attr :rest, :global
-    slot :inner_block, required: true
+    slot :inner_block, doc: "Replaces the default placeholder."
 
     def hm_file_upload(assigns) do
+      assigns =
+        assign(assigns,
+          status_id:
+            (assigns.upload && "#{assigns.upload.ref}-status") ||
+              (assigns.rest[:id] && "#{assigns.rest[:id]}-status"),
+          sr_only: @sr_only
+        )
+
       ~H"""
-      <div
-        class={["hm-file-upload", @class]}
-        data-disabled={@disabled}
-        {attrs(@rest, "aria-disabled": @disabled && "true")}
-      >
-        {render_slot(@inner_block)}
-      </div>
+      <hm-file-upload style="display: contents" data-selected-text={@selected_text}>
+        <div
+          class={["hm-file-upload", @class]}
+          data-disabled={@disabled}
+          phx-drop-target={@upload && !@disabled && @upload.ref}
+          {attrs(@rest,
+            "aria-disabled": @disabled && "true",
+            "phx-mounted": JS.ignore_attributes(["role", "tabindex", "data-drag-active"])
+          )}
+        >
+          <.live_file_input
+            :if={@upload}
+            upload={@upload}
+            disabled={@disabled}
+            phx-mounted={JS.ignore_attributes(["hidden", "tabindex", "aria-hidden"])}
+          />
+          <%= if @inner_block != [] do %>
+            {render_slot(@inner_block)}
+          <% else %>
+            <div class="hm-file-upload-placeholder">
+              <span class="hm-file-upload-icon" aria-hidden="true">↑</span>
+              <span>Drop files here or click to browse</span>
+            </div>
+          <% end %>
+        </div>
+        <span
+          id={@status_id}
+          role="status"
+          phx-update={@status_id && "ignore"}
+          style={@sr_only}
+        ></span>
+      </hm-file-upload>
       """
     end
   end

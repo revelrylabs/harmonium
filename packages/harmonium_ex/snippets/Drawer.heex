@@ -1,0 +1,10 @@
+<.hm_button phx-click="open_drawer">Open Drawer</.hm_button>
+<.hm_drawer open={@show_drawer} on_close="close_drawer">
+  <div style="padding: var(--harmonium-spacing-md)">
+    <.hm_stack gap="md">
+      <.hm_heading level={3}>Drawer Content</.hm_heading>
+      <p>This drawer slides in from the right.</p>
+      <.hm_button variant="outline" phx-click="close_drawer">Close</.hm_button>
+    </.hm_stack>
+  </div>
+</.hm_drawer>

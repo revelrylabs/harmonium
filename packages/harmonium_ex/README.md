@@ -70,6 +70,24 @@ making them, `--yes` replaces changed files without asking, and running it
 again changes nothing, even after you edit the files it wrote. Templates you wrote with Tailwind classes aren't
 converted.
 
+## Example app
+
+`example/` in the [repository](https://github.com/revelrylabs/harmonium/tree/main/packages/harmonium_ex/example)
+is a small Phoenix app with a page that shows every function component,
+including a form that validates as you type (input, select, combobox, multi
+select, radio group, date and time pickers, textarea, file upload, switch
+and checkbox), and a dark theme toggle. From a clone of the repository:
+
+```bash
+elixir packages/harmonium_ex/example/example.exs
+```
+
+Then open http://localhost:4000 (set `PORT` to use another port). It needs
+no database or asset build; the first run downloads the dependencies.
+
+Every component's docs page in [Storybook](https://revelrylabs.github.io/harmonium)
+also has an Elixir tab with a HEEx example.
+
 ## Installation
 
 Add to your `mix.exs`:
@@ -618,10 +636,43 @@ end
   current page is the last item unless one sets `current`; it has
   `aria-current="page"` and is not a link. `separator` defaults to `/`.
 
+### File upload
+
+`hm_file_upload` is React's `FileUpload` drop zone for a LiveView upload.
+Pass the upload from `allow_upload/3`; the zone renders its
+`live_file_input` (with the upload's `accept` and, for `max_entries` over 1,
+`multiple`) and takes dropped files. Point a `hm_field_label` at the
+upload's `ref`, and name and describe the zone with `aria-labelledby` and
+`aria-describedby`:
+
+```heex
+<.form for={@form} phx-change="validate" phx-submit="save">
+  <.hm_field>
+    <.hm_field_label id="attachments-label" for={@uploads.attachments.ref}>
+      Attachments
+    </.hm_field_label>
+    <.hm_file_upload
+      upload={@uploads.attachments}
+      aria-labelledby="attachments-label"
+      aria-describedby="attachments-help"
+    />
+    <.hm_field_description id="attachments-help">Up to 3 images or PDFs.</.hm_field_description>
+  </.hm_field>
+  <p :for={entry <- @uploads.attachments.entries}>{entry.client_name}</p>
+</.form>
+```
+
+With `harmonium.js` the zone is a button that opens the file picker on
+click, Enter or Space, and the chosen files are announced; the inner block
+replaces the default "Drop files here or click to browse". Without the
+script, the native input shows inside the zone. For a controller-rendered
+form, leave out `upload` and put an `<input type="file" name="...">` in the
+inner block.
+
 ## Interactive components
 
-Dialog, drawer, popover, tooltip, toast, menu, combobox, multi select and
-the app shell's phone drawer need a little browser behavior: focus
+Dialog, drawer, popover, tooltip, toast, menu, combobox, multi select, file
+upload and the app shell's phone drawer need a little browser behavior: focus
 management, Escape and outside-click dismissal, keyboard navigation,
 positioning that keeps popups on screen, toast timers and server search. It ships in this package as one
 dependency-free ES module, `priv/static/harmonium.js`, with no build step.
@@ -655,6 +706,8 @@ LiveView patches in later:
 | `<hm-menu>` | `hm_menu` | Menu button pattern: Enter, Space or ArrowDown open on the first item (ArrowUp on the last); arrow keys wrap, Home/End, typeahead, disabled items skipped; Enter or Space clicks the item (so `phx-click` and links run) and closes; Escape or an outside click close and return focus to the trigger, Tab closes and moves on; positioned like the popover |
 | `<hm-combobox>`, `<hm-multi-select>` | `hm_combobox`, `hm_multi_select` | Typing sends the query to `on_search` after `debounce` ms (waiting for LiveView's reply before sending the next one) and opens the results below the input, at its width, flipping and staying on screen; WAI-ARIA combobox: ArrowDown/ArrowUp move the highlight (`aria-activedescendant`, `data-highlighted`), Enter or a click chooses, fills the hidden input(s) and fires the form's `phx-change`, and the choice is announced; Escape closes, then clears the typed text (never the selection); Tab and an outside click close; multi select adds and removes tags, arrow keys move between tags, Backspace or Delete removes one |
 | `<hm-scroll-region>` | `hm_table` (`responsive`) | Keeps the scroll container a Tab stop (and a named region) only while the table overflows, watching it resize, as React's `Table` does |
+| `<hm-tabs>` | `hm_tabs` | The tabs are one Tab stop; the arrow keys, Home and End move between them, and Enter, Space or a click chooses one |
+| `<hm-file-upload>` | `hm_file_upload` | As React's `FileUpload`: hides the file input and makes the drop zone a button (`role="button"`, a Tab stop unless disabled) that opens the file picker on click, Enter or Space; sets `data-drag-active` while files are dragged over it; announces the chosen or dropped files (`selected_text`). Drops go to the LiveView upload, or into the input without one |
 | `<hm-app-shell>` | `hm_app_shell` | Below 768px the menu button opens the sidebar as a modal drawer (`role="dialog"`, named "Navigation" unless you give it an `aria-label`): focus moves in and stays, page scroll locks, a collapsed sidebar shows its labels; its close button, Escape, a backdrop click, choosing a sidebar item or widening past 768px close it and return focus to the menu button |
 | `<hm-sidebar>` | `hm_sidebar` | While `collapsed`, gives each item its label as a tooltip (`title`) |
 
@@ -678,7 +731,9 @@ buttons close them, and focus isn't managed. Toasts still show and dismiss from
 their button, but don't time out. Popovers, tooltips and dropdown menus stay
 closed, comboboxes and multi selects can't search (they still show and submit
 their value), on phones the app shell's sidebar stays hidden, and a responsive
-table's scroll container stays a Tab stop even when the table fits.
+table's scroll container stays a Tab stop even when the table fits. A file
+upload shows the native file input inside its drop zone (LiveView still takes
+files dropped on the zone).
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.

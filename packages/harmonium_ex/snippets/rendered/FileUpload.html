@@ -1,0 +1,34 @@
+<form id="upload-form" phx-change="validate_upload" phx-submit="save_upload">
+  
+  
+  
+  <div class="hm-field ">
+  
+    <label class="hm-field-label " for="upload-attachments" id="attachments-label">
+  
+      Attachments
+    
+</label>
+    <hm-file-upload data-selected-text="%{files} selected" style="display: contents">
+  <div aria-describedby="attachments-help" aria-labelledby="attachments-label" class="hm-file-upload " phx-drop-target="upload-attachments" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;role&quot;,&quot;tabindex&quot;,&quot;data-drag-active&quot;]}]]">
+    <input accept="image/*,.pdf" data-phx-active-refs="" data-phx-done-refs="" data-phx-hook="Phoenix.LiveFileUpload" data-phx-preflighted-refs="" data-phx-upload-ref="upload-attachments" id="upload-attachments" name="attachments" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;hidden&quot;,&quot;tabindex&quot;,&quot;aria-hidden&quot;]}]]" type="file"/>
+    
+      
+      <div class="hm-file-upload-placeholder">
+  
+        <span aria-hidden="true" class="hm-file-upload-icon">↑</span>
+        <span>Drop files here or click to browse</span>
+      
+</div>
+    
+    
+  </div>
+  <span id="upload-attachments-status" phx-update="ignore" role="status" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0"></span>
+</hm-file-upload>
+    <p class="hm-field-description " id="attachments-help">
+  Images or PDFs.
+</p>
+  
+</div>
+
+</form>
