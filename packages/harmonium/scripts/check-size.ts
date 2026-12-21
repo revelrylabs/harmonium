@@ -46,15 +46,41 @@ const CASES: Case[] = [
     exclude: ['@base-ui/react', 'clsx'],
     limit: 16.5,
   },
-  {name: 'All components + Base UI', code: "export * from 'harmonium'", limit: 136, badge: 'js'},
-  {name: 'styles.css (tokens + all components)', file: 'dist/index.css', limit: 13.5, badge: 'css'},
+  {
+    name: 'All components + Base UI',
+    code: "export * from 'harmonium'",
+    limit: 136,
+    badge: 'js',
+  },
+  {
+    name: 'styles.css (tokens + all components)',
+    file: 'dist/index.css',
+    limit: 13.5,
+    badge: 'css',
+  },
   // For apps without React, Phoenix apps included.
   {name: 'harmonium.css (plain HTML)', file: 'dist/harmonium.css', limit: 14},
-  {name: 'harmonium.js (Phoenix, minified)', script: '../harmonium_ex/priv/static/harmonium.js', limit: 9},
+  {
+    name: 'harmonium.js (Phoenix, minified)',
+    script: '../harmonium_ex/priv/static/harmonium.js',
+    limit: 9,
+  },
   // 10% of half a kilobyte is a few dozen bytes, so these round up to 0.6 KB.
-  {name: "import {Button} from 'harmonium'", code: "export {Button} from 'harmonium'", limit: 0.6},
-  {name: "import {Button} from 'harmonium/button'", code: "export {Button} from 'harmonium/button'", limit: 0.6},
-  {name: "import {Dialog} from 'harmonium'", code: "export {Dialog} from 'harmonium'", limit: 26},
+  {
+    name: "import {Button} from 'harmonium'",
+    code: "export {Button} from 'harmonium'",
+    limit: 0.6,
+  },
+  {
+    name: "import {Button} from 'harmonium/button'",
+    code: "export {Button} from 'harmonium/button'",
+    limit: 0.6,
+  },
+  {
+    name: "import {Dialog} from 'harmonium'",
+    code: "export {Dialog} from 'harmonium'",
+    limit: 26,
+  },
   // Below md the sidebar is a Base UI Dialog drawer, so AppShell carries Dialog's cost.
   {
     name: "import {AppShell} from 'harmonium'",
@@ -63,7 +89,12 @@ const CASES: Case[] = [
   },
   // Unused components defined in the same file must drop out too (Text, the
   // other Table parts); see annotatePure in tsup.config.ts.
-  {name: "import {Heading} from 'harmonium'", code: "export {Heading} from 'harmonium'", limit: 0.6, absent: ['Text']},
+  {
+    name: "import {Heading} from 'harmonium'",
+    code: "export {Heading} from 'harmonium'",
+    limit: 0.6,
+    absent: ['Text'],
+  },
   {
     name: "import {TableRow} from 'harmonium'",
     code: "export {TableRow} from 'harmonium'",
@@ -76,14 +107,25 @@ async function measure(c: Case): Promise<Buffer> {
   if (c.file) return readFileSync(join(ROOT, c.file))
   if (c.script) {
     const source = readFileSync(join(ROOT, c.script), 'utf8')
-    return Buffer.from((await transform(source, {minify: true, format: 'esm'})).code)
+    return Buffer.from(
+      (await transform(source, {minify: true, format: 'esm'})).code,
+    )
   }
-  const result = await bundleApp(c.code!, ROOT, c.exclude)
+  if (c.code === undefined)
+    throw new Error(`${c.name}: needs a file, script or code`)
+  const result = await bundleApp(c.code, ROOT, c.exclude)
   // Guard against measuring source files instead of the built package.
   const notDist = Object.keys(result.metafile.inputs).filter(
-    (p) => !p.startsWith('dist/') && !p.includes('node_modules') && !p.startsWith('shim:') && p !== '<stdin>',
+    (p) =>
+      !p.startsWith('dist/') &&
+      !p.includes('node_modules') &&
+      !p.startsWith('shim:') &&
+      p !== '<stdin>',
   )
-  if (notDist.length > 0) throw new Error(`${c.name}: bundled files outside dist/: ${notDist.join(', ')}`)
+  if (notDist.length > 0)
+    throw new Error(
+      `${c.name}: bundled files outside dist/: ${notDist.join(', ')}`,
+    )
   return result.output
 }
 
@@ -97,13 +139,19 @@ for (const c of CASES) {
   const gzip = gzipSync(raw, {level: 9}).length
   const ok = gzip <= c.limit * KB
   if (c.badge) badge[c.badge] = gzip
-  if (!ok) failures.push(`${c.name}: ${fmt(gzip)} gzipped, over the ${c.limit} KB limit`)
+  if (!ok)
+    failures.push(
+      `${c.name}: ${fmt(gzip)} gzipped, over the ${c.limit} KB limit`,
+    )
   const text = raw.toString('utf8')
   for (const name of c.absent ?? []) {
     // displayName:"X" (annotated) or .displayName="X" (a plain assignment)
-    if (new RegExp(`displayName[:=]"${name}"`).test(text)) failures.push(`${c.name}: bundles ${name}, which the app doesn't use`)
+    if (new RegExp(`displayName[:=]"${name}"`).test(text))
+      failures.push(`${c.name}: bundles ${name}, which the app doesn't use`)
   }
-  rows.push(`| ${c.name} | ${fmt(raw.length)} | ${fmt(gzip)} | ${c.limit} KB | ${ok ? 'ok' : 'OVER'} |`)
+  rows.push(
+    `| ${c.name} | ${fmt(raw.length)} | ${fmt(gzip)} | ${c.limit} KB | ${ok ? 'ok' : 'OVER'} |`,
+  )
 }
 
 const table = [
@@ -113,24 +161,32 @@ const table = [
 ].join('\n')
 console.log(table)
 if (process.env.GITHUB_STEP_SUMMARY) {
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Bundle size\n\n${table}\n`)
+  appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `### Bundle size\n\n${table}\n`,
+  )
 }
 
 // The README badge is static (npm's `latest` is still v8, so a badge service
 // would measure the wrong package); keep it in step with these numbers.
 const README = join(ROOT, '..', '..', 'README.md')
-const BADGE = /https:\/\/img\.shields\.io\/badge\/all_components_%28gzip%29-[^)\s]+-blue/
+const BADGE =
+  /https:\/\/img\.shields\.io\/badge\/all_components_%28gzip%29-[^)\s]+-blue/
 const badgeUrl = `https://img.shields.io/badge/all_components_%28gzip%29-${(badge.js / KB).toFixed(1)}_KB_JS_%2B_${(badge.css / KB).toFixed(1)}_KB_CSS-blue`
 const readme = readFileSync(README, 'utf8')
 if (process.argv.includes('--badge')) {
   writeFileSync(README, readme.replace(BADGE, badgeUrl))
   console.log(`\nUpdated the README size badge: ${badgeUrl}`)
 } else if (readme.match(BADGE)?.[0] !== badgeUrl) {
-  console.log('\nThe README size badge is out of date; run `pnpm --filter harmonium run size --badge` to update it.')
+  console.log(
+    '\nThe README size badge is out of date; run `pnpm --filter harmonium run size --badge` to update it.',
+  )
 }
 
 if (failures.length > 0) {
   console.error(`\nSize limit exceeded:\n- ${failures.join('\n- ')}`)
-  console.error('If the growth is intended, raise the limit in scripts/check-size.ts and explain why in the PR.')
+  console.error(
+    'If the growth is intended, raise the limit in scripts/check-size.ts and explain why in the PR.',
+  )
   process.exit(1)
 }

@@ -9,14 +9,27 @@
  */
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
 import {join} from 'path'
-import {toKebab, protect, stripComments, extractClassNames, globalClassName} from './css-classes'
+import {
+  toKebab,
+  protect,
+  stripComments,
+  extractClassNames,
+  globalClassName,
+} from './css-classes'
 
 const SRC = join(import.meta.dirname, '..', 'src', 'components')
 const TOKENS = join(import.meta.dirname, '..', 'src', 'tokens', 'tokens.css')
 const DARK = join(import.meta.dirname, 'llm-docs', 'dark-mode.css')
 const DIST = join(import.meta.dirname, '..', 'dist')
 // The Elixir package ships its own copies; CI checks they are committed in sync.
-const ELIXIR = join(import.meta.dirname, '..', '..', 'harmonium_ex', 'priv', 'static')
+const ELIXIR = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'harmonium_ex',
+  'priv',
+  'static',
+)
 
 /**
  * Replace class names in CSS content with namespaced versions.
@@ -52,14 +65,18 @@ const sections: string[] = []
 
 // Prepend tokens
 if (existsSync(TOKENS)) {
-  sections.push(`/* === Design Tokens === */\n${stripComments(readFileSync(TOKENS, 'utf8'))}`)
+  sections.push(
+    `/* === Design Tokens === */\n${stripComments(readFileSync(TOKENS, 'utf8'))}`,
+  )
 }
 
 for (const dir of components) {
   const cssFile = join(SRC, dir.name, `${dir.name}.module.css`)
   if (!existsSync(cssFile)) continue
 
-  const {masked, restore} = protect(stripComments(readFileSync(cssFile, 'utf8')))
+  const {masked, restore} = protect(
+    stripComments(readFileSync(cssFile, 'utf8')),
+  )
   const classNames = extractClassNames(masked)
   const kebabName = toKebab(dir.name)
   const renamed = restore(renameClasses(masked, kebabName, classNames))
@@ -77,4 +94,6 @@ for (const dir of [DIST, ELIXIR]) {
 }
 
 const sizeKB = (Buffer.byteLength(output) / 1024).toFixed(1)
-console.log(`Built dist/harmonium.css (${sizeKB} KB, ${components.length} components)`)
+console.log(
+  `Built dist/harmonium.css (${sizeKB} KB, ${components.length} components)`,
+)

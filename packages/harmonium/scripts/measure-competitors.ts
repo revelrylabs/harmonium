@@ -58,7 +58,8 @@ const LIBRARIES: Library[] = [
   {
     name: 'Chakra UI',
     version: '@chakra-ui/react',
-    button: "export {Button, ChakraProvider, defaultSystem} from '@chakra-ui/react'",
+    button:
+      "export {Button, ChakraProvider, defaultSystem} from '@chakra-ui/react'",
     all: "export * from '@chakra-ui/react'",
   },
   {
@@ -82,27 +83,49 @@ const gzip = (buf: Buffer) => gzipSync(buf, {level: 9}).length
 
 const dir = mkdtempSync(join(tmpdir(), 'harmonium-competitors-'))
 try {
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({private: true, dependencies: PACKAGES}))
-  execFileSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {cwd: dir, stdio: 'inherit'})
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({private: true, dependencies: PACKAGES}),
+  )
+  execFileSync(
+    'npm',
+    ['install', '--no-audit', '--no-fund', '--loglevel=error'],
+    {cwd: dir, stdio: 'inherit'},
+  )
   const require = createRequire(join(dir, 'package.json'))
   // Not require.resolve: some packages don't export ./package.json.
   const versionOf = (pkg: string) =>
-    JSON.parse(readFileSync(join(dir, 'node_modules', pkg, 'package.json'), 'utf8')).version
+    JSON.parse(
+      readFileSync(join(dir, 'node_modules', pkg, 'package.json'), 'utf8'),
+    ).version
 
-  const rows = ['| Library | Version | Button (JS, gzip) | All components (JS, gzip) | CSS (gzip) |', '| --- | --- | --: | --: | --: |']
+  const rows = [
+    '| Library | Version | Button (JS, gzip) | All components (JS, gzip) | CSS (gzip) |',
+    '| --- | --- | --: | --: | --: |',
+  ]
   for (const lib of LIBRARIES) {
     const button = gzip((await bundleApp(lib.button, dir)).output)
     const all = gzip((await bundleApp(lib.all, dir)).output)
-    const css = lib.css ? kb(gzip(readFileSync(require.resolve(lib.css)))) : 'runtime'
-    rows.push(`| ${lib.name} | ${versionOf(lib.version)} | ${kb(button)} | ${kb(all)} | ${css} |`)
+    const css = lib.css
+      ? kb(gzip(readFileSync(require.resolve(lib.css))))
+      : 'runtime'
+    rows.push(
+      `| ${lib.name} | ${versionOf(lib.version)} | ${kb(button)} | ${kb(all)} | ${css} |`,
+    )
   }
 
   // Harmonium from this checkout's dist/, for the same table.
-  const hButton = gzip((await bundleApp("export {Button} from 'harmonium'", ROOT)).output)
+  const hButton = gzip(
+    (await bundleApp("export {Button} from 'harmonium'", ROOT)).output,
+  )
   const hAll = gzip((await bundleApp("export * from 'harmonium'", ROOT)).output)
   const hCss = gzip(readFileSync(join(ROOT, 'dist', 'index.css')))
-  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
-  rows.push(`| Harmonium | ${version} | ${kb(hButton)} | ${kb(hAll)} | ${kb(hCss)} |`)
+  const version = JSON.parse(
+    readFileSync(join(ROOT, 'package.json'), 'utf8'),
+  ).version
+  rows.push(
+    `| Harmonium | ${version} | ${kb(hButton)} | ${kb(hAll)} | ${kb(hCss)} |`,
+  )
 
   console.log(`Measured ${new Date().toISOString().slice(0, 10)}\n`)
   console.log(rows.join('\n'))

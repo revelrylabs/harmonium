@@ -21,10 +21,18 @@ export function shim(packages: string[]): Plugin {
     setup(b) {
       b.onResolve({filter}, (args) => ({path: args.path, namespace: 'shim'}))
       b.onLoad({filter: /.*/, namespace: 'shim'}, (args) => {
-        const names = Object.keys(require(args.path)).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default')
-        const lines = names.map((k) => `export const ${k} = /* @__PURE__ */ m(${JSON.stringify(k)})`)
+        const names = Object.keys(require(args.path)).filter(
+          (k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default',
+        )
+        const lines = names.map(
+          (k) => `export const ${k} = /* @__PURE__ */ m(${JSON.stringify(k)})`,
+        )
         return {
-          contents: [`const m = (k) => globalThis[${JSON.stringify(args.path)}][k]`, 'export default {}', ...lines].join('\n'),
+          contents: [
+            `const m = (k) => globalThis[${JSON.stringify(args.path)}][k]`,
+            'export default {}',
+            ...lines,
+          ].join('\n'),
           loader: 'js',
         }
       })
@@ -58,5 +66,8 @@ export async function bundleApp(
     define: {'process.env.NODE_ENV': '"production"'},
     plugins: [shim(['react', 'react-dom', ...exclude])],
   })
-  return {output: Buffer.from(result.outputFiles[0].contents), metafile: result.metafile}
+  return {
+    output: Buffer.from(result.outputFiles[0].contents),
+    metafile: result.metafile,
+  }
 }
