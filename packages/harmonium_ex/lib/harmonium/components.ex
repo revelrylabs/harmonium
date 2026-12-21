@@ -108,7 +108,6 @@ if Code.ensure_loaded?(Phoenix.Component) do
       {:hm_stat, "div", "hm-stat", %{}, "Renders a stat display card."},
       {:hm_stat_label, "span", "hm-stat-label", %{}, "Renders the stat label."},
       {:hm_stat_value, "div", "hm-stat-value", %{}, "Renders the stat value."},
-      {:hm_tabs, "div", "hm-tabs", %{}, "Renders a tabbed interface container."},
       {:hm_tabs_list, "div", "hm-tabs-list", %{role: "tablist"}, "Renders a tab trigger list."},
       {:hm_menu_label, "div", "hm-menu-label", %{},
        "Renders a non-interactive heading for a group of menu items."}
@@ -2138,6 +2137,47 @@ if Code.ensure_loaded?(Phoenix.Component) do
     # Navigation
     # ------------------------------------------------------------------
 
+    @doc """
+    Renders a tabbed interface. Which tab is `active` stays with the server:
+
+        <.hm_tabs>
+          <.hm_tabs_list aria-label="Settings">
+            <.hm_tabs_trigger
+              id="tab-account"
+              aria-controls="panel-account"
+              active={@tab == "account"}
+              phx-click="select_tab"
+              phx-value-tab="account"
+            >
+              Account
+            </.hm_tabs_trigger>
+            ...
+          </.hm_tabs_list>
+          <.hm_tabs_content
+            id="panel-account"
+            aria-labelledby="tab-account"
+            active={@tab == "account"}
+          >
+            ...
+          </.hm_tabs_content>
+        </.hm_tabs>
+
+    With `harmonium.js` (`<hm-tabs>`), the tabs are one Tab stop, and the arrow
+    keys, Home and End move between them; Enter, Space or a click chooses one.
+    Without it, each tab is a Tab stop.
+    """
+    attr :class, :any, default: nil
+    attr :rest, :global
+    slot :inner_block, required: true
+
+    def hm_tabs(assigns) do
+      ~H"""
+      <hm-tabs style="display: contents">
+        <div class={["hm-tabs", @class]} {@rest}>{render_slot(@inner_block)}</div>
+      </hm-tabs>
+      """
+    end
+
     @doc "Renders a tab trigger (`role=\"tab\"`). Set `active` on the selected tab."
     attr :active, :boolean, default: false
     attr :class, :any, default: nil
@@ -2166,7 +2206,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_tabs_content(assigns) do
       ~H"""
-      <div :if={@active} class={["hm-tabs-content", @class]} {attrs(@rest, role: "tabpanel")}>
+      <div
+        :if={@active}
+        class={["hm-tabs-content", @class]}
+        {attrs(@rest, role: "tabpanel", tabindex: "0")}
+      >
         {render_slot(@inner_block)}
       </div>
       """

@@ -33,6 +33,18 @@ const snippets: Record<string, string> = Object.fromEntries(
   ).map(([path, code]) => [path.replace(/^.*\/|\.heex$/g, ''), code.trimEnd()]),
 )
 
+// Snippets whose HTML has one of harmonium.js's custom elements.
+const interactive = new Set(
+  Object.entries(
+    import.meta.glob<string>(
+      '../../harmonium_ex/snippets/rendered/*.html',
+      {query: '?raw', import: 'default', eager: true},
+    ),
+  )
+    .filter(([, html]) => /<hm-/.test(html))
+    .map(([path]) => path.replace(/^.*\/|\.html$/g, '')),
+)
+
 const README =
   'https://github.com/revelrylabs/harmonium/blob/main/packages/harmonium_ex/README.md'
 const STORAGE_KEY = 'harmonium-docs-language'
@@ -114,6 +126,19 @@ function CodeExamples() {
                 </a>
                 ):
               </p>
+              {interactive.has(name) && (
+                <p className="elixir-docs-caption">
+                  Needs{' '}
+                  <a
+                    href={`${README}#interactive-components`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <code>harmonium.js</code>
+                  </a>{' '}
+                  for its behavior in the browser.
+                </p>
+              )}
               <Source code={heex} language="html" />
             </>
           ) : (

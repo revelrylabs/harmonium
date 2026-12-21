@@ -58,6 +58,26 @@ jobs:
         env:
           MIX_ENV: dev
 
+  # The oldest Elixir and LiveView the package supports (see mix.exs).
+  oldest-supported:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/harmonium_ex
+    env:
+      MIX_ENV: test
+      LIVE_VIEW: 1.1.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1.24.1
+        with:
+          elixir-version: '1.15'
+          otp-version: '26'
+      # The lock file has newer versions than these.
+      - run: rm mix.lock && mix deps.get
+      - run: mix compile
+      - run: mix test
+
   # The example app (example/example.exs): fails when it compiles with a
   # warning, doesn't use every component, or its page or form stop working.
   example:
@@ -76,3 +96,12 @@ jobs:
           path: ~/.cache/mix/installs
           key: mix-install-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/harmonium_ex/example/example.exs') }}
       - run: elixir example/example.exs --test
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Drives the example app in Chromium.
+      - run: pnpm test:browser

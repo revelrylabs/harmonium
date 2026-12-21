@@ -19,6 +19,7 @@
 //   <hm-sidebar>  hm_sidebar: names a collapsed sidebar's items on hover
 //   <hm-scroll-region> hm_table: its scroll container is a keyboard-focusable
 //                 (and, when named, region) stop only while it overflows
+//   <hm-tabs>     hm_tabs: arrow keys, Home and End move between the tabs
 //   <hm-file-upload> hm_file_upload: the drop zone is a button that opens the
 //                 file picker; drag highlight; announces the chosen files
 //
@@ -401,6 +402,12 @@ function lockScroll() {
 // ---------------------------------------------------------------------------
 // Custom elements
 // ---------------------------------------------------------------------------
+
+/** Sets the attributes that differ, so an observer can call it safely. */
+function setAttributes(el, attributes) {
+  for (const [name, value] of Object.entries(attributes))
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value)
+}
 
 /**
  * Base class. `parts()` returns the elements the behavior attaches to and
@@ -1707,6 +1714,73 @@ class HmScrollRegion extends HmElement {
 // ---------------------------------------------------------------------------
 
 /**
+ * <hm-tabs>: keyboard behavior of a tab list, as Base UI's Tabs has it. One tab
+ * is in the tab order; the arrow keys, Home and End move focus between the
+ * enabled tabs, and Enter, Space or a click chooses one (its `phx-click`).
+ */
+class HmTabs extends HmElement {
+  parts() {
+    return [this.querySelector('[role="tablist"]')]
+  }
+
+  setup(list) {
+    const tabs = () => Array.from(list.querySelectorAll('[role="tab"]'))
+    const enabled = () =>
+      tabs().filter(
+        (tab) => !tab.matches(':disabled, [aria-disabled="true"]'),
+      )
+    // Idempotent, so it also redoes what a patch undid.
+    const sync = () => {
+      const choices = enabled()
+      const current =
+        choices.find((tab) => tab === document.activeElement) ||
+        choices.find((tab) => tab.getAttribute('aria-selected') === 'true') ||
+        choices[0]
+      for (const tab of tabs())
+        setAttributes(tab, {tabindex: tab === current ? '0' : '-1'})
+    }
+    sync()
+    this.observe(list, sync, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-selected', 'aria-disabled', 'disabled', 'tabindex'],
+    })
+    this.listen(list, 'focusin', sync)
+    // Tabbing back in lands on the selected tab.
+    this.listen(list, 'focusout', () => queueMicrotask(sync))
+    this.onCleanup(() => {
+      for (const tab of tabs()) tab.removeAttribute('tabindex')
+    })
+
+    this.listen(list, 'keydown', (event) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return
+      const choices = enabled()
+      const index = choices.indexOf(event.target.closest('[role="tab"]'))
+      if (index === -1) return
+      const rtl = getComputedStyle(list).direction === 'rtl'
+      const next = {
+        [rtl ? 'ArrowLeft' : 'ArrowRight']: (index + 1) % choices.length,
+        [rtl ? 'ArrowRight' : 'ArrowLeft']:
+          (index - 1 + choices.length) % choices.length,
+        Home: 0,
+        End: choices.length - 1,
+      }[event.key]
+      if (next === undefined) return
+      event.preventDefault()
+      choices[next].focus()
+    })
+  }
+}
+
+/**
  * <hm-file-upload> wraps hm_file_upload's drop zone, which the server renders
  * with the native file input visible inside it, so the input works without
  * this script. As React's FileUpload does, it then hides the input and makes
@@ -1719,32 +1793,22 @@ class HmScrollRegion extends HmElement {
  * here across LiveView re-renders with `JS.ignore_attributes`.
  */
 class HmFileUpload extends HmElement {
-  setup() {
-    // Looked up each time: a LiveView patch can replace the input (its id is
-    // the upload's ref, which changes when the LiveView connects).
-    const zone = () => this.querySelector('.hm-file-upload')
-    const input = () => zone()?.querySelector('input[type="file"]')
-    const disabled = () => zone()?.getAttribute('aria-disabled') === 'true'
+  // The input too: a LiveView patch can replace it (its id is the upload's
+  // ref, which changes when the LiveView connects).
+  parts() {
+    const zone = this.querySelector('.hm-file-upload')
+    return [zone, zone?.querySelector('input[type="file"]')]
+  }
+
+  setup(zone, input) {
+    const disabled = () => zone.getAttribute('aria-disabled') === 'true'
     // Idempotent, so it also redoes what a patch undid and follows `disabled`.
     const sync = () => {
-      const el = zone()
-      const file = input()
-      if (!el || !file) return
-      const tabindex = disabled() ? '-1' : '0'
-      if (el.getAttribute('role') !== 'button')
-        el.setAttribute('role', 'button')
-      if (el.getAttribute('tabindex') !== tabindex)
-        el.setAttribute('tabindex', tabindex)
-      if (!file.hidden) file.hidden = true
-      if (file.getAttribute('tabindex') !== '-1')
-        file.setAttribute('tabindex', '-1')
-      if (file.getAttribute('aria-hidden') !== 'true')
-        file.setAttribute('aria-hidden', 'true')
+      setAttributes(zone, {role: 'button', tabindex: disabled() ? '-1' : '0'})
+      setAttributes(input, {hidden: '', tabindex: '-1', 'aria-hidden': 'true'})
     }
     sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(this, {
-      childList: true,
+    this.observe(this, sync, {
       subtree: true,
       attributes: true,
       attributeFilter: [
@@ -1755,7 +1819,6 @@ class HmFileUpload extends HmElement {
         'aria-hidden',
       ],
     })
-    this.onCleanup(() => observer.disconnect())
 
     const announce = (files) => {
       const status = this.querySelector('[role="status"]')
@@ -1765,19 +1828,15 @@ class HmFileUpload extends HmElement {
       status.textContent = template.replace('%{files}', names)
     }
     const open = () => {
-      if (!disabled()) input()?.click()
+      if (!disabled()) input.click()
     }
-    // Listeners on this element, so they outlive a replaced zone or input.
-    const inZone = (event) => zone()?.contains(event.target)
 
-    this.listen(this, 'click', (event) => {
+    this.listen(zone, 'click', (event) => {
       // The input's own click bubbles up here; don't reopen the picker.
-      if (!inZone(event) || event.target === input() || event.defaultPrevented)
-        return
-      open()
+      if (event.target !== input && !event.defaultPrevented) open()
     })
-    this.listen(this, 'keydown', (event) => {
-      if (event.target !== zone() || event.defaultPrevented) return
+    this.listen(zone, 'keydown', (event) => {
+      if (event.target !== zone || event.defaultPrevented) return
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         open()
@@ -1785,47 +1844,37 @@ class HmFileUpload extends HmElement {
     })
     // `input`, not `change`: LiveView takes the files on `input` and clears
     // the input before `change` fires.
-    this.listen(this, 'input', (event) => {
-      if (event.target === input()) announce(event.target.files)
-    })
+    this.listen(input, 'input', () => announce(input.files))
 
     // dragenter and dragleave fire for every child crossed; count them so the
     // highlight doesn't flicker over the placeholder.
     let depth = 0
-    const highlight = (on) => {
-      if (on) zone()?.setAttribute('data-drag-active', '')
-      else zone()?.removeAttribute('data-drag-active')
-    }
-    this.listen(this, 'dragenter', (event) => {
-      if (!inZone(event)) return
+    const highlight = (on) => zone.toggleAttribute('data-drag-active', on)
+    this.onCleanup(() => highlight(false))
+    this.listen(zone, 'dragenter', (event) => {
       event.preventDefault()
       if (disabled()) return
       depth += 1
       highlight(true)
     })
-    this.listen(this, 'dragover', (event) => {
-      if (inZone(event)) event.preventDefault()
-    })
-    this.listen(this, 'dragleave', (event) => {
-      if (!inZone(event)) return
+    this.listen(zone, 'dragover', (event) => event.preventDefault())
+    this.listen(zone, 'dragleave', () => {
       depth = Math.max(0, depth - 1)
       if (depth === 0) highlight(false)
     })
-    this.listen(this, 'drop', (event) => {
-      if (!inZone(event)) return
+    this.listen(zone, 'drop', (event) => {
       // Keep the browser from opening the file; LiveView, listening on the
       // window, still gets the drop.
       event.preventDefault()
       depth = 0
       highlight(false)
       const files = event.dataTransfer?.files
-      const file = input()
-      if (disabled() || !files?.length || !file) return
-      if (!zone().hasAttribute('phx-drop-target')) {
+      if (disabled() || !files?.length) return
+      if (!zone.hasAttribute('phx-drop-target')) {
         // As if chosen in the picker, which fires both.
-        file.files = files
-        file.dispatchEvent(new Event('input', {bubbles: true}))
-        file.dispatchEvent(new Event('change', {bubbles: true}))
+        input.files = files
+        input.dispatchEvent(new Event('input', {bubbles: true}))
+        input.dispatchEvent(new Event('change', {bubbles: true}))
       } else {
         announce(files)
       }
@@ -1844,6 +1893,7 @@ const elements = {
   'hm-app-shell': HmAppShell,
   'hm-sidebar': HmSidebar,
   'hm-scroll-region': HmScrollRegion,
+  'hm-tabs': HmTabs,
   'hm-file-upload': HmFileUpload,
 }
 

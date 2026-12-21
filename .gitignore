@@ -25,3 +25,7 @@ coverage/
 
 # Local scratch output (screenshots, browser checks)
 /tmp/
+
+# Playwright
+test-results/
+playwright-report/

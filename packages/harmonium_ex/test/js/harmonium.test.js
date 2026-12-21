@@ -2224,3 +2224,58 @@ describe('<hm-file-upload>', () => {
     expect(status.textContent).toBe('')
   })
 })
+
+describe('<hm-tabs>', () => {
+  const html = `
+    <hm-tabs style="display: contents">
+      <div class="hm-tabs">
+        <div role="tablist">
+          <button role="tab" aria-selected="false">One</button>
+          <button role="tab" aria-selected="true">Two</button>
+          <button role="tab" aria-selected="false" disabled>Three</button>
+          <button role="tab" aria-selected="false">Four</button>
+        </div>
+      </div>
+    </hm-tabs>`
+  const tabs = (host) => [...host.querySelectorAll('[role="tab"]')]
+  const stops = (host) => tabs(host).map((tab) => tab.getAttribute('tabindex'))
+
+  it('makes the selected tab the only Tab stop, and follows the server', async () => {
+    const host = mount(html)
+    expect(stops(host)).toEqual(['-1', '0', '-1', '-1'])
+    tabs(host)[1].setAttribute('aria-selected', 'false')
+    tabs(host)[3].setAttribute('aria-selected', 'true')
+    tabs(host)[0].removeAttribute('tabindex')
+    await flush()
+    expect(stops(host)).toEqual(['-1', '-1', '-1', '0'])
+  })
+
+  it('moves focus with the arrow keys, Home and End, past disabled tabs', async () => {
+    const host = mount(html)
+    const [one, two, , four] = tabs(host)
+    two.focus()
+    expect(key(two, 'ArrowRight').defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(four)
+    expect(stops(host)).toEqual(['-1', '-1', '-1', '0'])
+    key(four, 'ArrowRight')
+    expect(document.activeElement).toBe(one)
+    key(one, 'ArrowLeft')
+    expect(document.activeElement).toBe(four)
+    key(four, 'Home')
+    expect(document.activeElement).toBe(one)
+    key(one, 'End')
+    expect(document.activeElement).toBe(four)
+    four.blur()
+    await flush()
+    expect(stops(host)).toEqual(['-1', '0', '-1', '-1'])
+  })
+
+  it('follows the reading direction', () => {
+    const host = mount(html)
+    const [one, two] = tabs(host)
+    host.querySelector('[role="tablist"]').style.direction = 'rtl'
+    two.focus()
+    key(two, 'ArrowRight')
+    expect(document.activeElement).toBe(one)
+  })
+})

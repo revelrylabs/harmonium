@@ -378,7 +378,7 @@ With `use Harmonium.Components` (the attributes are under "Elixir components" be
 ```heex
 <.hm_app_shell>
   <.hm_app_shell_header>
-    <.hm_top_bar tag="div">
+    <.hm_top_bar as="div">
       <.hm_top_bar_section>
         <.hm_app_shell_menu_button />
         <strong>My App</strong>
@@ -651,8 +651,8 @@ With `use Harmonium.Components` (the attributes are under "Elixir components" be
 <.form for={@form} phx-change="validate">
   <.hm_field field={@form[:email]}>
     <.hm_field_label field={@form[:email]}>Email</.hm_field_label>
-    <.hm_field_description>We'll never share it.</.hm_field_description>
-    <.hm_input field={@form[:email]} type="email" />
+    <.hm_field_description field={@form[:email]}>We'll never share it.</.hm_field_description>
+    <.hm_input field={@form[:email]} type="email" described />
     <.hm_field_error field={@form[:email]} />
   </.hm_field>
 </.form>
@@ -1820,13 +1820,27 @@ With `use Harmonium.Components` (the attributes are under "Elixir components" be
 ```heex
 <.hm_tabs>
   <.hm_tabs_list aria-label="Settings">
-    <.hm_tabs_trigger active={@tab == "account"} phx-click="select_tab" phx-value-tab="account">
+    <.hm_tabs_trigger
+      id="tab-account"
+      aria-controls="panel-account"
+      active={@tab == "account"}
+      phx-click="select_tab"
+      phx-value-tab="account"
+    >
       Account
     </.hm_tabs_trigger>
-    <.hm_tabs_trigger active={@tab == "password"} phx-click="select_tab" phx-value-tab="password">
+    <.hm_tabs_trigger
+      id="tab-password"
+      aria-controls="panel-password"
+      active={@tab == "password"}
+      phx-click="select_tab"
+      phx-value-tab="password"
+    >
       Password
     </.hm_tabs_trigger>
     <.hm_tabs_trigger
+      id="tab-notifications"
+      aria-controls="panel-notifications"
       active={@tab == "notifications"}
       phx-click="select_tab"
       phx-value-tab="notifications"
@@ -1834,11 +1848,17 @@ With `use Harmonium.Components` (the attributes are under "Elixir components" be
       Notifications
     </.hm_tabs_trigger>
   </.hm_tabs_list>
-  <.hm_tabs_content active={@tab == "account"}>
+  <.hm_tabs_content id="panel-account" aria-labelledby="tab-account" active={@tab == "account"}>
     Manage your account settings here.
   </.hm_tabs_content>
-  <.hm_tabs_content active={@tab == "password"}>Change your password here.</.hm_tabs_content>
-  <.hm_tabs_content active={@tab == "notifications"}>
+  <.hm_tabs_content id="panel-password" aria-labelledby="tab-password" active={@tab == "password"}>
+    Change your password here.
+  </.hm_tabs_content>
+  <.hm_tabs_content
+    id="panel-notifications"
+    aria-labelledby="tab-notifications"
+    active={@tab == "notifications"}
+  >
     Configure notification preferences.
   </.hm_tabs_content>
 </.hm_tabs>
@@ -2833,11 +2853,11 @@ Renders the page layout grid with header, sidebar, main and footer areas, as Rea
 
 `sidebar_collapsed` narrows the sidebar column to 60px (pair it with `collapsed` on the `hm_sidebar/1` inside). Below 768px the areas stack and the sidebar becomes a drawer from the left, opened by an `hm_app_shell_menu_button/1`.
 
-The drawer needs `harmonium.js`: it traps focus, closes on Escape, a backdrop click, choosing an `hm_sidebar_item/1` and when the screen grows past 768px, returns focus to the menu button, locks page scroll and shows full labels in a collapsed sidebar. Its open state survives LiveView re-renders; a page that LiveView navigates to starts closed. Without the script the desktop layout is unchanged and the sidebar stays hidden on phones.
+The drawer needs `harmonium.js`: it traps focus, closes on its close button, Escape, a backdrop click, choosing an `hm_sidebar_item/1` and when the screen grows past 768px, returns focus to the menu button, locks page scroll and shows full labels in a collapsed sidebar. Its open state survives LiveView re-renders; a page that LiveView navigates to starts closed. Without the script the desktop layout is unchanged and the sidebar stays hidden on phones.
 
     <.hm_app_shell>
       <.hm_app_shell_header>
-        <.hm_top_bar tag="div">
+        <.hm_top_bar as="div">
           <.hm_top_bar_section>
             <.hm_app_shell_menu_button />
             <strong>Dispatch</strong>
@@ -2868,7 +2888,7 @@ Slots:
 
 ### hm_app_shell_header/1
 
-Renders the `hm_app_shell/1` header area, a `<header>` (the page's banner landmark). Inside it, render `hm_top_bar/1` with `tag="div"`, so the page doesn't get a second, nested banner.
+Renders the `hm_app_shell/1` header area, a `<header>` (the page's banner landmark). Inside it, render `hm_top_bar/1` with `as="div"`, so the page doesn't get a second, nested banner.
 
 Slots:
 
@@ -2905,6 +2925,7 @@ While open as a drawer (with `harmonium.js`) the aside is a modal dialog (`role=
 Attributes:
 
 - `id`: `:string` (default: `"app-shell-sidebar"`).
+- `close_label`: `:string` (default: `"Close menu"`). Accessible name of the drawer's close button.
 
 Slots:
 
@@ -2946,15 +2967,24 @@ Slots:
 
 ### hm_button/1
 
-Renders a `<button>` with Harmonium button styles.
+Renders a `<button>` with Harmonium button styles, or a link that looks like one when given `href`, `navigate` or `patch`.
+
+    <.hm_button phx-click="save">Save</.hm_button>
+    <.hm_button navigate={~p"/users/new"} variant="outline">New user</.hm_button>
 
 Attributes:
 
 - `variant`: `:string`, one of `"primary"`, `"secondary"`, `"outline"`, `"ghost"` (default: `"primary"`).
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
 - `expanded`: `:boolean` (default: `false`). Stretches the button to full width.
+- `href`: `:any`.
+- `navigate`: `:string`.
+- `patch`: `:string`.
+- `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
+- `type`: `:string`. The button's type, when it isn't a link.
+- `disabled`: `:boolean` (default: `false`).
 
-Also takes the HTML attributes `type`, `disabled`, `form`, `name`, `value`, `autofocus`.
+Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`, `form`, `name`, `value`, `autofocus`.
 
 Slots:
 
@@ -3022,6 +3052,7 @@ Attributes:
 - `checked_value`: `:any` (default: `"true"`). Submitted while checked.
 - `unchecked_value`: `:any` (default: `"false"`). Submitted while unchecked; `nil` submits nothing.
 - `label`: `:string`.
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `disabled`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`). Error messages; any message marks the box invalid.
 - `style`: `:string`.
@@ -3092,6 +3123,7 @@ Attributes:
 - `empty_text`: `:string` (default: `"No results"`).
 - `placeholder`: `:string` (default: `"Search..."`).
 - `selected_text`: `:string` (default: `"%{label}, selected"`). Announced when an option is chosen.
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `disabled`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`).
 
@@ -3125,7 +3157,7 @@ Renders a native `<input type="date">`, as React's `DatePicker` does. Accepts `f
 The browser gives keyboard users typed entry and phones their own picker, and submits an ISO 8601 date (`"2026-12-26"`) that an Ecto `:date` field casts as is. `value`, `min` and `max` take a `Date` or an ISO string; the browser won't let users pick a date outside `min` and `max`, and flags a typed one as invalid (validate it on the server too).
 
     <.hm_field field={@form[:departs_on]}>
-      <.hm_field_label>Departure date</.hm_field_label>
+      <.hm_field_label field={@form[:departs_on]}>Departure date</.hm_field_label>
       <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
       <.hm_field_error field={@form[:departs_on]} />
     </.hm_field>
@@ -3139,6 +3171,7 @@ Attributes:
 - `min`: `:any`. The earliest date: a `Date` or an ISO string.
 - `max`: `:any`. The latest date: a `Date` or an ISO string.
 - `errors`: `:list` (default: `[]`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
 
 Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `maxlength`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
@@ -3147,9 +3180,9 @@ Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`,
 
 Renders a modal dialog inside its overlay while `open` is true.
 
-`on_close` (an event name or `Phoenix.LiveView.JS` command) runs when the user clicks outside the dialog or presses Escape, through `phx-click-away` and `phx-window-keydown`.
+With `harmonium.js` loaded, `on_close` (an event name or `Phoenix.LiveView.JS` command) runs when the user presses Escape or clicks outside the dialog. When several are open, only the top one closes. A `JS` command needs an explicit `to` for its target. Without the script, close it with your own button.
 
-With `harmonium.js` loaded it also moves focus into the dialog (the `autofocus` element, else the first focusable one, else the dialog), keeps Tab inside it, locks page scroll, and returns focus to the element that opened it when `open` turns false. Without `aria-labelledby` or `aria-label`, an `hm_dialog_header/1` inside labels it.
+The script also moves focus into the dialog (the `autofocus` element, else the first focusable one, else the dialog), keeps Tab inside it, locks page scroll, and returns focus to the element that opened it when `open` turns false. Without `aria-labelledby` or `aria-label`, an `hm_dialog_header/1` inside labels it.
 
 Attributes:
 
@@ -3263,7 +3296,15 @@ Slots:
 
 ### hm_field_description/1
 
-Renders help text for a field. Renders `<p class="hm-field-description">`.
+Renders help text for a field. Pass `field`, and `described` on the control, so screen readers read it with the control:
+
+    <.hm_field_description field={@form[:email]}>We'll never share it.</.hm_field_description>
+    <.hm_input field={@form[:email]} type="email" described />
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:string`.
 
 Slots:
 
@@ -3381,6 +3422,7 @@ Attributes:
 - `value`: `:any`.
 - `type`: `:string`, one of `"text"`, `"email"`, `"password"`, `"number"`, `"tel"`, `"url"`, `"search"`, `"date"`, `"datetime-local"`, `"time"`, `"month"`, `"week"`, `"color"`, `"hidden"` (default: `"text"`).
 - `errors`: `:list` (default: `[]`). Error messages; any message marks the input invalid.
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
 
 Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `max`, `maxlength`, `min`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
@@ -3424,7 +3466,7 @@ Attributes:
 - `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
 - `type`: `:string` (default: `"button"`). The button's type, when it isn't a link.
 
-Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`, `form`, `name`, `value`.
+Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`, `form`, `name`, `value`, `autofocus`.
 
 Slots:
 
@@ -3475,6 +3517,7 @@ Attributes:
 - `remove_label`: `:string` (default: `"Remove"`). Prefix of each remove button's name.
 - `selected_text`: `:string` (default: `"%{label}, added"`). Announced when an option is chosen.
 - `removed_text`: `:string` (default: `"%{label}, removed"`). Announced when a tag is removed.
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `disabled`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`).
 
@@ -3608,6 +3651,7 @@ Attributes:
 - `value`: `:any`. The chosen value.
 - `legend`: `:string`. The group's visible and accessible label.
 - `options`: `:list` (default: `[]`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `disabled`: `:boolean` (default: `false`).
 - `required`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`). Error messages; any message marks the group invalid.
@@ -3622,6 +3666,8 @@ Renders a `<select>`. Accepts `field` like `hm_input/1`.
 
 Pass `options` (anything `Phoenix.HTML.Form.options_for_select/2` accepts) or render `<option>` tags in the inner block. `placeholder` adds a disabled empty first option, selected while there is no value.
 
+With a `placeholder` or `multiple`, a hidden input with the same name and an empty value comes first: the browser leaves a select with nothing chosen out of the form, and then its error wouldn't show or its last value couldn't be removed.
+
 Attributes:
 
 - `field`: `{:struct, Phoenix.HTML.FormField}`.
@@ -3632,6 +3678,7 @@ Attributes:
 - `placeholder`: `:string`.
 - `multiple`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
 
 Also takes the HTML attributes `autocomplete`, `autofocus`, `disabled`, `form`, `required`.
@@ -3683,7 +3730,7 @@ Attributes:
 - `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
 - `type`: `:string` (default: `"button"`). The button's type, when it isn't a link.
 
-Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`.
+Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`, `form`, `name`, `value`, `autofocus`.
 
 Slots:
 
@@ -3813,6 +3860,7 @@ Attributes:
 - `unchecked_value`: `:any` (default: `"false"`). Submitted while off; `nil` submits nothing.
 - `label`: `:string`.
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `disabled`: `:boolean` (default: `false`).
 - `errors`: `:list` (default: `[]`). Error messages; any message marks the switch invalid.
 - `style`: `:string`.
@@ -3876,7 +3924,31 @@ Slots:
 
 ### hm_tabs/1
 
-Renders a tabbed interface container. Renders `<div class="hm-tabs">`.
+Renders a tabbed interface. Which tab is `active` stays with the server:
+
+    <.hm_tabs>
+      <.hm_tabs_list aria-label="Settings">
+        <.hm_tabs_trigger
+          id="tab-account"
+          aria-controls="panel-account"
+          active={@tab == "account"}
+          phx-click="select_tab"
+          phx-value-tab="account"
+        >
+          Account
+        </.hm_tabs_trigger>
+        ...
+      </.hm_tabs_list>
+      <.hm_tabs_content
+        id="panel-account"
+        aria-labelledby="tab-account"
+        active={@tab == "account"}
+      >
+        ...
+      </.hm_tabs_content>
+    </.hm_tabs>
+
+With `harmonium.js` (`<hm-tabs>`), the tabs are one Tab stop, and the arrow keys, Home and End move between them; Enter, Space or a click chooses one. Without it, each tab is a Tab stop.
 
 Slots:
 
@@ -3943,6 +4015,7 @@ Attributes:
 - `name`: `:any`.
 - `value`: `:any`.
 - `errors`: `:list` (default: `[]`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 
 Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `max`, `maxlength`, `min`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`, `cols`, `rows`, `wrap`.
 
@@ -3963,6 +4036,7 @@ Attributes:
 - `min`: `:any`. The earliest time: a `Time` or a string.
 - `max`: `:any`. The latest time: a `Time` or a string.
 - `errors`: `:list` (default: `[]`).
+- `described`: `:boolean` (default: `false`). Links the control to the `hm_field_description/1` with the same `field`.
 - `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
 
 Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `maxlength`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
@@ -3971,7 +4045,7 @@ Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`,
 
 Renders a toast. Put it inside `hm_toast_container/1`, which announces it. `warning` and `error` toasts are also `role="alert"`, so they are announced right away, as in React.
 
-`on_dismiss` (an event name or `Phoenix.LiveView.JS` command) renders a dismiss button. With `harmonium.js` loaded, the toast dismisses itself after `duration` milliseconds (default 5000; `0` or `:infinity` keeps it open), pausing while it is hovered or focused: it clicks the dismiss button when there is one, so `on_dismiss` runs, and otherwise removes the toast from the page.
+`on_dismiss` (an event name or `Phoenix.LiveView.JS` command) renders a dismiss button. With `harmonium.js` loaded, the toast dismisses itself after `duration` milliseconds (default 5000; `0` or `:infinity` keeps it open), pausing while it is hovered or focused: it clicks the dismiss button when there is one, so `on_dismiss` runs, and otherwise removes the toast from the page. The server doesn't know about that removal: give a toast that LiveView re-renders an `on_dismiss` that stops rendering it.
 
 Attributes:
 
@@ -3987,7 +4061,7 @@ Slots:
 
 Renders a fixed-position container for toasts.
 
-It is the toasts' live region (`role="region"`, `aria-live="polite"`), as in React's `ToastProvider`: render it once, so it is in the page before any toast, and each toast added inside it is announced once.
+It is the toasts' live region (`role="region"`, `aria-live="polite"`), as in React's `ToastProvider`: render it once, so it is in the page before any toast, and each toast added inside it is announced once. With `harmonium.js` loaded, F6 moves focus to it, as in React.
 
 Attributes:
 
@@ -4002,7 +4076,7 @@ Slots:
 
 Renders a tooltip: a short description of its inner block (the trigger) shown on hover and focus, as React's `Tooltip` does.
 
-The trigger must be focusable (for example an `hm_button/1`). Needs `harmonium.js`, which gives the trigger `aria-describedby` pointing at the tooltip, shows it on hover (after `delay` ms) and on focus, hides it on mouse leave, blur and Escape, and places it on `side`, flipping and staying on screen when there's no room. Without the script the tooltip stays hidden. The tooltip's id is `"#{id}-content"`.
+The trigger must be focusable (for example an `hm_button/1`). Needs `harmonium.js`, which gives the trigger `aria-describedby` pointing at the tooltip, shows it on hover (after `delay` ms) and on keyboard focus, hides it on blur, Escape and when the pointer leaves both, and places it on `side`, flipping and staying on screen when there's no room. Without the script the tooltip stays hidden. The tooltip's id is `"#{id}-content"`.
 
     <.hm_tooltip id="copy-tip" content="Copy link">
       <.hm_button variant="ghost" aria-label="Copy link">...</.hm_button>
@@ -4023,12 +4097,12 @@ Slots:
 
 Renders an application header bar with `hm_top_bar_section/1`s aligned left, center or right, as React's `TopBar` does. `fixed` pins it to the top of the viewport. Items that don't fit wrap onto another row.
 
-It is a `<header>`. Inside `hm_app_shell_header/1`, which is already the page's banner, pass `tag="div"` (React does this for you).
+It is a `<header>`. Inside `hm_app_shell_header/1`, which is already the page's banner, pass `as="div"` (React does this for you).
 
 Attributes:
 
 - `fixed`: `:boolean` (default: `false`).
-- `tag`: `:string`, one of `"header"`, `"div"` (default: `"header"`).
+- `as`: `:string`, one of `"header"`, `"div"` (default: `"header"`).
 
 Slots:
 

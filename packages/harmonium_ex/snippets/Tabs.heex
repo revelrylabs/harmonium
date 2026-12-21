@@ -1,12 +1,26 @@
 <.hm_tabs>
   <.hm_tabs_list aria-label="Settings">
-    <.hm_tabs_trigger active={@tab == "account"} phx-click="select_tab" phx-value-tab="account">
+    <.hm_tabs_trigger
+      id="tab-account"
+      aria-controls="panel-account"
+      active={@tab == "account"}
+      phx-click="select_tab"
+      phx-value-tab="account"
+    >
       Account
     </.hm_tabs_trigger>
-    <.hm_tabs_trigger active={@tab == "password"} phx-click="select_tab" phx-value-tab="password">
+    <.hm_tabs_trigger
+      id="tab-password"
+      aria-controls="panel-password"
+      active={@tab == "password"}
+      phx-click="select_tab"
+      phx-value-tab="password"
+    >
       Password
     </.hm_tabs_trigger>
     <.hm_tabs_trigger
+      id="tab-notifications"
+      aria-controls="panel-notifications"
       active={@tab == "notifications"}
       phx-click="select_tab"
       phx-value-tab="notifications"
@@ -14,11 +28,17 @@
       Notifications
     </.hm_tabs_trigger>
   </.hm_tabs_list>
-  <.hm_tabs_content active={@tab == "account"}>
+  <.hm_tabs_content id="panel-account" aria-labelledby="tab-account" active={@tab == "account"}>
     Manage your account settings here.
   </.hm_tabs_content>
-  <.hm_tabs_content active={@tab == "password"}>Change your password here.</.hm_tabs_content>
-  <.hm_tabs_content active={@tab == "notifications"}>
+  <.hm_tabs_content id="panel-password" aria-labelledby="tab-password" active={@tab == "password"}>
+    Change your password here.
+  </.hm_tabs_content>
+  <.hm_tabs_content
+    id="panel-notifications"
+    aria-labelledby="tab-notifications"
+    active={@tab == "notifications"}
+  >
     Configure notification preferences.
   </.hm_tabs_content>
 </.hm_tabs>

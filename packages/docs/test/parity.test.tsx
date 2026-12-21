@@ -8,12 +8,13 @@
  * renders the story with React, with CSS Module classes named as in
  * harmonium.css (see vitest.config.ts), and compares the Harmonium structure
  * of the two: the `hm-*` classes, and on each class the `data-*` attributes
- * harmonium.css styles it by and the `role`s. Markup otherwise may differ.
+ * harmonium.css styles it by, the element, its role, type and scope, and its
+ * ARIA states. Markup otherwise may differ.
  *
  * Intentional differences are listed in EXCEPTIONS, each with its reason.
  */
-import {createElement, type ComponentType} from 'react'
-import {renderToStaticMarkup} from 'react-dom/server'
+import {act, createElement, type ComponentType} from 'react'
+import {createRoot} from 'react-dom/client'
 import {describe, expect, it} from 'vitest'
 import manifest from '../../harmonium/components.json'
 
@@ -25,15 +26,31 @@ type Exception = {
   reason: string
 }
 
+// `act` runs effects before it returns.
+Object.assign(globalThis, {IS_REACT_ACT_ENVIRONMENT: true})
+
 const POPUP =
   'harmonium.js shows the popup the server renders in place; React renders it in a portal only while open'
 const NATIVE_INPUT =
   'the Elixir control is a native input styled by `hm-*-input`, so it needs no JavaScript; React uses a Base UI element with the role and state on the indicator'
 
+const SIDEBAR_LINKS =
+  "the example's items navigate, so they are links; the story's are buttons"
+const ROVING =
+  'harmonium.js sets which item is in the tab order; without it, each is a Tab stop'
+
 const EXCEPTIONS: Record<string, Exception[]> = {
   AppShell: [
     {
-      classes: ['hm-app-shell-backdrop'],
+      facts: [
+        'hm-sidebar-item: <a>',
+        'hm-sidebar-item: <button>',
+        'hm-sidebar-item: type=button',
+      ],
+      reason: SIDEBAR_LINKS,
+    },
+    {
+      classes: ['hm-app-shell-backdrop', 'hm-app-shell-close-button'],
       reason:
         'rendered up front for the phone drawer in harmonium.js; React renders it while the drawer is open',
     },
@@ -46,7 +63,12 @@ const EXCEPTIONS: Record<string, Exception[]> = {
   Checkbox: [
     {
       classes: ['hm-checkbox-input'],
-      facts: ['hm-checkbox-indicator: role=checkbox'],
+      facts: [
+        'hm-checkbox-indicator: role=checkbox',
+        'hm-checkbox-indicator: tabindex=0',
+        'hm-checkbox-indicator: aria-checked=false',
+        'hm-checkbox-indicator: aria-hidden=true',
+      ],
       reason: NATIVE_INPUT,
     },
   ],
@@ -55,6 +77,11 @@ const EXCEPTIONS: Record<string, Exception[]> = {
       classes: ['hm-radio-input'],
       facts: [
         'hm-radio-indicator: role=radio',
+        'hm-radio-indicator: tabindex=0',
+        'hm-radio-indicator: tabindex=-1',
+        'hm-radio-indicator: aria-checked=true',
+        'hm-radio-indicator: aria-checked=false',
+        'hm-radio-indicator: aria-hidden=true',
         'hm-radio-indicator: data-checked=true',
       ],
       reason: `${NATIVE_INPUT}; the native input's :checked state is styled instead of data-checked`,
@@ -63,7 +90,12 @@ const EXCEPTIONS: Record<string, Exception[]> = {
   Switch: [
     {
       classes: ['hm-switch-input'],
-      facts: ['hm-switch-track: role=switch'],
+      facts: [
+        'hm-switch-track: role=switch',
+        'hm-switch-track: tabindex=0',
+        'hm-switch-track: aria-checked=false',
+        'hm-switch-track: aria-hidden=true',
+      ],
       reason: NATIVE_INPUT,
     },
   ],
@@ -124,11 +156,29 @@ const EXCEPTIONS: Record<string, Exception[]> = {
     },
     {
       classes: ['hm-file-upload-input'],
-      facts: ['hm-file-upload: role=button'],
+      facts: ['hm-file-upload: role=button', 'hm-file-upload: tabindex=0'],
       reason:
         'harmonium.js hides the LiveView file input and makes the zone the button, so the native input works without it',
     },
   ],
+  Menu: [
+    {facts: ['hm-menu-item: tabindex=-1'], reason: ROVING},
+    {
+      facts: ['hm-menu-item: <a>'],
+      reason: 'the example also shows an item that is a link',
+    },
+  ],
+  Sidebar: [
+    {
+      facts: [
+        'hm-sidebar-item: <a>',
+        'hm-sidebar-item: <button>',
+        'hm-sidebar-item: type=button',
+      ],
+      reason: SIDEBAR_LINKS,
+    },
+  ],
+  Tabs: [{facts: ['hm-tabs-trigger: tabindex=-1'], reason: ROVING}],
   Table: [
     {
       classes: ['hm-table-responsive'],
@@ -203,7 +253,16 @@ function renderStory(name: string): string {
     story.render
       ? story.render(args, {args})
       : createElement(meta.component, args)
-  return renderToStaticMarkup(createElement(Story))
+  // Rendered in the page, not to static markup, so the effects that link
+  // labels, tabs and panels run.
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  act(() => root.render(createElement(Story)))
+  const html = host.innerHTML
+  act(() => root.unmount())
+  host.remove()
+  return html
 }
 
 /** class -> the `data-*` attributes harmonium.css styles it by. */
@@ -216,7 +275,16 @@ for (const family of manifest.families) {
   }
 }
 
-/** `hm-*` class -> facts: `data-variant=primary`, `role=tab`. */
+const NATIVE_STOPS = 'a[href], button, input, select, textarea'
+
+/**
+ * How a control is named and what it points at: the examples' own, and checked
+ * by axe in snippets.test.ts.
+ */
+const NAMING =
+  /^aria-(label|labelledby|describedby|controls|errormessage)$/
+
+/** `hm-*` class -> facts: `data-variant=primary`, `<button>`, `role=tab`. */
 type Structure = Map<string, Set<string>>
 
 function structure(html: string): Structure {
@@ -233,8 +301,21 @@ function structure(html: string): Structure {
         if (value !== null)
           facts.add(`${attr}=${value === '' ? 'true' : value}`)
       }
-      const role = el.getAttribute('role')
-      if (role) facts.add(`role=${role}`)
+      // What assistive technology and the browser
+      // see: the element, its role, type and scope, and its ARIA attributes.
+      facts.add(`<${el.localName}>`)
+      for (const {name, value} of el.attributes) {
+        if (
+          NAMING.test(name) ||
+          // Defaults, spelled out by one side only.
+          (name === 'tabindex' && value === '0' && el.matches(NATIVE_STOPS)) ||
+          (name === 'type' && value === 'text') ||
+          (name === 'aria-disabled' && value === 'false')
+        )
+          continue
+        else if (/^(role|type|scope|disabled|tabindex|aria-.+)$/.test(name))
+          facts.add(value ? `${name}=${value}` : name)
+      }
     }
   }
   return out
@@ -306,7 +387,7 @@ describe('Elixir snippets render what their React story renders', () => {
       const elixir = structure(html)
       const react = structure(renderStory(name))
       const exceptions = EXCEPTIONS[name] ?? []
-      expect(differences(elixir, react, exceptions)).toEqual([])
+      expect(differences(elixir, react, exceptions), name).toEqual([])
       expect(
         unused(elixir, react, exceptions),
         'exceptions that no longer apply',

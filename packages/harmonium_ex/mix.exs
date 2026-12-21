@@ -25,7 +25,8 @@ defmodule Harmonium.MixProject do
 
   defp deps do
     [
-      {:phoenix_live_view, "~> 1.1", optional: true},
+      # LIVE_VIEW is set in CI, to test the oldest version supported.
+      {:phoenix_live_view, System.get_env("LIVE_VIEW", "~> 1.1"), optional: true},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]

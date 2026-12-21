@@ -22,7 +22,8 @@
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/harmonium_ex/snippets/**"
+        "$TURBO_ROOT$/packages/harmonium_ex/snippets/**",
+        "$TURBO_ROOT$/packages/harmonium_ex/priv/static/harmonium.js"
       ]
     },
     "lint": {},

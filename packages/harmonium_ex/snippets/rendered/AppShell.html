@@ -19,8 +19,12 @@
 </div>
       <div class="hm-top-bar-section " data-align="right">
   
-        <button class="hm-button " data-size="sm" data-variant="ghost">
+        
+
+<button class="hm-button" data-size="sm" data-variant="ghost">
+  
   Settings
+
 </button>
       
 </div>
@@ -30,7 +34,12 @@
 </header>
   <div class="hm-app-shell-backdrop" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-open&quot;,&quot;data-starting-style&quot;,&quot;data-ending-style&quot;]}]]">
 </div>
-<aside class="hm-app-shell-sidebar " id="app-shell-sidebar" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-open&quot;,&quot;data-starting-style&quot;,&quot;data-ending-style&quot;,&quot;role&quot;,&quot;aria-modal&quot;,&quot;aria-label&quot;]}]]">
+<aside class="hm-app-shell-sidebar " id="app-shell-sidebar" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-open&quot;,&quot;data-starting-style&quot;,&quot;data-ending-style&quot;,&quot;role&quot;,&quot;aria-modal&quot;,&quot;aria-label&quot;,&quot;tabindex&quot;]}]]">
+  <button aria-label="Close menu" class="hm-app-shell-close-button" type="button">
+    <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 20 20" width="20">
+      <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+    </svg>
+  </button>
   
     <hm-sidebar style="display: contents">
   <nav aria-label="Main" class="hm-sidebar " data-width="sm">
@@ -40,19 +49,25 @@
   
         <a aria-current="page" class="hm-sidebar-item" data-active="" data-phx-link="redirect" data-phx-link-state="push" href="/">
   
-<span class="hm-sidebar-item-label">Dashboard</span>
+  
+  <span class="hm-sidebar-item-label">Dashboard</span>
+
 </a>
 
 
         <a class="hm-sidebar-item" data-phx-link="redirect" data-phx-link-state="push" href="/projects">
   
-<span class="hm-sidebar-item-label">Projects</span>
+  
+  <span class="hm-sidebar-item-label">Projects</span>
+
 </a>
 
 
         <a class="hm-sidebar-item" data-phx-link="redirect" data-phx-link-state="push" href="/reports">
   
-<span class="hm-sidebar-item-label">Reports</span>
+  
+  <span class="hm-sidebar-item-label">Reports</span>
+
 </a>
 
 

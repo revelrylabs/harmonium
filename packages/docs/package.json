@@ -20,6 +20,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "storybook": "^8.6.0",
-    "vitest": "^3.1.0"
+    "vitest": "^3.1.0",
+    "vitest-axe": "^0.1.0"
   }
 }

@@ -265,7 +265,7 @@ defmodule Example.ComponentsLive do
     ~H"""
     <.hm_app_shell>
       <.hm_app_shell_header>
-        <.hm_top_bar tag="div">
+        <.hm_top_bar as="div">
           <.hm_top_bar_section>
             <.hm_app_shell_menu_button />
             <strong>Harmonium for Phoenix</strong>
@@ -433,8 +433,10 @@ defmodule Example.ComponentsLive do
           </.hm_field>
           <.hm_field field={@form[:email]}>
             <.hm_field_label field={@form[:email]}>Email</.hm_field_label>
-            <.hm_field_description>We'll only use it for this signup.</.hm_field_description>
-            <.hm_input field={@form[:email]} type="email" autocomplete="email" />
+            <.hm_field_description field={@form[:email]}>
+              We'll only use it for this signup.
+            </.hm_field_description>
+            <.hm_input field={@form[:email]} described type="email" autocomplete="email" />
             <.hm_field_error field={@form[:email]} />
           </.hm_field>
           <.hm_field field={@form[:role]}>
@@ -621,6 +623,7 @@ defmodule Example.ComponentsLive do
           <.hm_tabs_trigger
             :for={{value, label} <- [{"account", "Account"}, {"password", "Password"}]}
             id={"tab-#{value}"}
+            aria-controls={"panel-#{value}"}
             active={@tab == value}
             phx-click="select_tab"
             phx-value-tab={value}
@@ -628,10 +631,14 @@ defmodule Example.ComponentsLive do
             {label}
           </.hm_tabs_trigger>
         </.hm_tabs_list>
-        <.hm_tabs_content active={@tab == "account"} aria-labelledby="tab-account">
+        <.hm_tabs_content id="panel-account" active={@tab == "account"} aria-labelledby="tab-account">
           Manage your account settings here.
         </.hm_tabs_content>
-        <.hm_tabs_content active={@tab == "password"} aria-labelledby="tab-password">
+        <.hm_tabs_content
+          id="panel-password"
+          active={@tab == "password"}
+          aria-labelledby="tab-password"
+        >
           Change your password here.
         </.hm_tabs_content>
       </.hm_tabs>
