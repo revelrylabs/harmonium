@@ -63,6 +63,8 @@ Override design tokens with plain CSS — no build tools required:
 }
 ```
 
+Text has its own shade of each color, dark enough to read: override `--harmonium-color-text-accent` with your brand color if it's too light for text on white, and `--harmonium-color-text-success`, `-text-warning` or `-text-error` along with the matching fill color.
+
 Dark mode: components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
 
 <!-- generated:dark-mode -->

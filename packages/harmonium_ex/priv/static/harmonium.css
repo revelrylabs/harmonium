@@ -4024,9 +4024,9 @@ a.hm-button[aria-disabled='true'] {
 .hm-typography-text[data-color='default'] { color: var(--harmonium-color-text); }
 .hm-typography-text[data-color='muted'] { color: var(--harmonium-color-text-muted); }
 .hm-typography-text[data-color='primary'] { color: var(--harmonium-color-text-accent); }
-.hm-typography-text[data-color='success'] { color: var(--harmonium-color-success); }
-.hm-typography-text[data-color='warning'] { color: var(--harmonium-color-warning); }
-.hm-typography-text[data-color='error'] { color: var(--harmonium-color-error); }
+.hm-typography-text[data-color='success'] { color: var(--harmonium-color-text-success); }
+.hm-typography-text[data-color='warning'] { color: var(--harmonium-color-text-warning); }
+.hm-typography-text[data-color='error'] { color: var(--harmonium-color-text-error); }
 
 .hm-typography-text[data-truncate] {
   overflow: hidden;

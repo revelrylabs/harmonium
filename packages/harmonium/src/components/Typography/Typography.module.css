@@ -19,9 +19,9 @@
 .text[data-color='default'] { color: var(--harmonium-color-text); }
 .text[data-color='muted'] { color: var(--harmonium-color-text-muted); }
 .text[data-color='primary'] { color: var(--harmonium-color-text-accent); }
-.text[data-color='success'] { color: var(--harmonium-color-success); }
-.text[data-color='warning'] { color: var(--harmonium-color-warning); }
-.text[data-color='error'] { color: var(--harmonium-color-error); }
+.text[data-color='success'] { color: var(--harmonium-color-text-success); }
+.text[data-color='warning'] { color: var(--harmonium-color-text-warning); }
+.text[data-color='error'] { color: var(--harmonium-color-text-error); }
 
 .text[data-truncate] {
   overflow: hidden;
