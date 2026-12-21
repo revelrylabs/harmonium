@@ -288,8 +288,8 @@ end
   several checkboxes sharing a `name[]`, give each `checked_value`,
   `checked` and `unchecked_value={nil}`.
 - The radio group is a `<fieldset role="radiogroup">` labelled by its
-  `legend` (or an `aria-label`; without either it raises). A hidden empty input submits the field while nothing is chosen,
-  so a required group's error shows on submit. For radios that need more
+  `legend` (or an `aria-label`; without either it raises). A hidden empty
+  input submits the field while nothing is chosen, so a required group's error shows on submit. For radios that need more
   than `options` (a disabled one, a rich label), render `hm_radio`s inside
   it: `<.hm_radio field={@form[:role]} value="pilot" label="Pilot" />`.
 - Errors show once the field has been used, as with `hm_input`:
@@ -513,7 +513,7 @@ Override CSS custom properties:
 | Textarea | `.hm-textarea` | — |
 | Select | `.hm-select` | `data-size` |
 | Checkbox | `.hm-checkbox` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
-| RadioGroup | `.hm-radio-group` (`-legend`, `-options`) | — |
+| RadioGroup | `.hm-radio-group`, `.hm-radio-legend`, `.hm-radio-options` | — |
 | Radio | `.hm-radio` (`-input`, `-indicator`, `-label`) | `data-disabled` on the indicator |
 | Switch | `.hm-switch` (`-input`, `-track`, `-thumb`, `-label`) | `data-size`; `data-disabled` on the track |
 | Badge | `.hm-badge` | `data-variant`, `data-size` |

@@ -504,6 +504,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     Pass `options` (anything `Phoenix.HTML.Form.options_for_select/2`
     accepts) or render `<option>` tags in the inner block. `placeholder`
     adds a disabled empty first option, selected while there is no value.
+
+    With a `placeholder` or `multiple`, a hidden input with the same name and
+    an empty value comes first: the browser leaves a select with nothing chosen
+    out of the form, and then its error wouldn't show or its last value
+    couldn't be removed.
     """
     attr :field, Phoenix.HTML.FormField, default: nil
     attr :id, :any, default: nil
@@ -527,6 +532,14 @@ if Code.ensure_loaded?(Phoenix.Component) do
       assigns = form_control(assigns)
 
       ~H"""
+      <input
+        :if={@name && (@placeholder || @multiple)}
+        type="hidden"
+        name={@name}
+        value=""
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
       <select
         id={@id}
         name={@name}
@@ -578,6 +591,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
       doc: "Submitted while unchecked; `nil` submits nothing."
 
     attr :label, :string, default: nil
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :disabled, :boolean, default: false
     attr :errors, :list, default: [], doc: "Error messages; any message marks the box invalid."
     attr :class, :any, default: nil
@@ -624,6 +642,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     attr :label, :string, default: nil
     attr :size, :string, default: "md", values: ~w(sm md lg)
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :disabled, :boolean, default: false
     attr :errors, :list, default: [], doc: "Error messages; any message marks the switch invalid."
     attr :class, :any, default: nil
@@ -662,8 +685,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         unchecked_value: assigns.unchecked_value,
         checked: checked,
         disabled: assigns.disabled,
-        invalid: assigns.invalid,
-        rest: assigns.rest
+        rest: assigns.control
       })
     end
 
@@ -687,8 +709,6 @@ if Code.ensure_loaded?(Phoenix.Component) do
         checked={@checked}
         disabled={@disabled}
         class={@class}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
         {@rest}
       />
       """
@@ -732,6 +752,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :value, :any, default: nil, doc: "The chosen value."
     attr :legend, :string, default: nil, doc: "The group's visible and accessible label."
     attr :options, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :disabled, :boolean, default: false
     attr :required, :boolean, default: false
     attr :errors, :list, default: [], doc: "Error messages; any message marks the group invalid."
@@ -740,21 +765,17 @@ if Code.ensure_loaded?(Phoenix.Component) do
     slot :inner_block, doc: "`hm_radio/1`s, after the options."
 
     def hm_radio_group(assigns) do
-      assigns = form_control(assigns)
+      id = assigns.id || (assigns.field && assigns.field.id) || radio_group_id(assigns.name)
+      assigns = assigns |> assign(:id, id) |> form_control()
       assigns = assign(assigns, :options, Enum.map(assigns.options, &combobox_option/1))
-      assigns = assign(assigns, :id, assigns.id || radio_group_id(assigns.name))
       ensure_radio_group_name!(assigns)
 
       ~H"""
       <fieldset
         id={@id}
         class={["hm-radio-group", @class]}
-        role="radiogroup"
-        aria-labelledby={@legend && @id && "#{@id}-legend"}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
         disabled={@disabled}
-        {@rest}
+        {attrs(@control, role: "radiogroup", "aria-labelledby": @legend && "#{@id}-legend")}
       >
         <legend :if={@legend} id={@id && "#{@id}-legend"} class="hm-radio-legend">{@legend}</legend>
         <input :if={@name} type="hidden" name={@name} value="" />

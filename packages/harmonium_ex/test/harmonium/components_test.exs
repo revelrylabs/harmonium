@@ -1339,6 +1339,24 @@ defmodule Harmonium.ComponentsTest do
       assert html |> LazyHTML.query("textarea") |> LazyHTML.text() == "Hello <world>"
     end
 
+    test "hm_select submits an empty value while nothing is chosen" do
+      assigns = %{form: to_form(%{}, as: "user")}
+
+      html =
+        parse(~H"""
+        <.hm_select field={@form[:role]} placeholder="Pick one" options={["admin"]} disabled form="f" />
+        <.hm_select field={@form[:tags]} multiple options={["a"]} />
+        <.hm_select field={@form[:plain]} options={["a"]} />
+        """)
+
+      role = "input[type=hidden][name='user[role]']"
+      assert html_attr(html, role, "value") == ""
+      assert html_attr(html, role, "disabled") == ""
+      assert html_attr(html, role, "form") == "f"
+      assert html_attr(html, "input[name='user[tags][]']", "value") == ""
+      assert count(html, "input") == 2
+    end
+
     test "hm_select renders options with the field value selected" do
       assigns = %{form: build_form(%{"role" => "admin"})}
 
