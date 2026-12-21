@@ -2933,7 +2933,7 @@
         {
           "name": "TableHeader",
           "kind": "component",
-          "description": "A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope=\"col\"`) or a row header in `TableBody` (`scope=\"row\"`). Pass `scope` to override it.",
+          "description": "A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope=\"col\"`) or a row header in `TableBody` (`scope=\"row\"`, unless its `colSpan` makes it a heading for the rows below). Pass `scope` to override it.",
           "examples": [],
           "extends": [
             "ThHTMLAttributes<HTMLTableCellElement>"
@@ -4010,7 +4010,7 @@
           "examples": [],
           "extends": [],
           "props": [],
-          "signature": "type ResponsiveValue<T> = T | {base?: T; sm?: T; md?: T; lg?: T; xl?: T}"
+          "signature": "type ResponsiveValue<T> = T | ({base?: T} & {[key in Breakpoint]?: T})"
         }
       ],
       "classes": [],

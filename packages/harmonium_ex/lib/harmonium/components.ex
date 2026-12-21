@@ -2201,7 +2201,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         )
 
       ~H"""
-      <nav class={["hm-pagination", @class]} aria-label={@label} {@rest}>
+      <nav class={["hm-pagination", @class]} {attrs(@rest, "aria-label": @label)}>
         <.page_control
           page={@page - 1}
           to={@to}
@@ -2389,7 +2389,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       assigns = assign(assigns, :items, items)
 
       ~H"""
-      <nav class={["hm-breadcrumbs", @class]} aria-label={@label} {@rest}>
+      <nav class={["hm-breadcrumbs", @class]} {attrs(@rest, "aria-label": @label)}>
         <ol class="hm-breadcrumbs-list">
           <li :for={{item, current, last} <- @items} class="hm-breadcrumbs-item">
             <.breadcrumb item={item} current={current} />
@@ -2403,18 +2403,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     end
 
     # Link-only attributes, dropped from the current page's `<span>`, as in React.
-    @link_attrs [
+    @link_only_attrs [
       :navigate,
       :patch,
       :href,
-      :replace,
-      :method,
-      :csrf_token,
-      :target,
-      :rel,
-      :download,
-      :hreflang,
-      :referrerpolicy
+      :replace | Enum.map(@link_attrs, &String.to_atom/1)
     ]
 
     defp breadcrumb(%{current: true} = assigns) do
@@ -2422,7 +2415,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         assign(
           assigns,
           :attrs,
-          assigns_to_attributes(assigns.item, [:current, :class | @link_attrs])
+          assigns_to_attributes(assigns.item, [:current, :class | @link_only_attrs])
         )
 
       ~H"""

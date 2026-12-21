@@ -304,6 +304,14 @@ function viewportSize() {
   }
 }
 
+/** Runs `callback` when one of `elements` changes size, until stopped. */
+function onResize(callback, ...elements) {
+  if (typeof ResizeObserver === 'undefined') return () => {}
+  const observer = new ResizeObserver(callback)
+  for (const element of elements) observer.observe(element)
+  return () => observer.disconnect()
+}
+
 /**
  * Positions `positioner` (position: fixed) next to `anchor` on `side` and
  * keeps it there on scroll, resize and when either changes size. Sets
@@ -349,12 +357,9 @@ export function autoPosition(anchor, positioner, side, {matchWidth} = {}) {
   update()
   window.addEventListener('scroll', update, true)
   window.addEventListener('resize', update)
-  const sizes =
-    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-  sizes?.observe(anchor)
-  sizes?.observe(positioner)
+  const stopResize = onResize(update, anchor, positioner)
   return () => {
-    sizes?.disconnect()
+    stopResize()
     window.removeEventListener('scroll', update, true)
     window.removeEventListener('resize', update)
   }
@@ -1647,9 +1652,13 @@ const REGION_ATTRS = ['tabindex', 'role', 'aria-label', 'aria-labelledby']
  * re-renders with `JS.ignore_attributes`.
  */
 class HmScrollRegion extends HmElement {
-  setup() {
+  // The table, too: it can grow without its container resizing (more rows).
+  parts() {
     const el = this.firstElementChild
-    if (!el) return
+    return [el, el?.firstElementChild]
+  }
+
+  setup(el, content) {
     // The attributes the server rendered, restored while it overflows.
     const region = new Map(
       REGION_ATTRS.filter((name) => el.hasAttribute(name)).map((name) => [
@@ -1672,22 +1681,22 @@ class HmScrollRegion extends HmElement {
       }
     }
     sync()
-    const mutations = new MutationObserver((records) => {
+    const onChange = (records) => {
       // A new value from the server (the table renamed) is kept.
       for (const {attributeName} of records) {
         const value = el.getAttribute(attributeName)
         if (value !== null) region.set(attributeName, value)
       }
       sync()
+    }
+    this.onCleanup(() => {
+      for (const [name, value] of region) el.setAttribute(name, value)
     })
-    mutations.observe(el, {attributes: true, attributeFilter: REGION_ATTRS})
-    this.onCleanup(() => mutations.disconnect())
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(sync)
-    observer.observe(el)
-    // The content can grow without the container resizing (more rows).
-    if (el.firstElementChild) observer.observe(el.firstElementChild)
-    this.onCleanup(() => observer.disconnect())
+    this.observe(el, onChange, {
+      attributes: true,
+      attributeFilter: REGION_ATTRS,
+    })
+    this.onCleanup(onResize(sync, el, content))
   }
 }
 

@@ -49,6 +49,19 @@ describe('Table', () => {
     expect(screen.getByRole('cell', {name: '$120'})).not.toHaveAttribute('scope')
   })
 
+  it('does not scope a heading that spans columns to its row', () => {
+    render(
+      <table>
+        <TableBody>
+          <TableRow>
+            <TableHeader colSpan={2}>Louisiana</TableHeader>
+          </TableRow>
+        </TableBody>
+      </table>,
+    )
+    expect(screen.getByText('Louisiana')).not.toHaveAttribute('scope')
+  })
+
   it('lets scope be overridden, and sets none outside a head or body', () => {
     render(
       <table>

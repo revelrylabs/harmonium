@@ -25,7 +25,8 @@
     border-color var(--harmonium-transition-duration-fast) ease;
 }
 
-.button:hover:not(:disabled) {
+/* Not the current page: its text would lose contrast on the hover color */
+.button:hover:not(:disabled, [data-active]) {
   background: var(--harmonium-color-surface-hover);
 }
 

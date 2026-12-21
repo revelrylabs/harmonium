@@ -155,15 +155,18 @@ TableRow.displayName = 'TableRow'
 
 /**
  * A header cell (`<th>`) of a `Table`: a column header in `TableHead`
- * (`scope="col"`) or a row header in `TableBody` (`scope="row"`). Pass
- * `scope` to override it.
+ * (`scope="col"`) or a row header in `TableBody` (`scope="row"`, unless its
+ * `colSpan` makes it a heading for the rows below). Pass `scope` to override
+ * it.
  */
 export const TableHeader = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
 >(({className, ...props}, ref) => {
   const section = React.useContext(TableSectionContext)
-  const scope = section === 'head' ? 'col' : section === 'body' ? 'row' : undefined
+  const heading = Number(props.colSpan) > 1
+  const scope =
+    section === 'head' ? 'col' : section === 'body' && !heading ? 'row' : undefined
   return <th ref={ref} scope={scope} className={clsx(styles.headerCell, className)} {...props} />
 })
 TableHeader.displayName = 'TableHeader'

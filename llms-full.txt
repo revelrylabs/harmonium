@@ -1616,7 +1616,7 @@ Also accepts the props of `HTMLAttributes<HTMLTableRowElement>`.
 
 ### TableHeader
 
-A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope="col"`) or a row header in `TableBody` (`scope="row"`). Pass `scope` to override it.
+A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope="col"`) or a row header in `TableBody` (`scope="row"`, unless its `colSpan` makes it a heading for the rows below). Pass `scope` to override it.
 
 Also accepts the props of `ThHTMLAttributes<HTMLTableCellElement>`.
 
@@ -2153,7 +2153,7 @@ type Breakpoint = keyof typeof breakpoints
 A prop value that can change with screen width: a single value, or an object keyed by breakpoint (`{base: 'sm', md: 'lg'}`), where each key applies from that breakpoint up.
 
 ```ts
-type ResponsiveValue<T> = T | {base?: T; sm?: T; md?: T; lg?: T; xl?: T}
+type ResponsiveValue<T> = T | ({base?: T} & {[key in Breakpoint]?: T})
 ```
 
 ---
