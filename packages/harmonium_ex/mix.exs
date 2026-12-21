@@ -1,7 +1,7 @@
 defmodule Harmonium.MixProject do
   use Mix.Project
 
-  @version "9.0.0-alpha.1"
+  @version "9.0.0-alpha.4"
   @source_url "https://github.com/revelrylabs/harmonium"
 
   def project do
@@ -37,6 +37,7 @@ defmodule Harmonium.MixProject do
       licenses: ["MIT"],
       links: %{
         "GitHub" => @source_url,
+        "Changelog" => "#{@source_url}/blob/main/packages/harmonium/CHANGELOG.md",
         "npm (React)" => "https://www.npmjs.com/package/harmonium",
         "Storybook" => "https://revelrylabs.github.io/harmonium"
       },

@@ -18,6 +18,18 @@ def deps do
 end
 ```
 
+Versions match the npm package: `9.0.0-alpha.N` on Hex is the same release as
+`harmonium@9.0.0-alpha.N` on npm. See the
+[changelog](https://github.com/revelrylabs/harmonium/blob/main/packages/harmonium/CHANGELOG.md).
+
+### Upgrading from `phoenix_harmonium` (2.x)
+
+Harmonium 2.x on Hex was the separate `phoenix_harmonium` helper library, now
+archived. 9.x is a new package with different components and class names, not
+an upgrade of 2.x. An app that depends on `{:harmonium, "~> 2.3"}` keeps
+getting 2.3.0, so nothing changes until you switch the requirement to
+`"~> 9.0.0-alpha"` and move your templates over.
+
 Then import the CSS. Pick one approach:
 
 ### Option A: CSS import (recommended)

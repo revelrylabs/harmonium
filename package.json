@@ -10,7 +10,7 @@
     "storybook": "pnpm --filter docs run storybook",
     "clean": "turbo run clean",
     "changeset": "changeset",
-    "version-packages": "changeset version && pnpm install --lockfile-only && pnpm docs:llms",
+    "version-packages": "changeset version && node scripts/sync-hex-version.mjs && pnpm install --lockfile-only && pnpm docs:llms",
     "docs:llms": "pnpm --filter harmonium run docs:llms"
   },
   "devDependencies": {

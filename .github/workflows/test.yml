@@ -27,4 +27,7 @@ jobs:
       # Fails when llms.txt, llms-full.txt, AGENTS.md, components.json or the
       # README/Storybook component lists are out of date with the source JSDoc.
       - run: pnpm docs:llms --check
+      # Fails when packages/harmonium_ex/mix.exs isn't at the npm package's
+      # version, so npm and Hex releases stay in step.
+      - run: node scripts/sync-hex-version.mjs --check
       - run: pnpm lint
