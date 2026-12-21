@@ -1,0 +1,363 @@
+defmodule Mix.Tasks.Harmonium.InstallTest do
+  # Mix.shell is global, so these run one at a time.
+  use ExUnit.Case, async: false
+
+  alias Mix.Tasks.Harmonium.Install
+
+  # Files as `mix phx.new my_app --database sqlite3` (Phoenix 1.8.19)
+  # generates them; secrets replaced.
+  @fixture Path.expand("../../fixtures/phoenix_app", __DIR__)
+
+  @core "lib/my_app_web/components/core_components.ex"
+  @layouts "lib/my_app_web/components/layouts.ex"
+  @home "lib/my_app_web/controllers/page_html/home.html.heex"
+
+  setup context do
+    root = Path.join(System.tmp_dir!(), "harmonium_install_#{System.unique_integer([:positive])}")
+    File.cp_r!(@fixture, root)
+    on_exit(fn -> File.rm_rf!(root) end)
+
+    Mix.shell(Mix.Shell.Process)
+    on_exit(fn -> Mix.shell(Mix.Shell.IO) end)
+
+    ctx = %{
+      root: root,
+      app: "my_app",
+      base: "MyApp",
+      web: "MyAppWeb",
+      web_path: "lib/my_app_web",
+      gettext: Map.get(context, :gettext, true),
+      harmonium: Path.join(root, "deps/harmonium")
+    }
+
+    %{ctx: ctx, root: root}
+  end
+
+  defp read(root, path), do: File.read!(Path.join(root, path))
+
+  defp snapshot(root) do
+    for path <- Path.wildcard(Path.join(root, "**/*"), match_dot: true),
+        File.regular?(path),
+        into: %{},
+        do: {Path.relative_to(path, root), File.read!(path)}
+  end
+
+  defp output do
+    receive_all([]) |> Enum.reverse() |> Enum.join("\n")
+  end
+
+  defp receive_all(acc) do
+    receive do
+      {:mix_shell, _, [message]} -> receive_all([message | acc])
+      {:mix_shell, _, message} when is_binary(message) -> receive_all([message | acc])
+    after
+      0 -> acc
+    end
+  end
+
+  test "switches a new Phoenix app from Tailwind to Harmonium", %{ctx: ctx, root: root} do
+    results = Install.install(ctx, [])
+
+    assert {:changed, @core} in results
+    assert {:removed, "assets/vendor/heroicons.js"} in results
+    refute Enum.any?(results, &match?({:kept, _}, &1))
+    refute Enum.any?(results, &match?({:manual, _, _}, &1))
+
+    core = read(root, @core)
+    assert core =~ "defmodule MyAppWeb.CoreComponents"
+    assert core =~ "import Harmonium.Components, except: [translate_error: 1]"
+    assert core =~ "use Gettext, backend: MyAppWeb.Gettext"
+
+    # The functions and attributes Phoenix's generators call are all there.
+    for fun <-
+          ~w(flash button input header table list icon show hide translate_error translate_errors) do
+      assert core =~ ~r/def #{fun}\(/
+    end
+
+    # No daisyUI markup is left (the docs name its classes that phx.gen.auth uses).
+    refute core =~ ~r/class="[^"]*\b(btn|table-zebra|fieldset|input|select|textarea|checkbox)\b/
+    assert {:ok, _} = Code.string_to_quoted(core)
+
+    layouts = read(root, @layouts)
+    assert layouts =~ "def app(assigns)"
+    assert layouts =~ "def flash_group(assigns)"
+    assert layouts =~ "def theme_toggle(assigns)"
+    assert layouts =~ ~s|gettext("We can't find the internet")|
+
+    # The page controller test generated with the app still finds its text.
+    assert read(root, @home) =~ "Peace of mind from prototype to production"
+
+    css = read(root, "assets/css/app.css")
+    assert css =~ ~s|@import "../../deps/harmonium/priv/static/harmonium.css";|
+    assert css =~ ~s|@import "phoenix-colocated/my_app/colocated.css";|
+    assert css =~ ~s|[data-theme="dark"]|
+    refute css =~ ~r/tailwind|daisyui/i
+
+    refute File.exists?(Path.join(root, "assets/vendor/heroicons.js"))
+
+    assert read(root, "assets/js/app.js") =~
+             ~s|import "../../deps/harmonium/priv/static/harmonium.js"|
+
+    assert read(root, "lib/my_app_web.ex") =~
+             ~r/import MyAppWeb.CoreComponents\n.*\n\s+import Harmonium.Components, except: \[translate_error: 1\]/
+
+    mix = read(root, "mix.exs")
+    refute mix =~ "{:tailwind"
+    refute mix =~ "{:daisyui"
+    refute mix =~ ~r/"tailwind[ .]/
+    assert mix =~ ~s|"assets.setup": ["esbuild.install --if-missing"]|
+    assert mix =~ ~s|"assets.build": ["compile", "esbuild my_app"]|
+    assert mix =~ "{:heroicons,"
+    assert {:ok, _} = Code.string_to_quoted(mix)
+
+    config = read(root, "config/config.exs")
+    refute config =~ "config :tailwind"
+    assert config =~ "~w(js/app.js css/app.css --bundle"
+    assert config =~ "--outdir=../priv/static/assets "
+
+    assert config =~
+             "config :harmonium, :error_translator, {MyAppWeb.CoreComponents, :translate_error}"
+
+    assert {:ok, _} = Code.string_to_quoted(config)
+
+    dev = read(root, "config/dev.exs")
+    refute dev =~ "Tailwind"
+
+    assert dev =~
+             ~s|esbuild: {Esbuild, :install_and_run, [:my_app, ~w(--sourcemap=inline --watch)]}\n  ]|
+
+    assert {:ok, _} = Code.string_to_quoted(dev)
+
+    agents = read(root, "AGENTS.md")
+    assert agents =~ "styled with **Harmonium**"
+    refute agents =~ "@import \"tailwindcss\""
+  end
+
+  test "running it again changes nothing", %{ctx: ctx, root: root} do
+    Install.install(ctx, [])
+    output()
+    before = snapshot(root)
+
+    results = Install.install(ctx, [])
+
+    assert Enum.all?(results, &match?({tag, _} when tag in [:unchanged, :missing], &1))
+    assert snapshot(root) == before
+    assert output() =~ "Harmonium is already installed. Nothing to change."
+  end
+
+  test "a dry run lists the changes and changes nothing", %{ctx: ctx, root: root} do
+    File.write!(Path.join(root, @core), read(root, @core) <> "# mine\n")
+    before = snapshot(root)
+
+    Install.install(ctx, dry_run: true)
+
+    assert snapshot(root) == before
+    out = output()
+    assert out =~ "would replace #{@layouts}"
+    assert out =~ "would remove assets/vendor/heroicons.js"
+    assert out =~ "would update mix.exs"
+    assert out =~ "would ask: #{@core} has changes of yours"
+    assert out =~ "Dry run: nothing was changed."
+    refute_received {:mix_shell, :yes?, _}
+  end
+
+  test "asks before replacing a file the developer changed, and keeps it on no",
+       %{ctx: ctx, root: root} do
+    custom = read(root, @core) <> "\n# Our own button tweaks\n"
+    File.write!(Path.join(root, @core), custom)
+    send(self(), {:mix_shell_input, :yes?, false})
+
+    results = Install.install(ctx, [])
+
+    assert_received {:mix_shell, :yes?, [question]}
+    assert question =~ "#{@core} has changes of yours"
+    assert question =~ "Replace it with Harmonium's version?"
+    assert {:kept, @core} in results
+    assert read(root, @core) == custom
+    assert output() =~ "Kept your version of:"
+
+    # The rest of the install still happens.
+    assert read(root, @layouts) =~ "hm_toast_container"
+  end
+
+  test "replaces a changed file when the developer says yes", %{ctx: ctx, root: root} do
+    File.write!(Path.join(root, @core), read(root, @core) <> "\n# mine\n")
+    send(self(), {:mix_shell_input, :yes?, true})
+
+    assert {:changed, @core} in Install.install(ctx, [])
+    assert_received {:mix_shell, :yes?, _}
+    assert read(root, @core) =~ "Harmonium.Components"
+  end
+
+  test "--yes replaces changed files without asking", %{ctx: ctx, root: root} do
+    File.write!(Path.join(root, @core), read(root, @core) <> "\n# mine\n")
+    File.write!(Path.join(root, "assets/vendor/heroicons.js"), "// mine\n")
+
+    results = Install.install(ctx, yes: true)
+
+    refute_received {:mix_shell, :yes?, _}
+    assert {:changed, @core} in results
+    assert {:removed, "assets/vendor/heroicons.js"} in results
+  end
+
+  test "asks before removing a vendored file the developer changed", %{ctx: ctx, root: root} do
+    File.write!(Path.join(root, "assets/vendor/heroicons.js"), "// mine\n")
+    send(self(), {:mix_shell_input, :yes?, false})
+
+    assert {:kept, "assets/vendor/heroicons.js"} in Install.install(ctx, [])
+    assert_received {:mix_shell, :yes?, [question]}
+    assert question =~ "Remove it?"
+    assert read(root, "assets/vendor/heroicons.js") == "// mine\n"
+  end
+
+  test "lists what it can't find for the developer to change by hand",
+       %{ctx: ctx, root: root} do
+    config =
+      read(root, "config/config.exs")
+      |> String.replace(
+        "# Configure tailwind",
+        "config :tailwind, :path, \"/usr/bin/tailwind\"\n\n# Configure tailwind"
+      )
+      |> String.replace("--outdir=../priv/static/assets/js ", "--outdir=../priv/static/js ")
+
+    File.write!(Path.join(root, "config/config.exs"), config)
+
+    results = Install.install(ctx, [])
+
+    assert {:manual, "config/config.exs", todos} = List.keyfind(results, "config/config.exs", 1)
+    assert Enum.any?(todos, &(&1 =~ "config :tailwind"))
+    assert Enum.any?(todos, &(&1 =~ "bundle css/app.css"))
+
+    # The edit it could make (the error translator) is still made.
+    edited = read(root, "config/config.exs")
+    assert edited =~ "config :tailwind"
+    assert edited =~ "config :harmonium, :error_translator"
+    assert output() =~ "Some changes need doing by hand"
+  end
+
+  @tag gettext: false
+  test "without Gettext, the templates don't call it", %{ctx: ctx, root: root} do
+    # Phoenix's --no-gettext core components differ, so this one asks.
+    Install.install(ctx, yes: true)
+
+    refute read(root, @core) =~ "Gettext, backend"
+    refute read(root, @layouts) =~ "gettext("
+    refute read(root, "config/config.exs") =~ "config :harmonium"
+  end
+
+  require Phoenix.LiveViewTest
+
+  # Compiles the installed core components with a stand-in heroicons
+  # dependency.
+  defp compile_core(root) do
+    heroicons = Path.join(root, "deps/heroicons")
+    icons = Path.join(heroicons, "optimized/24/outline")
+    File.mkdir_p!(icons)
+
+    for name <- ~w(arrow-left plus) do
+      File.write!(
+        Path.join(icons, "#{name}.svg"),
+        ~s(<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path d="M0 0"/></svg>)
+      )
+    end
+
+    core = read(root, @core)
+    deps_path = "Mix.Project.deps_paths()[:heroicons]"
+    assert core =~ deps_path
+
+    [{module, _}] = Code.compile_string(String.replace(core, deps_path, inspect(heroicons)))
+
+    on_exit(fn ->
+      :code.purge(module)
+      :code.delete(module)
+    end)
+
+    module
+  end
+
+  defp render(module, component, assigns) do
+    Phoenix.LiveViewTest.render_component(Function.capture(module, component, 1), assigns)
+  end
+
+  @tag gettext: false
+  test "names icons that stand alone and hides the rest", %{ctx: ctx, root: root} do
+    Install.install(ctx, yes: true)
+    core = compile_core(root)
+
+    # The back button on generated show pages is only an arrow.
+    back = render(core, :icon, name: "hero-arrow-left")
+    assert back =~ ~s(role="img")
+    assert back =~ ~s(aria-label="Back")
+    refute back =~ "aria-hidden"
+
+    labelled = render(core, :icon, name: "hero-plus", label: "New post")
+    assert labelled =~ ~s(role="img" aria-label="New post")
+
+    # Next to text, as in "+ New Post", an icon is decorative.
+    decorative = render(core, :icon, name: "hero-plus")
+    assert decorative =~ ~s(aria-hidden="true")
+    refute decorative =~ "role="
+    refute decorative =~ "aria-label"
+
+    hidden = render(core, :icon, name: "hero-arrow-left", label: "")
+    assert hidden =~ ~s(aria-hidden="true")
+    refute hidden =~ "aria-label"
+  end
+
+  @tag gettext: false
+  test "gives phx.gen.auth's button classes Harmonium's variants", %{ctx: ctx, root: root} do
+    Install.install(ctx, yes: true)
+    core = compile_core(root)
+    slot = [%{__slot__: :inner_block, inner_block: fn _, _ -> "Log in" end}]
+
+    primary = render(core, :button, class: "btn btn-primary w-full", inner_block: slot)
+    assert primary =~ ~s(data-variant="primary")
+    assert primary =~ "data-expanded"
+
+    soft =
+      render(core, :button,
+        class: "btn btn-primary btn-soft w-full mt-2",
+        inner_block: slot
+      )
+
+    assert soft =~ ~s(data-variant="outline")
+
+    plain = render(core, :button, inner_block: slot)
+    assert plain =~ ~s(data-variant="outline")
+    refute plain =~ "data-expanded"
+  end
+
+  test "imports Harmonium from a path dependency by its relative path", %{ctx: ctx, root: root} do
+    ctx = %{ctx | harmonium: Path.join(root, "../harmonium_ex")}
+    Install.install(ctx, [])
+
+    assert read(root, "assets/css/app.css") =~
+             ~s|@import "../../../harmonium_ex/priv/static/harmonium.css";|
+
+    assert read(root, "assets/js/app.js") =~
+             ~s|import "../../../harmonium_ex/priv/static/harmonium.js"|
+  end
+
+  test "recognizes generated files whatever the app is called", %{ctx: ctx, root: root} do
+    core = read(root, @core)
+
+    shop =
+      ctx |> Map.merge(%{app: "shop", base: "Shop", web: "ShopWeb", web_path: "lib/shop_web"})
+
+    renamed = String.replace(core, "MyAppWeb", "ShopWeb")
+    assert Install.fingerprint(renamed, shop) == Install.fingerprint(core, ctx)
+    refute Install.fingerprint(renamed <> "# mine", shop) == Install.fingerprint(core, ctx)
+  end
+
+  # app.css carries the dark theme from the docs (llm-docs/dark-mode.css).
+  @dark_mode Path.expand("../../../../harmonium/scripts/llm-docs/dark-mode.css", __DIR__)
+  if File.exists?(@dark_mode) do
+    test "the app.css template has the documented dark theme" do
+      template =
+        Path.expand("../../../priv/templates/harmonium.install/app.css.eex", __DIR__)
+        |> File.read!()
+
+      assert template =~ String.trim(File.read!(@dark_mode))
+    end
+  end
+end

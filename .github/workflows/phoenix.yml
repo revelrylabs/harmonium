@@ -1,0 +1,39 @@
+name: Phoenix installer
+
+# Generates a new app with the latest Phoenix, runs mix harmonium.install,
+# generates a LiveView CRUD and runs its tests, so a Phoenix release that
+# changes what `mix phx.new` or its generators write fails here before
+# Harmonium users hit it. Weekly, as Phoenix releases don't open PRs here.
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - packages/harmonium_ex/lib/**
+      - packages/harmonium_ex/priv/**
+      - packages/harmonium_ex/scripts/phoenix_smoke.sh
+      - packages/harmonium_ex/mix.exs
+      - .github/workflows/phoenix.yml
+  pull_request:
+    paths:
+      - packages/harmonium_ex/lib/**
+      - packages/harmonium_ex/priv/**
+      - packages/harmonium_ex/scripts/phoenix_smoke.sh
+      - packages/harmonium_ex/mix.exs
+      - .github/workflows/phoenix.yml
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1.24.1
+        with:
+          version-file: packages/harmonium_ex/.tool-versions
+          version-type: strict
+      - name: Install the latest phx_new
+        run: mix archive.install hex phx_new --force
+      - run: packages/harmonium_ex/scripts/phoenix_smoke.sh "$RUNNER_TEMP/phoenix"

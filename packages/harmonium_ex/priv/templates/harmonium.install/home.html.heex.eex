@@ -1,0 +1,82 @@
+<Layouts.flash_group flash={@flash} />
+<main
+  class="hm-container"
+  data-size="md"
+  data-padding="lg"
+  style="padding-block: var(--harmonium-spacing-3xl)"
+>
+  <.hm_stack gap="lg">
+    <.hm_group justify="between" align="center" wrap>
+      <.hm_group gap="sm" align="center">
+        <img src={~p"/images/logo.svg"} width="48" alt="" />
+        <.hm_heading level={1} size="md">Phoenix Framework</.hm_heading>
+        <.hm_badge variant="warning" size="sm">v{Application.spec(:phoenix, :vsn)}</.hm_badge>
+      </.hm_group>
+      <Layouts.theme_toggle />
+    </.hm_group>
+
+    <.hm_heading level={2} size="3xl">
+      Peace of mind from prototype to production.
+    </.hm_heading>
+    <.hm_text color="muted">
+      Build rich, interactive web applications quickly, with less code and fewer moving parts. Join our growing community of developers using Phoenix to craft APIs, HTML5 apps and more, for fun or at scale.
+    </.hm_text>
+
+    <.hm_group gap="sm" wrap>
+      <.link
+        href="https://phoenix.hexdocs.pm/overview.html"
+        class="hm-button"
+        data-variant="primary"
+        data-size="md"
+      >
+        <.icon name="hero-book-open" /> Guides &amp; Docs
+      </.link>
+      <.link
+        href="https://github.com/phoenixframework/phoenix"
+        class="hm-button"
+        data-variant="outline"
+        data-size="md"
+      >
+        <.icon name="hero-code-bracket" /> Source Code
+      </.link>
+      <.link
+        href={"https://github.com/phoenixframework/phoenix/blob/v#{Application.spec(:phoenix, :vsn)}/CHANGELOG.md"}
+        class="hm-button"
+        data-variant="outline"
+        data-size="md"
+      >
+        <.icon name="hero-clock" /> Changelog
+      </.link>
+    </.hm_group>
+
+    <.hm_group gap="xs" wrap>
+      <.link href="https://elixirforum.com" class="hm-button" data-variant="ghost" data-size="md">
+        <.icon name="hero-chat-bubble-left-right" /> Discuss on the Elixir Forum
+      </.link>
+      <.link
+        href="https://discord.gg/elixir"
+        class="hm-button"
+        data-variant="ghost"
+        data-size="md"
+      >
+        <.icon name="hero-chat-bubble-oval-left" /> Join our Discord server
+      </.link>
+      <.link
+        href="https://elixir-slack.community/"
+        class="hm-button"
+        data-variant="ghost"
+        data-size="md"
+      >
+        <.icon name="hero-hashtag" /> Join us on Slack
+      </.link>
+      <.link
+        href="https://fly.io/docs/elixir/getting-started/"
+        class="hm-button"
+        data-variant="ghost"
+        data-size="md"
+      >
+        <.icon name="hero-rocket-launch" /> Deploy your application
+      </.link>
+    </.hm_group>
+  </.hm_stack>
+</main>

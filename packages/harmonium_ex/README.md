@@ -9,6 +9,62 @@ that ships in this package.
 This is the Elixir/Hex companion to the [Harmonium npm package](https://www.npmjs.com/package/harmonium).
 Same design tokens, same CSS classes, same `data-*` attribute conventions.
 
+## Install in a new Phoenix app
+
+`mix phx.new` (Phoenix 1.8) generates an app styled with Tailwind and
+daisyUI. `mix harmonium.install` switches it to Harmonium and removes
+Tailwind, so the pages Phoenix's generators write use Harmonium without
+editing them:
+
+```bash
+mix phx.new my_app
+cd my_app
+# Add {:harmonium, "~> 9.0.0-alpha"} to deps in mix.exs, then:
+mix deps.get
+mix harmonium.install
+mix phx.gen.live Supplies Request requests item:string quantity:integer
+# Add the routes it prints to lib/my_app_web/router.ex, then:
+mix ecto.migrate
+mix phx.server
+```
+
+The installer:
+
+- Replaces `core_components.ex` with a version built on
+  `Harmonium.Components`. It keeps every function and attribute the
+  generators call (`<.flash>`, `<.button>`, `<.input>` of every type,
+  `<.header>`, `<.table>` with streams, `row_click` and actions, `<.list>`,
+  `<.icon>`, `show/2`, `hide/2`, `translate_error/1`), so generated index,
+  show and form pages, flash messages, form errors and delete confirmations
+  work as they are. `<.icon name="hero-x-mark" />` renders Heroicons as
+  inline SVG, read from the `heroicons` dependency when the app compiles.
+  An icon is hidden from screen readers unless it has a `label`
+  (`<.icon name="hero-trash" label="Delete" />`); the arrow alone on
+  generated show pages reads "Back".
+- Replaces `layouts.ex` (app layout, flash toasts, light/dark/system theme
+  toggle) and the home page with Harmonium versions.
+- Replaces `assets/css/app.css` with one that imports `harmonium.css` and
+  holds the dark theme and styles for the class names `mix phx.gen.auth`
+  writes (its log-in, registration and settings pages, and the account
+  menu it adds above the header in `root.html.heex`), imports `harmonium.js` in `assets/js/app.js`, and
+  imports `Harmonium.Components` in every template.
+- Removes Tailwind and daisyUI: their dependencies (from `mix.exs`,
+  `mix.lock` and `deps/`), `config :tailwind`, the Tailwind watcher and
+  the Tailwind steps of the `assets.*` aliases, and
+  `assets/vendor/heroicons.js`. esbuild bundles `css/app.css` next to
+  `js/app.js` instead.
+- Points Harmonium's form errors at your Gettext backend, and updates the
+  CSS guidelines in `AGENTS.md`.
+
+Your changes are kept. A file is replaced or removed without asking only
+while it is exactly as `mix phx.new` generated it; otherwise the installer
+asks, and keeps your file unless you say yes. In other files it changes
+only the lines Phoenix generated for Tailwind, and lists anything it can't
+find for you to change by hand. `--dry-run` lists the changes without
+making them, `--yes` replaces changed files without asking, and running it
+again changes nothing. Templates you wrote with Tailwind classes aren't
+converted.
+
 ## Installation
 
 Add to your `mix.exs`:
