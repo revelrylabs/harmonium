@@ -41,13 +41,26 @@ if Code.ensure_loaded?(Phoenix.Component) do
     `{message, opts}` tuple:
 
         config :harmonium, :error_translator, {MyAppWeb.CoreComponents, :translate_error}
+
+    ## Interactive components
+
+    `hm_dialog/1`, `hm_drawer/1`, `hm_popover/1`, `hm_tooltip/1` and
+    `hm_toast/1` get their browser behavior (focus management, dismissal,
+    positioning, auto-dismiss) from `priv/static/harmonium.js`. Import it once
+    in `assets/js/app.js`:
+
+        import "../../deps/harmonium/priv/static/harmonium.js"
+
+    See the README for details. Every other component needs no JavaScript.
     """
 
     use Phoenix.Component
+    alias Phoenix.LiveView.JS
 
     defmacro __using__(_opts) do
       quote do
-        import Harmonium.Components
+        # Phoenix's CoreComponents define their own translate_error/1.
+        import Harmonium.Components, except: [translate_error: 1]
       end
     end
 
@@ -68,7 +81,6 @@ if Code.ensure_loaded?(Phoenix.Component) do
       {:hm_card_header, "div", "hm-card-header", %{}, "Renders a card header."},
       {:hm_card_body, "div", "hm-card-body", %{}, "Renders a card body."},
       {:hm_card_footer, "div", "hm-card-footer", %{}, "Renders a card footer."},
-      {:hm_field_description, "p", "hm-field-description", %{}, "Renders help text for a field."},
       {:hm_dialog_header, "div", "hm-dialog-header", %{}, "Renders a dialog header."},
       {:hm_dialog_body, "div", "hm-dialog-body", %{}, "Renders a dialog body."},
       {:hm_dialog_footer, "div", "hm-dialog-footer", %{}, "Renders a dialog footer."},
@@ -84,10 +96,6 @@ if Code.ensure_loaded?(Phoenix.Component) do
        "Renders a data grid wrapper for horizontal scroll."},
       {:hm_file_upload_placeholder, "div", "hm-file-upload-placeholder", %{},
        "Renders the file upload placeholder content."},
-      {:hm_popover, "div", "hm-popover", %{}, "Renders a popover container."},
-      {:hm_popover_trigger, "div", "hm-popover-trigger", %{},
-       "Renders the element that opens a popover."},
-      {:hm_tooltip, "div", "hm-tooltip", %{}, "Renders a tooltip container."},
       {:hm_stat, "div", "hm-stat", %{}, "Renders a stat display card."},
       {:hm_stat_label, "span", "hm-stat-label", %{}, "Renders the stat label."},
       {:hm_stat_value, "div", "hm-stat-value", %{}, "Renders the stat value."},
@@ -106,7 +114,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         |> assign(
           tag: unquote(tag),
           base_class: unquote(base_class),
-          rest: Map.merge(unquote(Macro.escape(static_attrs)), assigns.rest)
+          rest: attrs(assigns.rest, unquote(Macro.escape(static_attrs)))
         )
         |> wrapper()
       end
@@ -119,6 +127,29 @@ if Code.ensure_loaded?(Phoenix.Component) do
       </.dynamic_tag>
       """
     end
+
+    # The attributes to spread on an element: the component's `defaults`,
+    # which the consumer's own (`rest`) override, as props do in React. Written
+    # out next to `{@rest}` instead, an attribute would render twice and the
+    # browser would keep the component's. A consumer's `phx-mounted` runs after
+    # the component's.
+    defp attrs(rest, defaults) do
+      Map.merge(Map.new(defaults), Map.new(rest), fn
+        :"phx-mounted", ours, theirs -> JS.concat(ours, js(theirs))
+        _name, _ours, theirs -> theirs
+      end)
+    end
+
+    defp js(%JS{} = js), do: js
+    defp js(nil), do: %JS{}
+    defp js(event), do: JS.push(event)
+
+    # What harmonium.js changes on a popup's positioner and trigger, kept when
+    # LiveView re-renders them.
+    defp ignore_positioner,
+      do: JS.ignore_attributes(["hidden", "style", "data-side", "data-open"])
+
+    defp ignore_trigger, do: JS.ignore_attributes(["aria-expanded", "data-popup-open"])
 
     # ------------------------------------------------------------------
     # Actions and layout
@@ -225,9 +256,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         class={["hm-separator", @class]}
         data-orientation={@orientation}
         data-spacing={@spacing}
-        role="separator"
-        aria-orientation={@orientation}
-        {@rest}
+        {attrs(@rest, role: "separator", "aria-orientation": @orientation)}
       />
       """
     end
@@ -275,6 +304,30 @@ if Code.ensure_loaded?(Phoenix.Component) do
     end
 
     @doc """
+    Renders help text for a field. Pass `field`, and `described` on the
+    control, so screen readers read it with the control:
+
+        <.hm_field_description field={@form[:email]}>We'll never share it.</.hm_field_description>
+        <.hm_input field={@form[:email]} type="email" described />
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :string, default: nil
+    attr :class, :any, default: nil
+    attr :rest, :global
+    slot :inner_block, required: true
+
+    def hm_field_description(assigns) do
+      %{field: field} = assigns
+      assigns = assign(assigns, :id, assigns.id || (field && description_id(field.id)))
+
+      ~H"""
+      <p class={["hm-field-description", @class]} id={@id} {@rest}>
+        {render_slot(@inner_block)}
+      </p>
+      """
+    end
+
+    @doc """
     Renders a field's error message.
 
     With `field`, renders the field's errors once it has been used; with
@@ -301,8 +354,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         :if={@inner_block != [] or @messages != []}
         class={["hm-field-error", @class]}
         id={@id}
-        role="alert"
-        {@rest}
+        {attrs(@rest, role: "alert")}
       >
         {render_slot(@inner_block)}
         <%= for {message, index} <- Enum.with_index(@messages) do %>
@@ -331,6 +383,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
         ~w(text email password number tel url search date datetime-local time month week color hidden)
 
     attr :errors, :list, default: [], doc: "Error messages; any message marks the input invalid."
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :size, :string, default: "md", values: ~w(sm md lg)
     attr :class, :any, default: nil
     attr :rest, :global, include: @input_attrs
@@ -346,9 +403,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         value={Phoenix.HTML.Form.normalize_value(@type, @value)}
         class={["hm-input", @class]}
         data-size={@size}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
-        {@rest}
+        {@control}
       />
       """
     end
@@ -359,6 +414,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :name, :any, default: nil
     attr :value, :any, default: nil
     attr :errors, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :class, :any, default: nil
     attr :rest, :global, include: @input_attrs ++ ~w(cols rows wrap)
 
@@ -370,9 +430,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         id={@id}
         name={@name}
         class={["hm-textarea", @class]}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
-        {@rest}
+        {@control}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
       """
     end
@@ -392,6 +450,11 @@ if Code.ensure_loaded?(Phoenix.Component) do
     attr :placeholder, :string, default: nil
     attr :multiple, :boolean, default: false
     attr :errors, :list, default: []
+
+    attr :described, :boolean,
+      default: false,
+      doc: "Links the control to the `hm_field_description/1` with the same `field`."
+
     attr :size, :string, default: "md", values: ~w(sm md lg)
     attr :class, :any, default: nil
     attr :rest, :global, include: ~w(autocomplete autofocus disabled form required)
@@ -407,9 +470,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
         multiple={@multiple}
         class={["hm-select", @class]}
         data-size={@size}
-        aria-invalid={@invalid && "true"}
-        aria-errormessage={@invalid && @id && error_id(@id)}
-        {@rest}
+        {@control}
       >
         <option :if={@placeholder} value="" disabled selected={@value in [nil, "", []]}>
           {@placeholder}
@@ -456,7 +517,21 @@ if Code.ensure_loaded?(Phoenix.Component) do
       |> form_control()
     end
 
-    defp form_control(assigns), do: assign(assigns, :invalid, assigns.errors != [])
+    # `control` is the attributes for the control: the consumer's (`rest`), over
+    # those that link it to its error and description.
+    defp form_control(%{id: id} = assigns) do
+      invalid = assigns.errors != []
+
+      assign(assigns,
+        invalid: invalid,
+        control:
+          attrs(assigns[:rest] || %{},
+            "aria-invalid": invalid && "true",
+            "aria-errormessage": invalid && id && error_id(id),
+            "aria-describedby": assigns[:described] && id && description_id(id)
+          )
+      )
+    end
 
     defp field_errors(nil), do: []
 
@@ -465,6 +540,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
     end
 
     defp error_id(id), do: "#{id}-error"
+    defp description_id(id), do: "#{id}-description"
 
     # ------------------------------------------------------------------
     # Feedback
@@ -507,8 +583,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <div
         class={["hm-alert", @class]}
         data-variant={@variant}
-        role={if @variant in ~w(warning error), do: "alert", else: "status"}
-        {@rest}
+        {attrs(@rest, role: if(@variant in ~w(warning error), do: "alert", else: "status"))}
       >
         <div class="hm-alert-content">{render_slot(@inner_block)}</div>
         <button
@@ -535,9 +610,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <span
         class={["hm-spinner", @class]}
         data-size={@size}
-        role="status"
-        aria-label={@label}
-        {@rest}
+        {attrs(@rest, role: "status", "aria-label": @label)}
       >
         <span class="hm-spinner-circle"></span>
       </span>
@@ -581,13 +654,14 @@ if Code.ensure_loaded?(Phoenix.Component) do
       ~H"""
       <div
         class={["hm-progress", @class]}
-        role="progressbar"
-        aria-valuenow={@value_now}
-        aria-valuemin="0"
-        aria-valuemax={@value_max}
         data-variant={@variant}
         data-size={@size}
-        {@rest}
+        {attrs(@rest,
+          role: "progressbar",
+          "aria-valuenow": @value_now,
+          "aria-valuemin": "0",
+          "aria-valuemax": @value_max
+        )}
       >
         <div class="hm-progress-bar" style={"width: #{format_percent(@percent)}%"}></div>
       </div>
@@ -637,59 +711,94 @@ if Code.ensure_loaded?(Phoenix.Component) do
       assigns = assign(assigns, :rest, rest)
 
       ~H"""
-      <div class={["hm-skeleton", @class]} data-variant={@variant} aria-hidden="true" {@rest}></div>
+      <div class={["hm-skeleton", @class]} data-variant={@variant} {attrs(@rest, "aria-hidden": "true")}>
+      </div>
       """
     end
 
-    @doc "Renders a fixed-position container for toasts."
+    @doc """
+    Renders a fixed-position container for toasts.
+
+    It is the toasts' live region (`role="region"`, `aria-live="polite"`), as
+    in React's `ToastProvider`: render it once, so it is in the page before any
+    toast, and each toast added inside it is announced once. With
+    `harmonium.js` loaded, F6 moves focus to it, as in React.
+    """
     attr :position, :string,
       default: "top-right",
       values: ~w(top-right top-left bottom-right bottom-left)
 
+    attr :label, :string, default: "Notifications", doc: "Accessible name of the region."
     attr :class, :any, default: nil
     attr :rest, :global
-    slot :inner_block, required: true
+    slot :inner_block
 
     def hm_toast_container(assigns) do
       ~H"""
-      <div class={["hm-toast-container", @class]} data-position={@position} {@rest}>
+      <div
+        class={["hm-toast-container", @class]}
+        data-position={@position}
+        {attrs(@rest,
+          role: "region",
+          tabindex: "-1",
+          "aria-live": "polite",
+          "aria-atomic": "false",
+          "aria-relevant": "additions text",
+          "aria-label": @label
+        )}
+      >
         {render_slot(@inner_block)}
       </div>
       """
     end
 
     @doc """
-    Renders a toast with `role="status"` and `aria-live="polite"`.
+    Renders a toast. Put it inside `hm_toast_container/1`, which announces it.
+    `warning` and `error` toasts are also `role="alert"`, so they are announced
+    right away, as in React.
 
     `on_dismiss` (an event name or `Phoenix.LiveView.JS` command) renders a
-    dismiss button.
+    dismiss button. With `harmonium.js` loaded, the toast dismisses itself
+    after `duration` milliseconds (default 5000; `0` or `:infinity` keeps it
+    open), pausing while it is hovered or focused: it clicks the dismiss button
+    when there is one, so `on_dismiss` runs, and otherwise removes the toast
+    from the page. The server doesn't know about that removal: give a toast
+    that LiveView re-renders an `on_dismiss` that stops rendering it.
     """
     attr :variant, :string, default: "info", values: ~w(info success warning error)
     attr :on_dismiss, :any, default: nil
+    attr :duration, :any, default: 5000, doc: "Milliseconds before it dismisses itself."
     attr :class, :any, default: nil
     attr :rest, :global
     slot :inner_block, required: true
 
     def hm_toast(assigns) do
+      assigns =
+        assign(
+          assigns,
+          :duration,
+          if(is_integer(assigns.duration), do: assigns.duration, else: 0)
+        )
+
       ~H"""
-      <div
-        class={["hm-toast-toast", @class]}
-        data-variant={@variant}
-        role="status"
-        aria-live="polite"
-        {@rest}
-      >
-        <span class="hm-toast-message">{render_slot(@inner_block)}</span>
-        <button
-          :if={@on_dismiss}
-          type="button"
-          class="hm-toast-dismiss"
-          aria-label="Dismiss"
-          phx-click={@on_dismiss}
+      <hm-toast duration={@duration} style="display: contents">
+        <div
+          class={["hm-toast-toast", @class]}
+          data-variant={@variant}
+          {attrs(@rest, role: @variant in ~w(warning error) && "alert")}
         >
-          &times;
-        </button>
-      </div>
+          <span class="hm-toast-message">{render_slot(@inner_block)}</span>
+          <button
+            :if={@on_dismiss}
+            type="button"
+            class="hm-toast-dismiss"
+            aria-label="Dismiss"
+            phx-click={@on_dismiss}
+          >
+            &times;
+          </button>
+        </div>
+      </hm-toast>
       """
     end
 
@@ -700,8 +809,17 @@ if Code.ensure_loaded?(Phoenix.Component) do
     @doc """
     Renders a modal dialog inside its overlay while `open` is true.
 
-    `on_close` (an event name or `Phoenix.LiveView.JS` command) runs when
-    the user clicks outside the dialog or presses Escape.
+    With `harmonium.js` loaded, `on_close` (an event name or
+    `Phoenix.LiveView.JS` command) runs when the user presses Escape or clicks
+    outside the dialog. When several are open, only the top one closes. A `JS`
+    command needs an explicit `to` for its target. Without the script, close
+    it with your own button.
+
+    The script also moves focus into the dialog (the `autofocus` element, else
+    the first focusable one, else the dialog), keeps Tab inside it, locks page
+    scroll, and returns focus to the element that opened it when `open` turns
+    false. Without `aria-labelledby` or `aria-label`, an `hm_dialog_header/1`
+    inside labels it.
     """
     attr :open, :boolean, default: false
     attr :size, :string, default: "md", values: ~w(sm md lg full)
@@ -712,27 +830,23 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_dialog(assigns) do
       ~H"""
-      <div :if={@open} class="hm-dialog-overlay">
-        <div
-          class={["hm-dialog", @class]}
-          data-size={@size}
-          role="dialog"
-          aria-modal="true"
-          phx-click-away={@on_close}
-          phx-window-keydown={@on_close}
-          phx-key={@on_close && "escape"}
-          {@rest}
-        >
-          {render_slot(@inner_block)}
-        </div>
-      </div>
+      <.modal
+        :if={@open}
+        base="hm-dialog"
+        on_close={@on_close}
+        class={@class}
+        data={["data-size": @size]}
+        rest={@rest}
+      >
+        {render_slot(@inner_block)}
+      </.modal>
       """
     end
 
     @doc """
     Renders a slide-out drawer inside its overlay while `open` is true.
 
-    `on_close` behaves as in `hm_dialog/1`.
+    `on_close` and the focus behavior are as in `hm_dialog/1`.
     """
     attr :open, :boolean, default: false
     attr :side, :string, default: "right", values: ~w(left right)
@@ -744,49 +858,172 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_drawer(assigns) do
       ~H"""
-      <div :if={@open} class="hm-drawer-overlay">
-        <div
-          class={["hm-drawer", @class]}
-          data-side={@side}
-          data-size={@size}
-          role="dialog"
-          aria-modal="true"
-          phx-click-away={@on_close}
-          phx-window-keydown={@on_close}
-          phx-key={@on_close && "escape"}
-          {@rest}
-        >
-          {render_slot(@inner_block)}
-        </div>
-      </div>
+      <.modal
+        :if={@open}
+        base="hm-drawer"
+        on_close={@on_close}
+        class={@class}
+        data={["data-side": @side, "data-size": @size]}
+        rest={@rest}
+      >
+        {render_slot(@inner_block)}
+      </.modal>
       """
     end
 
-    @doc "Renders popover content."
+    # harmonium.js clicks the hidden button to run `on_close`, so it gets the
+    # `phx-target` and `phx-value-*` the consumer put on the dialog.
+    defp modal(assigns) do
+      ~H"""
+      <hm-overlay style="display: contents">
+        <button
+          :if={@on_close}
+          type="button"
+          hidden
+          data-hm-close
+          phx-click={@on_close}
+          {event_attrs(@rest)}
+        ></button>
+        <div class={"#{@base}-overlay"}>
+          <div
+            class={[@base, @class]}
+            {@data}
+            {attrs(@rest, role: "dialog", "aria-modal": "true", tabindex: "-1")}
+          >
+            {render_slot(@inner_block)}
+          </div>
+        </div>
+      </hm-overlay>
+      """
+    end
+
+    defp event_attrs(rest) do
+      Map.filter(rest, fn {name, _value} ->
+        name == :"phx-target" or String.starts_with?("#{name}", "phx-value-")
+      end)
+    end
+
+    @doc """
+    Renders a popover: a button (the `trigger` slot) that opens floating
+    content (the inner block), as React's `Popover` does.
+
+    Needs `harmonium.js`: the trigger toggles the content, which is placed on
+    `side` (flipping to the other side and staying on screen when there's no
+    room), takes focus, and closes on Escape, an outside click or when focus
+    leaves it, returning focus to the trigger. The open state survives
+    LiveView re-renders. Without the script the content stays hidden.
+
+    The trigger is an `hm_button/1`-style `<button>`; its slot takes
+    `variant` (default `"outline"`), `size` (default `"md"`), `class` and other
+    attributes such as `aria-label`. `id` is required; the trigger is
+    `"\#{id}-trigger"` and the content `"\#{id}-popup"`.
+
+        <.hm_popover id="filters" side="bottom">
+          <:trigger>Filters</:trigger>
+          <.hm_stack gap="sm">...</.hm_stack>
+        </.hm_popover>
+    """
+    attr :id, :string, required: true
     attr :side, :string, default: "bottom", values: ~w(top bottom left right)
     attr :class, :any, default: nil
     attr :rest, :global
-    slot :inner_block, required: true
+    slot :trigger, required: true, doc: "The button's content."
+    slot :inner_block, required: true, doc: "The popover's content."
 
-    def hm_popover_content(assigns) do
+    def hm_popover(assigns) do
+      trigger = hd(assigns.trigger)
+
+      assigns =
+        assign(assigns,
+          trigger: trigger,
+          trigger_attrs: assigns_to_attributes(trigger, [:variant, :size, :class])
+        )
+
       ~H"""
-      <div class={["hm-popover-content", @class]} data-side={@side} {@rest}>
-        {render_slot(@inner_block)}
-      </div>
+      <hm-popover side={@side} style="display: contents">
+        <div class={["hm-popover", @class]} id={@id} {@rest}>
+          <button
+            type="button"
+            id={"#{@id}-trigger"}
+            class={["hm-button hm-popover-trigger", @trigger[:class]]}
+            data-variant={@trigger[:variant] || "outline"}
+            data-size={@trigger[:size] || "md"}
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls={"#{@id}-popup"}
+            {attrs(@trigger_attrs, "phx-mounted": ignore_trigger())}
+          >
+            {render_slot(@trigger)}
+          </button>
+          <div
+            class="hm-popover-positioner"
+            data-side={@side}
+            hidden
+            phx-mounted={ignore_positioner()}
+          >
+            <div
+              class="hm-popover-content"
+              id={"#{@id}-popup"}
+              role="dialog"
+              tabindex="-1"
+              data-side={@side}
+              aria-labelledby={"#{@id}-trigger"}
+              phx-mounted={JS.ignore_attributes(["data-side"])}
+            >
+              {render_slot(@inner_block)}
+            </div>
+          </div>
+        </div>
+      </hm-popover>
       """
     end
 
-    @doc "Renders tooltip content with `role=\"tooltip\"`."
+    @doc """
+    Renders a tooltip: a short description of its inner block (the trigger)
+    shown on hover and focus, as React's `Tooltip` does.
+
+    The trigger must be focusable (for example an `hm_button/1`). Needs
+    `harmonium.js`, which gives the trigger `aria-describedby` pointing at the
+    tooltip, shows it on hover (after `delay` ms) and on keyboard focus, hides
+    it on blur, Escape and when the pointer leaves both, and places it on
+    `side`, flipping and staying on screen when there's no room. Without the script the tooltip stays
+    hidden. The tooltip's id is `"\#{id}-content"`.
+
+        <.hm_tooltip id="copy-tip" content="Copy link">
+          <.hm_button variant="ghost" aria-label="Copy link">...</.hm_button>
+        </.hm_tooltip>
+    """
+    attr :id, :string, required: true
+    attr :content, :any, required: true, doc: "The tooltip text."
     attr :side, :string, default: "top", values: ~w(top bottom left right)
+    attr :delay, :integer, default: 0, doc: "Milliseconds to wait before showing it on hover."
     attr :class, :any, default: nil
     attr :rest, :global
     slot :inner_block, required: true
 
-    def hm_tooltip_content(assigns) do
+    def hm_tooltip(assigns) do
       ~H"""
-      <div class={["hm-tooltip-content", @class]} data-side={@side} role="tooltip" {@rest}>
-        {render_slot(@inner_block)}
-      </div>
+      <hm-tooltip side={@side} delay={@delay} style="display: contents">
+        <div class={["hm-tooltip", @class]} id={@id} {@rest}>
+          {render_slot(@inner_block)}
+          <div
+            class="hm-tooltip-positioner"
+            data-side={@side}
+            hidden
+            phx-mounted={ignore_positioner()}
+          >
+            <div
+              class="hm-tooltip-content"
+              id={"#{@id}-content"}
+              role="tooltip"
+              data-side={@side}
+              phx-mounted={JS.ignore_attributes(["data-side"])}
+            >
+              {@content}
+            </div>
+          </div>
+        </div>
+      </hm-tooltip>
       """
     end
 
@@ -804,11 +1041,9 @@ if Code.ensure_loaded?(Phoenix.Component) do
       ~H"""
       <button
         type="button"
-        role="tab"
         class={["hm-tabs-trigger", @class]}
-        aria-selected={to_string(@active)}
         data-state={if @active, do: "active", else: "inactive"}
-        {@rest}
+        {attrs(@rest, role: "tab", "aria-selected": to_string(@active))}
       >
         {render_slot(@inner_block)}
       </button>
@@ -823,7 +1058,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_tabs_content(assigns) do
       ~H"""
-      <div :if={@active} class={["hm-tabs-content", @class]} role="tabpanel" {@rest}>
+      <div :if={@active} class={["hm-tabs-content", @class]} {attrs(@rest, role: "tabpanel")}>
         {render_slot(@inner_block)}
       </div>
       """
@@ -837,7 +1072,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     def hm_stepper(assigns) do
       ~H"""
-      <div class={["hm-stepper", @class]} data-orientation={@orientation} role="list" {@rest}>
+      <div class={["hm-stepper", @class]} data-orientation={@orientation} {attrs(@rest, role: "list")}>
         {render_slot(@inner_block)}
       </div>
       """
@@ -864,9 +1099,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <div
         class={["hm-stepper-step", @class]}
         data-state={@state}
-        role="listitem"
-        aria-current={if @state == "active", do: "step"}
-        {@rest}
+        {attrs(@rest, role: "listitem", "aria-current": @state == "active" && "step")}
       >
         <div class="hm-stepper-indicator" data-state={@state}>
           <%= if @state == "completed" do %>
@@ -896,8 +1129,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <div
         class={["hm-stepper-connector", @class]}
         data-state={@state}
-        aria-hidden="true"
-        {@rest}
+        {attrs(@rest, "aria-hidden": "true")}
       >
       </div>
       """
@@ -1014,8 +1246,7 @@ if Code.ensure_loaded?(Phoenix.Component) do
       <div
         class={["hm-file-upload", @class]}
         data-disabled={@disabled}
-        aria-disabled={@disabled && "true"}
-        {@rest}
+        {attrs(@rest, "aria-disabled": @disabled && "true")}
       >
         {render_slot(@inner_block)}
       </div>

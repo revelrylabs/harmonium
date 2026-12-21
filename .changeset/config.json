@@ -8,5 +8,9 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@harmonium/docs", "@harmonium/playground"]
+  "ignore": [
+    "@harmonium/docs",
+    "@harmonium/playground",
+    "@harmonium/ex"
+  ]
 }

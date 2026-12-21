@@ -40,6 +40,9 @@ jobs:
       # Tests with coverage; fails below the thresholds in
       # packages/harmonium/vitest.config.ts.
       - run: pnpm --filter harmonium run test:coverage
+      # DOM tests for packages/harmonium_ex/priv/static/harmonium.js, the
+      # browser behavior of the Elixir components.
+      - run: pnpm --filter @harmonium/ex test
       # Fails when llms.txt, llms-full.txt, AGENTS.md, components.json or the
       # README/Storybook component lists are out of date with the source JSDoc.
       - run: pnpm docs:llms --check

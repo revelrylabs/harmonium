@@ -3,7 +3,8 @@ defmodule Harmonium do
   CSS design system for Phoenix and LiveView.
 
   Harmonium provides design tokens, layout primitives, and component styles
-  via a single CSS file. No JavaScript required.
+  in one CSS file, and `Harmonium.Components`, function components that render
+  them. Most need no JavaScript.
 
   ## Setup
 
@@ -26,9 +27,15 @@ defmodule Harmonium do
 
       <link rel="stylesheet" href="/vendor/harmonium.css" />
 
+  Dialogs, popovers, tooltips and toasts also need one small script, in
+  `assets/js/app.js`:
+
+      import "../../deps/harmonium/priv/static/harmonium.js"
+
   ## Usage
 
-  Use `.hm-*` CSS classes with `data-*` attributes in your HEEX templates:
+  `use Harmonium.Components` for components such as `<.hm_button>`, or use
+  `.hm-*` CSS classes with `data-*` attributes in your HEEX templates:
 
       <button class="hm-button" data-variant="primary" data-size="md">
         Save

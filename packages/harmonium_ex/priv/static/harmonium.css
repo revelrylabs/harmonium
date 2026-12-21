@@ -2111,6 +2111,16 @@
   transform: translateY(-50%);
 }
 
+/*
+ * Plain HTML with harmonium.js: the script places the .positioner wrapper
+ * (position: fixed, kept on screen), so the content inside it is not offset
+ * again by the rules above.
+ */
+.hm-popover .hm-popover-positioner .hm-popover-content {
+  position: static;
+  transform: none;
+}
+
 
 /* === PricingTable === */
 .hm-pricing-table {
@@ -3761,7 +3771,6 @@
 /* React: Base UI positions this wrapper next to the trigger (in a portal). */
 .hm-tooltip-positioner {
   z-index: var(--harmonium-z-index-tooltip);
-  pointer-events: none;
 }
 
 .hm-tooltip-content {
@@ -3772,7 +3781,6 @@
   font-size: var(--harmonium-font-size-xs);
   border-radius: var(--harmonium-radius-md);
   white-space: nowrap;
-  pointer-events: none;
 }
 
 .hm-tooltip-content[data-side='top'] { margin-bottom: var(--harmonium-spacing-xs); }
@@ -3810,6 +3818,16 @@
   left: 100%;
   top: 50%;
   transform: translateY(-50%);
+}
+
+/*
+ * Plain HTML with harmonium.js: the script places the .positioner wrapper
+ * (position: fixed, kept on screen), so the content inside it is not offset
+ * again by the rules above.
+ */
+.hm-tooltip .hm-tooltip-positioner .hm-tooltip-content {
+  position: static;
+  transform: none;
 }
 
 

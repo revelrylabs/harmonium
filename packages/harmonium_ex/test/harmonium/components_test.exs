@@ -40,13 +40,15 @@ defmodule Harmonium.ComponentsTest do
       hm_dialog_body: ~H|<.hm_dialog_body class="x-consumer">Body</.hm_dialog_body>|,
       hm_dialog_footer: ~H|<.hm_dialog_footer class="x-consumer">Footer</.hm_dialog_footer>|,
       hm_drawer: ~H|<.hm_drawer class="x-consumer" open>Drawer</.hm_drawer>|,
-      hm_popover: ~H|<.hm_popover class="x-consumer">Popover</.hm_popover>|,
-      hm_popover_trigger: ~H|<.hm_popover_trigger class="x-consumer">Open</.hm_popover_trigger>|,
-      hm_popover_content:
-        ~H|<.hm_popover_content class="x-consumer">Content</.hm_popover_content>|,
-      hm_tooltip: ~H|<.hm_tooltip class="x-consumer">Tooltip</.hm_tooltip>|,
-      hm_tooltip_content:
-        ~H|<.hm_tooltip_content class="x-consumer">Content</.hm_tooltip_content>|,
+      hm_popover: ~H"""
+      <.hm_popover id="p" class="x-consumer">
+        <:trigger>Open</:trigger>
+        Popover
+      </.hm_popover>
+      """,
+      hm_tooltip: ~H"""
+      <.hm_tooltip id="t" class="x-consumer" content="Tip"><button>Copy</button></.hm_tooltip>
+      """,
       hm_tabs: ~H|<.hm_tabs class="x-consumer">Tabs</.hm_tabs>|,
       hm_tabs_list: ~H|<.hm_tabs_list class="x-consumer">List</.hm_tabs_list>|,
       hm_tabs_trigger: ~H|<.hm_tabs_trigger class="x-consumer" active>One</.hm_tabs_trigger>|,
@@ -150,6 +152,47 @@ defmodule Harmonium.ComponentsTest do
       assert missing == [], "classes missing from harmonium.css: #{inspect(missing)}"
     end
 
+    test "renders each attribute once, so the consumer's win" do
+      for {name, html} <- samples(), [tag] <- Regex.scan(~r/<[a-z][^>]*>/, html) do
+        names = Regex.scan(~r/\s([a-z][a-z0-9-]*)(?==|\s|>)/, tag, capture: :all_but_first)
+        assert names == Enum.uniq(names), "#{name} repeats an attribute: #{tag}"
+      end
+
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_alert role="alert">Alert</.hm_alert>
+        <.hm_spinner aria-label="Saving" />
+        <.hm_toast_container aria-label="Alerts" />
+        <.hm_dialog open role="alertdialog">Dialog</.hm_dialog>
+        <.hm_popover id="p"><:trigger phx-mounted="ready">Open</:trigger>Content</.hm_popover>
+        """)
+
+      assert html_attr(html, ".hm-alert", "role") == "alert"
+      assert html_attr(html, ".hm-spinner", "aria-label") == "Saving"
+      assert html_attr(html, ".hm-toast-container", "aria-label") == "Alerts"
+      assert html_attr(html, ".hm-dialog", "role") == "alertdialog"
+
+      mounted = html_attr(html, "#p-trigger", "phx-mounted")
+      assert mounted =~ "ignore_attrs"
+      assert mounted =~ ~s("event":"ready")
+    end
+
+    test "can be used in a module with its own translate_error/1" do
+      assert [{module, _}] =
+               Code.compile_string("""
+               defmodule Harmonium.OwnTranslateError do
+                 use Phoenix.Component
+                 use Harmonium.Components
+                 def translate_error({message, _opts}), do: message
+                 def message, do: translate_error({"own", []})
+               end
+               """)
+
+      assert module.message() == "own"
+    end
+
     test "passes global attributes through" do
       assigns = %{}
 
@@ -221,6 +264,23 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, "hr", "aria-orientation") == "vertical"
       assert html_attr(html, "hr", "data-orientation") == "vertical"
       assert html_attr(html, "hr", "data-spacing") == "sm"
+    end
+  end
+
+  describe "hm_field_description" do
+    test "describes a control with the same field" do
+      assigns = %{form: to_form(%{"email" => ""}, as: "user")}
+
+      html =
+        parse(~H"""
+        <.hm_field_description field={@form[:email]}>Never shared.</.hm_field_description>
+        <.hm_input field={@form[:email]} described />
+        <.hm_textarea field={@form[:bio]} />
+        """)
+
+      assert html_attr(html, "p", "id") == "user_email-description"
+      assert html_attr(html, "input", "aria-describedby") == "user_email-description"
+      assert html_attr(html, "textarea", "aria-describedby") == nil
     end
   end
 
@@ -359,7 +419,7 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, ".hm-skeleton", "style") == "width: 5rem; margin: 0;"
     end
 
-    test "hm_toast is a polite status with an optional dismiss button" do
+    test "hm_toast_container is the live region; toasts are not live regions themselves" do
       assigns = %{}
 
       html =
@@ -370,14 +430,44 @@ defmodule Harmonium.ComponentsTest do
         """)
 
       assert html_attr(html, ".hm-toast-container", "data-position") == "bottom-left"
-      assert html_attr(html, ".hm-toast-toast", "role") == "status"
-      assert html_attr(html, ".hm-toast-toast", "aria-live") == "polite"
+      assert html_attr(html, ".hm-toast-container", "role") == "region"
+      assert html_attr(html, ".hm-toast-container", "aria-live") == "polite"
+      assert html_attr(html, ".hm-toast-container", "aria-atomic") == "false"
+      assert html_attr(html, ".hm-toast-container", "aria-label") == "Notifications"
+      assert html_attr(html, ".hm-toast-toast", "role") == nil
+      assert html_attr(html, ".hm-toast-toast", "aria-live") == nil
       assert html_attr(html, ".hm-toast-toast", "data-variant") == "success"
       assert html |> LazyHTML.query(".hm-toast-message") |> LazyHTML.text() == "Saved"
       assert count(html, ".hm-toast-dismiss") == 0
 
+      for variant <- ~w(warning error) do
+        assigns = %{variant: variant}
+        html = parse(~H|<.hm_toast variant={@variant}>Failed</.hm_toast>|)
+        assert html_attr(html, ".hm-toast-toast", "role") == "alert"
+      end
+
       html = parse(~H|<.hm_toast on_dismiss="dismiss">Saved</.hm_toast>|)
       assert html_attr(html, ".hm-toast-dismiss", "phx-click") == "dismiss"
+
+      empty = parse(~H|<.hm_toast_container label="Alerts" />|)
+      assert html_attr(empty, ".hm-toast-container", "aria-label") == "Alerts"
+    end
+
+    test "hm_toast is wrapped in <hm-toast> with its duration" do
+      assigns = %{}
+
+      html = parse(~H|<.hm_toast>Saved</.hm_toast>|)
+      assert count(html, "hm-toast[style='display: contents'] > .hm-toast-toast") == 1
+      assert html_attr(html, "hm-toast", "duration") == "5000"
+
+      html = parse(~H|<.hm_toast duration={2000}>Saved</.hm_toast>|)
+      assert html_attr(html, "hm-toast", "duration") == "2000"
+
+      html = parse(~H|<.hm_toast duration={:infinity}>Saved</.hm_toast>|)
+      assert html_attr(html, "hm-toast", "duration") == "0"
+
+      html = parse(~H|<.hm_toast duration={0}>Saved</.hm_toast>|)
+      assert html_attr(html, "hm-toast", "duration") == "0"
     end
   end
 
@@ -402,19 +492,29 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, ".hm-dialog", "aria-modal") == "true"
       assert html_attr(html, ".hm-dialog", "data-size") == "lg"
       assert html_attr(html, ".hm-dialog", "aria-labelledby") == "title"
-      assert html_attr(html, ".hm-dialog", "phx-click-away") == "close"
-      assert html_attr(html, ".hm-dialog", "phx-window-keydown") == "close"
-      assert html_attr(html, ".hm-dialog", "phx-key") == "escape"
+      assert html_attr(html, "hm-overlay > button[data-hm-close]", "phx-click") == "close"
+      assert html_attr(html, "button[data-hm-close]", "hidden") == ""
 
       assert count(html, ".hm-dialog > .hm-dialog-header + .hm-dialog-body + .hm-dialog-footer") ==
                1
     end
 
-    test "hm_dialog without on_close has no close bindings" do
+    test "hm_dialog without on_close has no close button" do
       assigns = %{}
       html = parse(~H"<.hm_dialog open>Body</.hm_dialog>")
-      assert html_attr(html, ".hm-dialog", "phx-key") == nil
-      assert html_attr(html, ".hm-dialog", "phx-click-away") == nil
+      assert count(html, "[data-hm-close]") == 0
+    end
+
+    test "on_close is sent to the dialog's phx-target, with its phx-value-*" do
+      assigns = %{}
+
+      html =
+        parse(
+          ~H|<.hm_drawer open on_close="close" phx-target="#panel" phx-value-id="7">Body</.hm_drawer>|
+        )
+
+      assert html_attr(html, "[data-hm-close]", "phx-target") == "#panel"
+      assert html_attr(html, "[data-hm-close]", "phx-value-id") == "7"
     end
 
     test "hm_drawer renders inside its overlay only while open" do
@@ -428,25 +528,113 @@ defmodule Harmonium.ComponentsTest do
       assert html_attr(html, ".hm-drawer", "data-size") == "sm"
     end
 
-    test "hm_popover and hm_tooltip" do
+    test "hm_dialog and hm_drawer are wrapped in <hm-overlay> and focusable" do
+      assigns = %{}
+
+      html = parse(~H|<.hm_dialog open>Body</.hm_dialog>|)
+
+      assert count(
+               html,
+               "hm-overlay[style='display: contents'] > .hm-dialog-overlay > .hm-dialog"
+             ) == 1
+
+      assert html_attr(html, ".hm-dialog", "tabindex") == "-1"
+
+      html = parse(~H|<.hm_drawer open>Body</.hm_drawer>|)
+
+      assert count(
+               html,
+               "hm-overlay[style='display: contents'] > .hm-drawer-overlay > .hm-drawer"
+             ) == 1
+
+      assert html_attr(html, ".hm-drawer", "tabindex") == "-1"
+    end
+
+    test "hm_popover renders a trigger linked to hidden, positioned content" do
       assigns = %{}
 
       html =
         parse(~H"""
-        <.hm_popover>
-          <.hm_popover_trigger>Open</.hm_popover_trigger>
-          <.hm_popover_content side="top">Content</.hm_popover_content>
+        <.hm_popover id="filters" side="top" data-test="root">
+          <:trigger variant="ghost" size="sm" class="x-trigger" aria-label="Filters">F</:trigger>
+          <p>Content</p>
         </.hm_popover>
-        <.hm_tooltip>
-          Hover
-          <.hm_tooltip_content side="right">Tip</.hm_tooltip_content>
+        """)
+
+      assert html_attr(html, "hm-popover", "side") == "top"
+      assert html_attr(html, "hm-popover", "style") == "display: contents"
+      assert html_attr(html, "hm-popover > .hm-popover", "id") == "filters"
+      assert html_attr(html, ".hm-popover", "data-test") == "root"
+
+      trigger = ".hm-popover > button.hm-popover-trigger"
+      assert html_attr(html, trigger, "id") == "filters-trigger"
+      assert html_attr(html, trigger, "type") == "button"
+      assert html_attr(html, trigger, "class") == "hm-button hm-popover-trigger x-trigger"
+      assert html_attr(html, trigger, "data-variant") == "ghost"
+      assert html_attr(html, trigger, "data-size") == "sm"
+      assert html_attr(html, trigger, "aria-label") == "Filters"
+      assert html_attr(html, trigger, "aria-haspopup") == "dialog"
+      assert html_attr(html, trigger, "aria-expanded") == "false"
+      assert html_attr(html, trigger, "aria-controls") == "filters-popup"
+      assert html_attr(html, trigger, "phx-mounted") =~ "aria-expanded"
+      refute html_attr(html, trigger, "phx-mounted") =~ "aria-controls"
+
+      positioner = ".hm-popover > .hm-popover-positioner"
+      assert html_attr(html, positioner, "hidden") == ""
+      assert html_attr(html, positioner, "data-side") == "top"
+
+      for name <- ~w(hidden style data-side data-open) do
+        assert html_attr(html, positioner, "phx-mounted") =~ ~s("#{name}")
+      end
+
+      content = ".hm-popover-positioner > .hm-popover-content"
+      assert html_attr(html, content, "id") == "filters-popup"
+      assert html_attr(html, content, "role") == "dialog"
+      assert html_attr(html, content, "tabindex") == "-1"
+      assert html_attr(html, content, "data-side") == "top"
+      assert html_attr(html, content, "aria-labelledby") == "filters-trigger"
+      assert html_attr(html, content, "phx-mounted") =~ "data-side"
+      assert html |> LazyHTML.query(content <> " p") |> LazyHTML.text() == "Content"
+
+      html = parse(~H|<.hm_popover id="p"><:trigger>Open</:trigger>Body</.hm_popover>|)
+      assert html_attr(html, "hm-popover", "side") == "bottom"
+      assert html_attr(html, ".hm-popover-trigger", "data-variant") == "outline"
+      assert html_attr(html, ".hm-popover-trigger", "data-size") == "md"
+    end
+
+    test "hm_tooltip renders its trigger and hidden, positioned tooltip" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_tooltip id="copy" content="Copy link" side="right" delay={300}>
+          <button type="button" aria-label="Copy">C</button>
         </.hm_tooltip>
         """)
 
-      assert count(html, ".hm-popover > .hm-popover-trigger + .hm-popover-content") == 1
-      assert html_attr(html, ".hm-popover-content", "data-side") == "top"
-      assert html_attr(html, ".hm-tooltip-content", "role") == "tooltip"
-      assert html_attr(html, ".hm-tooltip-content", "data-side") == "right"
+      assert html_attr(html, "hm-tooltip", "side") == "right"
+      assert html_attr(html, "hm-tooltip", "delay") == "300"
+      assert html_attr(html, "hm-tooltip", "style") == "display: contents"
+      assert html_attr(html, "hm-tooltip > .hm-tooltip", "id") == "copy"
+      assert count(html, ".hm-tooltip > button + .hm-tooltip-positioner") == 1
+
+      positioner = ".hm-tooltip-positioner"
+      assert html_attr(html, positioner, "hidden") == ""
+      assert html_attr(html, positioner, "data-side") == "right"
+
+      for name <- ~w(hidden style data-side data-open) do
+        assert html_attr(html, positioner, "phx-mounted") =~ ~s("#{name}")
+      end
+
+      content = ".hm-tooltip-positioner > .hm-tooltip-content"
+      assert html_attr(html, content, "id") == "copy-content"
+      assert html_attr(html, content, "role") == "tooltip"
+      assert html_attr(html, content, "data-side") == "right"
+      assert html |> LazyHTML.query(content) |> LazyHTML.text() =~ "Copy link"
+
+      html = parse(~H|<.hm_tooltip id="t" content="Tip"><button>B</button></.hm_tooltip>|)
+      assert html_attr(html, "hm-tooltip", "side") == "top"
+      assert html_attr(html, "hm-tooltip", "delay") == "0"
     end
   end
 
