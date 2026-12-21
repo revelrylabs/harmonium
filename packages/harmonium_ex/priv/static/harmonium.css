@@ -24,6 +24,9 @@
   --harmonium-color-error: #d10034;
   --harmonium-color-text-muted: #636363; /** Secondary text. At least 4.5:1 on bg, surface, surface-raised, surface-muted and surface-neutral. */
   --harmonium-color-text-placeholder: #767676; /** Input placeholders. At least 4.5:1 on surface and surface-raised. */
+  --harmonium-color-text-success: #047857; /** Success text (alerts, tags, stats). success is for fills and borders; this darker shade is at least 4.5:1 on bg, surface and the 12% success tint. */
+  --harmonium-color-text-warning: #b4340c; /** Warning text. At least 4.5:1 on bg, surface and the 12% warning tint. */
+  --harmonium-color-text-error: #c0002f; /** Error text: field errors, danger menu items, error alerts and tags. At least 4.5:1 on bg, surface and the 12% error tint. */
   --harmonium-opacity-disabled: 0.4;
   --harmonium-z-index-dropdown: 100;
   --harmonium-z-index-sticky: 200;
@@ -79,6 +82,7 @@
   --harmonium-color-bg: var(--harmonium-color-white);
   --harmonium-color-text: var(--harmonium-color-gray-800);
   --harmonium-color-text-accent: var(--harmonium-color-brand-primary); /** Brand-colored text: active nav items, selected tabs, toggles and options, info alerts, primary text. At least 4.5:1 on bg, surface, surface-raised and their 10% brand tint. */
+  --harmonium-color-text-accent-secondary: var(--harmonium-color-brand-secondary); /** Secondary-brand text, such as secondary tags. At least 4.5:1 on bg, surface, surface-raised and their 12% tint. */
   --harmonium-color-text-inverse: var(--harmonium-color-white); /** Text on surface-inverse (tooltips, neutral toasts). */
   --harmonium-color-surface: var(--harmonium-color-white);
   --harmonium-color-surface-raised: var(--harmonium-color-white); /** Floating layers: menus, popovers, dropdown lists, dialogs, drawers. */
@@ -188,19 +192,19 @@
 .hm-alert[data-variant='success'] {
   background: color-mix(in srgb, var(--harmonium-color-success) 10%, transparent);
   border-color: color-mix(in srgb, var(--harmonium-color-success) 30%, transparent);
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .hm-alert[data-variant='warning'] {
   background: color-mix(in srgb, var(--harmonium-color-warning) 10%, transparent);
   border-color: color-mix(in srgb, var(--harmonium-color-warning) 30%, transparent);
-  color: var(--harmonium-color-warning);
+  color: var(--harmonium-color-text-warning);
 }
 
 .hm-alert[data-variant='error'] {
   background: color-mix(in srgb, var(--harmonium-color-error) 10%, transparent);
   border-color: color-mix(in srgb, var(--harmonium-color-error) 30%, transparent);
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .hm-alert-content {
@@ -486,18 +490,18 @@
 }
 
 .hm-badge[data-variant='success'] {
-  background: var(--harmonium-color-success);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-success);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-badge[data-variant='warning'] {
-  background: var(--harmonium-color-warning);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-warning);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-badge[data-variant='error'] {
-  background: var(--harmonium-color-error);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-error);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-badge[data-variant='neutral'] {
@@ -1416,7 +1420,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-field[data-error] .hm-field-label {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .hm-field-description {
@@ -1427,7 +1431,7 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-field-error {
   font-size: var(--harmonium-font-size-xs);
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
   margin: 0;
 }
 
@@ -1822,7 +1826,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-menu-item[data-variant='danger'] {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .hm-menu-item[data-variant='danger']:hover,
@@ -2341,7 +2345,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-pricing-table-feature[data-included='true'] .hm-pricing-table-feature-check {
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .hm-pricing-table-feature[data-included='false'] .hm-pricing-table-feature-check {
@@ -3168,11 +3172,11 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-stat-change[data-trend='up'] {
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .hm-stat-change[data-trend='down'] {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .hm-stat-change[data-trend='neutral'] {
@@ -3540,22 +3544,22 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-tag[data-variant='secondary'] {
   background: color-mix(in srgb, var(--harmonium-color-brand-secondary) 12%, transparent);
-  color: var(--harmonium-color-brand-secondary);
+  color: var(--harmonium-color-text-accent-secondary);
 }
 
 .hm-tag[data-variant='success'] {
   background: color-mix(in srgb, var(--harmonium-color-success) 12%, transparent);
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .hm-tag[data-variant='warning'] {
   background: color-mix(in srgb, var(--harmonium-color-warning) 12%, transparent);
-  color: var(--harmonium-color-warning);
+  color: var(--harmonium-color-text-warning);
 }
 
 .hm-tag[data-variant='error'] {
   background: color-mix(in srgb, var(--harmonium-color-error) 12%, transparent);
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .hm-tag[data-variant='neutral'] {
@@ -3756,18 +3760,18 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-toast-toast[data-variant='success'] {
-  background: var(--harmonium-color-success);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-success);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-toast-toast[data-variant='warning'] {
-  background: var(--harmonium-color-warning);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-warning);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-toast-toast[data-variant='error'] {
-  background: var(--harmonium-color-error);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-error);
+  color: var(--harmonium-color-bg);
 }
 
 .hm-toast-message {

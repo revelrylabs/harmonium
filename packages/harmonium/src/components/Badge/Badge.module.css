@@ -34,18 +34,18 @@
 }
 
 .root[data-variant='success'] {
-  background: var(--harmonium-color-success);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-success);
+  color: var(--harmonium-color-bg);
 }
 
 .root[data-variant='warning'] {
-  background: var(--harmonium-color-warning);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-warning);
+  color: var(--harmonium-color-bg);
 }
 
 .root[data-variant='error'] {
-  background: var(--harmonium-color-error);
-  color: var(--harmonium-color-white);
+  background: var(--harmonium-color-text-error);
+  color: var(--harmonium-color-bg);
 }
 
 .root[data-variant='neutral'] {

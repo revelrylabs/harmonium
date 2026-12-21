@@ -11,7 +11,7 @@
 }
 
 .root[data-error] .label {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .description {
@@ -22,6 +22,6 @@
 
 .error {
   font-size: var(--harmonium-font-size-xs);
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
   margin: 0;
 }

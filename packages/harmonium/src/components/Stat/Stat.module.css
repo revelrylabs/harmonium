@@ -46,11 +46,11 @@
 }
 
 .change[data-trend='up'] {
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .change[data-trend='down'] {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .change[data-trend='neutral'] {
