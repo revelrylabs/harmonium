@@ -1,21 +1,27 @@
 name: Elixir
 
+# React-only changes don't run this: the Test workflow checks that
+# priv/static/harmonium.css is up to date, so they change a file here.
+
 on:
   push:
     branches: [main]
     paths:
       - packages/harmonium_ex/**
-      - packages/harmonium/src/**
-      - packages/harmonium/scripts/**
-      - design-tokens/**
       - .github/workflows/elixir.yml
   pull_request:
     paths:
       - packages/harmonium_ex/**
-      - packages/harmonium/src/**
-      - packages/harmonium/scripts/**
-      - design-tokens/**
       - .github/workflows/elixir.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run for the previous one.
+concurrency:
+  group: elixir-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -44,23 +50,3 @@ jobs:
       - run: mix hex.build
         env:
           MIX_ENV: dev
-
-  # priv/static/harmonium.css is a copy of the CSS the npm package builds.
-  # Fail when a component style changes without the copy being refreshed.
-  css-sync:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter harmonium run build
-      - name: Check priv/static/harmonium.css matches dist/harmonium.css
-        run: |
-          if ! diff -u packages/harmonium_ex/priv/static/harmonium.css packages/harmonium/dist/harmonium.css; then
-            echo "::error file=packages/harmonium_ex/priv/static/harmonium.css::harmonium.css is out of date. Run: pnpm --filter harmonium run build && cp packages/harmonium/dist/harmonium.css packages/harmonium_ex/priv/static/harmonium.css"
-            exit 1
-          fi

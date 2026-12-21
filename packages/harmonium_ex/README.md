@@ -73,8 +73,8 @@ Use `.hm-*` CSS classes with `data-*` attributes in HEEX templates:
   <div class="hm-card-body">
     <div class="hm-stack" data-gap="md">
       <div class="hm-field">
-        <label class="hm-field-label">Name</label>
-        <input class="hm-input" type="text" />
+        <label class="hm-field-label" for="name">Name</label>
+        <input class="hm-input" id="name" type="text" />
       </div>
       <button class="hm-button" data-variant="primary">Save</button>
     </div>

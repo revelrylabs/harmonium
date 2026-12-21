@@ -47,7 +47,7 @@ defmodule Harmonium.MixProject do
 
   defp docs do
     [
-      main: "Harmonium",
+      main: "readme",
       source_ref: "main",
       source_url_pattern: "#{@source_url}/blob/main/packages/harmonium_ex/%{path}#L%{line}",
       extras: ["README.md"]

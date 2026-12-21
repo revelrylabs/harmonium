@@ -131,13 +131,13 @@ Releases use [Changesets](https://github.com/changesets/changesets). `main` is i
 1. In your PR, run `pnpm changeset` and describe the change. Choose `patch`, `minor` or `major` for `harmonium`.
 2. After merge, the Release workflow opens or updates a **Version Packages** PR that bumps versions and writes `CHANGELOG.md`.
 3. Merge the Version Packages PR.
-4. Run **Actions → Release → Run workflow** on `main` with tag `next`. It runs the full Test workflow (build, tests, lint), then waits for a maintainer to approve the `npm` environment. Once approved, it checks the dist-tag (`scripts/check-dist-tag.mjs`), builds, publishes with npm provenance, publishes the same version of `harmonium_ex` to Hex, and pushes the git tag. Re-running a finished release is safe: an already-published version (on either registry) and an existing tag are skipped.
+4. Run **Actions → Release → Run workflow** on `main` with tag `next`. It runs the full Test and Elixir workflows, then waits for a maintainer to approve the `npm` environment. Once approved, it checks the dist-tag (`scripts/check-dist-tag.mjs`), builds both packages, publishes with npm provenance, publishes the same version of `harmonium_ex` to Hex, and pushes the git tag. Re-running a finished release is safe: an already-published version (on either registry) and an existing tag are skipped, and only the HexDocs are published again.
 
 Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). npm accepts publishes only from `release.yml` running in the `npm` GitHub environment, so there is no npm token to manage. Reviewers for the `npm` environment are set in the repo settings (Settings → Environments → npm).
 
 The Elixir package (`packages/harmonium_ex`, `harmonium` on Hex) has the same version as the npm package. Changesets only versions the npm package, so `pnpm version-packages` copies the version into `mix.exs` (`scripts/sync-hex-version.mjs`), and CI fails if the two differ. Hex publishing needs a `HEX_API_KEY` secret on the `npm` environment, from a Hex user who owns the `harmonium` package; without it the release publishes to npm only and warns. Each release also publishes the package's HexDocs.
 
-To move to beta or a stable 9.0.0: `pnpm changeset pre exit` (or `pre enter beta`), then publish stable with tag `latest`. Before that, tag the last v8 release: `npm dist-tag add harmonium@8.x.y v8`.
+To move to beta or a stable 9.0.0: `pnpm changeset pre exit` (or `pre enter beta`), change `~> 9.0.0-alpha` to `~> 9.0` in `packages/harmonium_ex` (`README.md` and `lib/harmonium.ex`; the prerelease requirement excludes 9.1), then publish stable with tag `latest`. Before that, tag the last v8 release: `npm dist-tag add harmonium@8.x.y v8`.
 
 ### 8.x (`8.x`)
 

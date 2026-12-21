@@ -40,8 +40,8 @@ defmodule Harmonium do
 
       <div class="hm-stack" data-gap="md">
         <div class="hm-field">
-          <label class="hm-field-label">Email</label>
-          <input class="hm-input" type="email" />
+          <label class="hm-field-label" for="email">Email</label>
+          <input class="hm-input" id="email" type="email" />
         </div>
       </div>
 
