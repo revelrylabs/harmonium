@@ -204,6 +204,42 @@ describe('Accordion', () => {
     expect(screen.getByText('Content 1')).toBeInTheDocument()
   })
 
+  it('keeps a hidden panel and its form value with keepMounted', async () => {
+    const user = userEvent.setup()
+    const {container} = render(
+      <form aria-label="Settings">
+        <Accordion defaultValue="one">
+          <AccordionItem value="one">
+            <AccordionTrigger value="one">Profile</AccordionTrigger>
+            <AccordionContent value="one" keepMounted>
+              <label>
+                Display name
+                <input name="displayName" />
+              </label>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </form>,
+    )
+    const profile = screen.getByRole('region', {name: 'Profile'})
+    const input = screen.getByRole('textbox', {name: 'Display name'})
+    await user.type(input, 'Ada')
+    await user.click(screen.getByRole('button', {name: 'Profile'}))
+
+    expect(profile).toBeInTheDocument()
+    expect(profile).not.toBeVisible()
+    expect(
+      screen.queryByRole('textbox', {name: 'Display name'}),
+    ).not.toBeInTheDocument()
+    const form = screen.getByRole<HTMLFormElement>('form', {name: 'Settings'})
+    expect(new FormData(form).get('displayName')).toBe('Ada')
+    expect(await act(() => axe(container))).toHaveNoViolations()
+
+    await user.click(screen.getByRole('button', {name: 'Profile'}))
+    expect(screen.getByRole('textbox', {name: 'Display name'})).toBe(input)
+    expect(input).toHaveValue('Ada')
+  })
+
   it('has no axe violations', async () => {
     const {container} = renderAccordion({defaultValue: 'one'})
     // Base UI may update after mount (e.g. once it has measured the DOM)
