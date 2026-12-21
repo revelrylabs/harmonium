@@ -17,6 +17,8 @@
   color: var(--harmonium-color-text);
   font-family: inherit;
   font-size: var(--harmonium-font-size-sm);
+  /* Page links (plain HTML, harmonium_ex) */
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--harmonium-transition-duration-fast) ease,

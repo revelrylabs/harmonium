@@ -53,7 +53,8 @@ if Code.ensure_loaded?(Phoenix.Component) do
     `hm_toast/1`, `hm_menu/1`, `hm_combobox/1`, `hm_multi_select/1` and the
     `hm_app_shell/1` drawer get their browser behavior (focus management,
     dismissal, keyboard navigation, positioning, auto-dismiss, server
-    search) from `priv/static/harmonium.js`. Import it once
+    search) from `priv/static/harmonium.js`, which also keeps
+    `hm_table/1`'s scroll container a Tab stop only while it overflows. Import it once
     in `assets/js/app.js`:
 
         import "../../deps/harmonium/priv/static/harmonium.js"
@@ -2137,6 +2138,321 @@ if Code.ensure_loaded?(Phoenix.Component) do
       """
     end
 
+    @doc """
+    Renders pagination: previous and next controls around page numbers, as
+    React's `Pagination` renders it. At most `max_visible` page numbers show,
+    always including the first and last, with an ellipsis for skipped pages.
+
+    The current page has `aria-current="page"`. "Previous" on the first page
+    and "Next" on the last are disabled buttons, so they can't be focused or
+    followed.
+
+    Pages are links when given `patch`, `navigate` or `href`: a function that
+    takes a page number and returns its path. With `patch`, LiveView updates
+    the page through `handle_params/3`:
+
+        <.hm_pagination
+          page={@page}
+          total_pages={@total_pages}
+          patch={&~p"/users?page=\#{&1}"}
+        />
+
+    Or, with `on_page_change`, pages are buttons that send that event (a name
+    or a `Phoenix.LiveView.JS` command) with the page as `"page"`:
+
+        <.hm_pagination page={@page} total_pages={4} on_page_change="paginate" />
+
+        def handle_event("paginate", %{"page" => page}, socket), do: ...
+    """
+    attr :page, :integer, required: true, doc: "The current page, from 1."
+    attr :total_pages, :integer, required: true
+    attr :max_visible, :integer, default: 5, doc: "The most page numbers to show."
+
+    attr :patch, :any,
+      default: nil,
+      doc: "A function from a page number to its path, for `patch`."
+
+    attr :navigate, :any, default: nil, doc: "As `patch`, for `navigate`."
+    attr :href, :any, default: nil, doc: "As `patch`, for a full page load."
+    attr :replace, :boolean, default: false, doc: "For `patch` and `navigate`."
+
+    attr :on_page_change, :any,
+      default: nil,
+      doc: "An event (name or `JS`) sent with `\"page\"`, for pages as buttons."
+
+    attr :label, :string, default: "Pagination", doc: "The navigation's accessible name."
+    attr :previous_label, :string, default: "Previous page"
+    attr :next_label, :string, default: "Next page"
+    attr :class, :any, default: nil
+    attr :rest, :global
+
+    def hm_pagination(assigns) do
+      # Clamp out-of-range input, as React does, so the controls never point
+      # past either end.
+      total = max(1, assigns.total_pages)
+      page = assigns.page |> max(1) |> min(total)
+
+      assigns =
+        assign(assigns,
+          page: page,
+          total_pages: total,
+          pages: page_range(page, total, assigns.max_visible),
+          to: pagination_target!(assigns)
+        )
+
+      ~H"""
+      <nav class={["hm-pagination", @class]} aria-label={@label} {@rest}>
+        <.page_control
+          page={@page - 1}
+          to={@to}
+          replace={@replace}
+          disabled={@page <= 1}
+          aria-label={@previous_label}
+        >
+          &lsaquo;
+        </.page_control>
+        <%= for item <- @pages do %>
+          <span :if={item == :ellipsis} class="hm-pagination-ellipsis" aria-hidden="true">
+            &hellip;
+          </span>
+          <.page_control
+            :if={item != :ellipsis}
+            page={item}
+            to={@to}
+            replace={@replace}
+            current={item == @page}
+          >
+            {item}
+          </.page_control>
+        <% end %>
+        <.page_control
+          page={@page + 1}
+          to={@to}
+          replace={@replace}
+          disabled={@page >= @total_pages}
+          aria-label={@next_label}
+        >
+          &rsaquo;
+        </.page_control>
+      </nav>
+      """
+    end
+
+    defp pagination_target!(assigns) do
+      targets =
+        for key <- [:patch, :navigate, :href, :on_page_change],
+            value = assigns[key],
+            not is_nil(value),
+            do: {key, value}
+
+      case targets do
+        [{:on_page_change, event}] ->
+          {:event, event}
+
+        [{key, fun}] when is_function(fun, 1) ->
+          {key, fun}
+
+        [{key, _}] ->
+          raise ArgumentError,
+                "hm_pagination's #{key} must be a function from a page number to its path"
+
+        _ ->
+          raise ArgumentError,
+                "hm_pagination needs exactly one of patch, navigate, href or on_page_change"
+      end
+    end
+
+    attr :page, :integer, required: true
+    attr :to, :any, required: true
+    attr :replace, :boolean, default: false
+    attr :disabled, :boolean, default: false
+    attr :current, :boolean, default: false
+    attr :rest, :global
+    slot :inner_block, required: true
+
+    defp page_control(%{disabled: true} = assigns) do
+      ~H"""
+      <button type="button" class="hm-pagination-button" disabled {@rest}>
+        {render_slot(@inner_block)}
+      </button>
+      """
+    end
+
+    defp page_control(%{to: {:event, event}} = assigns) do
+      assigns = assign(assigns, :event, event)
+
+      ~H"""
+      <button
+        type="button"
+        class="hm-pagination-button"
+        data-active={@current}
+        aria-current={@current && "page"}
+        phx-click={@event}
+        phx-value-page={@page}
+        {@rest}
+      >
+        {render_slot(@inner_block)}
+      </button>
+      """
+    end
+
+    defp page_control(%{to: {kind, fun}} = assigns) do
+      assigns = assign(assigns, :target, %{kind => fun.(assigns.page)})
+
+      ~H"""
+      <.link
+        class="hm-pagination-button"
+        replace={@replace}
+        data-active={@current}
+        aria-current={@current && "page"}
+        {@target}
+        {@rest}
+      >
+        {render_slot(@inner_block)}
+      </.link>
+      """
+    end
+
+    # Page numbers to show, with `:ellipsis` for skipped runs, as React's
+    # `getPageRange`: at most `max_visible` pages, pinning the first and last
+    # once there is room for them.
+    defp page_range(page, total, max_visible) do
+      visible = max(1, max_visible)
+
+      cond do
+        total <= visible ->
+          Enum.to_list(1..total)
+
+        # Too few slots to pin the first and last pages: a window around page.
+        visible < 3 ->
+          start = page |> Kernel.-(div(visible - 1, 2)) |> max(1) |> min(total - visible + 1)
+          Enum.to_list(start..(start + visible - 1))
+
+        true ->
+          size = visible - 2
+          start = page |> Kernel.-(div(size - 1, 2)) |> max(2) |> min(total - size)
+          stop = start + size - 1
+
+          [1] ++
+            if(start > 2, do: [:ellipsis], else: []) ++
+            Enum.to_list(start..stop) ++
+            if(stop < total - 1, do: [:ellipsis], else: []) ++ [total]
+      end
+    end
+
+    @doc """
+    Renders breadcrumbs, as React's `Breadcrumbs` renders them: a
+    `<nav aria-label="Breadcrumb">` with an ordered list and a decorative
+    separator between items.
+
+    Each `item` is a link through `Phoenix.Component.link/1` (`navigate`,
+    `patch` or `href`, plus any other link attribute). The current page, the
+    last item unless one sets `current`, has `aria-current="page"` and is not
+    a link.
+
+        <.hm_breadcrumbs>
+          <:item navigate={~p"/requests"}>Supply requests</:item>
+          <:item navigate={~p"/requests/\#{@request}"}>200 cases of water to KBTR</:item>
+          <:item>Flight 3</:item>
+        </.hm_breadcrumbs>
+    """
+    attr :separator, :string,
+      default: "/",
+      doc: "Shown between items, hidden from assistive tech."
+
+    attr :label, :string, default: "Breadcrumb", doc: "The navigation's accessible name."
+    attr :class, :any, default: nil
+    attr :rest, :global
+
+    # Unvalidated, so any link attribute (`replace`, `method`, `data-*`, ...)
+    # passes through without "undefined attribute" warnings in the caller.
+    slot :item, required: true, validate_attrs: false do
+      attr :navigate, :string
+      attr :patch, :string
+      attr :href, :any
+      attr :current, :boolean, doc: "Marks the current page; defaults to the last item."
+      attr :class, :any
+    end
+
+    def hm_breadcrumbs(assigns) do
+      last = length(assigns.item) - 1
+      explicit? = Enum.any?(assigns.item, &Map.has_key?(&1, :current))
+
+      items =
+        assigns.item
+        |> Enum.with_index()
+        |> Enum.map(fn {item, index} ->
+          current = if explicit?, do: item[:current] == true, else: index == last
+          {item, current, index == last}
+        end)
+
+      assigns = assign(assigns, :items, items)
+
+      ~H"""
+      <nav class={["hm-breadcrumbs", @class]} aria-label={@label} {@rest}>
+        <ol class="hm-breadcrumbs-list">
+          <li :for={{item, current, last} <- @items} class="hm-breadcrumbs-item">
+            <.breadcrumb item={item} current={current} />
+            <span :if={not last} class="hm-breadcrumbs-separator" aria-hidden="true">
+              {@separator}
+            </span>
+          </li>
+        </ol>
+      </nav>
+      """
+    end
+
+    # Link-only attributes, dropped from the current page's `<span>`, as in React.
+    @link_attrs [
+      :navigate,
+      :patch,
+      :href,
+      :replace,
+      :method,
+      :csrf_token,
+      :target,
+      :rel,
+      :download,
+      :hreflang,
+      :referrerpolicy
+    ]
+
+    defp breadcrumb(%{current: true} = assigns) do
+      assigns =
+        assign(
+          assigns,
+          :attrs,
+          assigns_to_attributes(assigns.item, [:current, :class | @link_attrs])
+        )
+
+      ~H"""
+      <span
+        class={["hm-breadcrumbs-link hm-breadcrumbs-active", @item[:class]]}
+        aria-current="page"
+        {@attrs}
+      >
+        {render_slot(@item)}
+      </span>
+      """
+    end
+
+    defp breadcrumb(assigns) do
+      assigns =
+        assign(assigns,
+          attrs: assigns_to_attributes(assigns.item, [:current, :class]),
+          link: Enum.any?([:navigate, :patch, :href], &assigns.item[&1])
+        )
+
+      ~H"""
+      <.link :if={@link} class={["hm-breadcrumbs-link", @item[:class]]} {@attrs}>
+        {render_slot(@item)}
+      </.link>
+      <a :if={!@link} class={["hm-breadcrumbs-link", @item[:class]]} {@attrs}>
+        {render_slot(@item)}
+      </a>
+      """
+    end
+
     # ------------------------------------------------------------------
     # App shell, top bar and sidebar
     # ------------------------------------------------------------------
@@ -2590,6 +2906,236 @@ if Code.ensure_loaded?(Phoenix.Component) do
         {render_slot(@inner_block)}
       </table>
       """
+    end
+
+    @doc """
+    Renders a table of `rows`, one column per `col` slot, as React's `Table`
+    renders it. Its API follows Phoenix's generated `core_components` table,
+    so LiveView streams work: only an inserted, updated or deleted row
+    changes on the page.
+
+        <.hm_table id="users" rows={@streams.users} aria-label="Users" striped>
+          <:col :let={{_id, user}} label="Name">{user.name}</:col>
+          <:col :let={{_id, user}} label="Email">{user.email}</:col>
+          <:action :let={{id, user}}>
+            <.hm_button variant="ghost" size="sm" phx-click={JS.push("delete", value: %{id: user.id})}>
+              Delete
+            </.hm_button>
+          </:action>
+          <:empty>No users yet.</:empty>
+        </.hm_table>
+
+    `id` goes on the `<tbody>`, which a stream needs (`phx-update="stream"` is
+    set for you); other attributes go on the `<table>`. Rows get ids from
+    `row_id`, or from the stream.
+
+    ## Clickable rows
+
+    `row_navigate` or `row_patch` (a function from a row to a path) make each
+    row open that path: the first column's content becomes a link to it, so
+    keyboard and screen reader users can follow it too, and a click anywhere
+    else in the row (outside the `action` column) follows it as well.
+
+        <.hm_table id="users" rows={@streams.users} row_navigate={fn {_id, user} -> ~p"/users/\#{user}" end}>
+
+    `row_click`, as in `core_components`, takes a function from a row to a
+    `phx-click` event or `JS` command; the first column's content becomes a
+    button that runs it. Keep other links and buttons out of the first
+    column (put them in `action`), so controls aren't nested.
+
+    ## Responsive
+
+    `responsive` (the default) wraps the table in a container that scrolls
+    sideways on narrow screens instead of widening the page. While it
+    overflows, the container is a keyboard focusable stop, so it can be
+    scrolled without a mouse, and, when the table has an `aria-label` or
+    `aria-labelledby`, a region with that name. The server renders it
+    focusable; `harmonium.js` (`<hm-scroll-region>`) removes the Tab stop
+    while everything fits, as React does.
+
+    The `empty` slot shows in a full-width row while there are no rows,
+    including once a stream's last row is deleted.
+    """
+    attr :id, :string, required: true, doc: "The `<tbody>`'s id."
+    attr :rows, :list, required: true, doc: "A list or a LiveView stream."
+    attr :row_id, :any, default: nil, doc: "A function from a row to its `<tr>` id."
+
+    attr :row_click, :any,
+      default: nil,
+      doc: "A function from a row to a `phx-click` event or `JS` command."
+
+    attr :row_navigate, :any,
+      default: nil,
+      doc: "A function from a row to the path it opens, with `navigate`."
+
+    attr :row_patch, :any, default: nil, doc: "As `row_navigate`, with `patch`."
+
+    attr :row_item, :any,
+      default: &Function.identity/1,
+      doc: "A function applied to each row before it is passed to the slots."
+
+    attr :striped, :boolean, default: false
+    attr :hoverable, :boolean, default: false
+    attr :responsive, :boolean, default: true, doc: "Scrolls sideways inside its container."
+    attr :actions_label, :string, default: "Actions", doc: "The actions column's hidden header."
+    attr :class, :any, default: nil
+    attr :rest, :global
+
+    slot :col, required: true do
+      attr :label, :string
+      attr :class, :any
+    end
+
+    slot :action, doc: "Rendered in a last column, for each row."
+    slot :empty, doc: "Shown while there are no rows."
+
+    def hm_table(assigns) do
+      stream? = match?(%Phoenix.LiveView.LiveStream{}, assigns.rows)
+
+      assigns =
+        assign(assigns,
+          stream?: stream?,
+          row_id: assigns.row_id || (stream? && fn {id, _item} -> id end),
+          row_action: table_row_action!(assigns),
+          columns: length(assigns.col) + if(assigns.action != [], do: 1, else: 0)
+        )
+
+      ~H"""
+      <.table_scroll responsive={@responsive} rest={@rest}>
+        <table
+          class={["hm-table", @class]}
+          data-striped={@striped}
+          data-hoverable={@hoverable}
+          {@rest}
+        >
+          <thead class="hm-table-head">
+            <tr class="hm-table-row">
+              <th :for={col <- @col} scope="col" class="hm-table-header-cell">{col[:label]}</th>
+              <th :if={@action != []} scope="col" class="hm-table-header-cell">
+                <span class="hm-table-visually-hidden">{@actions_label}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id={@id} class="hm-table-body" phx-update={@stream? && "stream"}>
+            <tr
+              :for={row <- @rows}
+              id={@row_id && @row_id.(row)}
+              class="hm-table-row"
+              data-clickable={@row_action != nil}
+            >
+              <td
+                :for={{col, index} <- Enum.with_index(@col)}
+                class={["hm-table-cell", col[:class]]}
+                phx-click={cell_click(@row_action, row, index)}
+              >
+                <.row_control
+                  :if={index == 0 and @row_action != nil}
+                  action={row_action(@row_action, row)}
+                >
+                  {render_slot(col, @row_item.(row))}
+                </.row_control>
+                <%= if index != 0 or @row_action == nil do %>
+                  {render_slot(col, @row_item.(row))}
+                <% end %>
+              </td>
+              <td :if={@action != []} class="hm-table-cell">
+                <div class="hm-group" data-gap="sm">
+                  <%= for action <- @action do %>
+                    {render_slot(action, @row_item.(row))}
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+          <tbody :if={@empty != [] and (@stream? or @rows == [])} class="hm-table-empty">
+            <tr>
+              <td class="hm-table-cell" colspan={@columns}>{render_slot(@empty)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </.table_scroll>
+      """
+    end
+
+    defp table_row_action!(assigns) do
+      case for key <- [:row_click, :row_navigate, :row_patch], fun = assigns[key], do: {key, fun} do
+        [] ->
+          nil
+
+        [{key, fun}] when is_function(fun, 1) ->
+          {key, fun}
+
+        [{key, _}] ->
+          raise ArgumentError, "hm_table's #{key} must be a function of one argument, the row"
+
+        _ ->
+          raise ArgumentError, "hm_table takes only one of row_click, row_navigate or row_patch"
+      end
+    end
+
+    defp row_action({:row_click, fun}, row), do: {:click, fun.(row)}
+    defp row_action({:row_navigate, fun}, row), do: {:navigate, fun.(row)}
+    defp row_action({:row_patch, fun}, row), do: {:patch, fun.(row)}
+
+    # The mouse can click anywhere in the row. The first cell holds the link
+    # or button (which runs it on its own), so a link isn't followed twice.
+    defp cell_click(nil, _row, _index), do: nil
+    defp cell_click({:row_click, fun}, row, _index), do: fun.(row)
+    defp cell_click(_link, _row, 0), do: nil
+    defp cell_click({:row_navigate, fun}, row, _index), do: JS.navigate(fun.(row))
+    defp cell_click({:row_patch, fun}, row, _index), do: JS.patch(fun.(row))
+
+    attr :action, :any, required: true
+    slot :inner_block, required: true
+
+    defp row_control(%{action: {:click, click}} = assigns) do
+      assigns = assign(assigns, :click, click)
+
+      ~H"""
+      <button type="button" class="hm-table-row-link" phx-click={@click}>
+        {render_slot(@inner_block)}
+      </button>
+      """
+    end
+
+    defp row_control(%{action: {kind, path}} = assigns) do
+      assigns = assign(assigns, :target, %{kind => path})
+
+      ~H"""
+      <.link class="hm-table-row-link" {@target}>{render_slot(@inner_block)}</.link>
+      """
+    end
+
+    # React's responsive wrapper. React makes it focusable only while it
+    # overflows, measured in the browser. The server renders it focusable,
+    # so keyboard users can scroll it without JavaScript; <hm-scroll-region>
+    # in harmonium.js removes the stop while the table fits, and LiveView
+    # leaves those attributes to it.
+    defp table_scroll(%{responsive: true} = assigns) do
+      assigns =
+        assign(assigns,
+          label: assigns.rest[:"aria-label"],
+          labelledby: assigns.rest[:"aria-labelledby"]
+        )
+
+      ~H"""
+      <hm-scroll-region style="display: contents">
+        <div
+          class="hm-table-responsive"
+          tabindex="0"
+          role={(@label || @labelledby) && "region"}
+          aria-label={!@labelledby && @label}
+          aria-labelledby={@labelledby}
+          phx-mounted={JS.ignore_attributes(["tabindex", "role", "aria-label", "aria-labelledby"])}
+        >
+          {render_slot(@inner_block)}
+        </div>
+      </hm-scroll-region>
+      """
+    end
+
+    defp table_scroll(assigns) do
+      ~H"{render_slot(@inner_block)}"
     end
 
     @doc "Renders a file upload drop zone. Put a `live_file_input` inside it."

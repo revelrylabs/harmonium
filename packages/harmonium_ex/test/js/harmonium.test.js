@@ -1900,6 +1900,138 @@ describe('<hm-multi-select>', () => {
   })
 })
 
+describe('<hm-scroll-region>', () => {
+  let observers
+  beforeEach(() => {
+    observers = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          this.callback = callback
+          this.targets = []
+          this.disconnected = false
+          observers.push(this)
+        }
+        observe(target) {
+          this.targets.push(target)
+        }
+        disconnect() {
+          this.disconnected = true
+        }
+      },
+    )
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const html = (attrs = 'role="region" aria-labelledby="title"') => `
+    <hm-scroll-region style="display: contents">
+      <div class="hm-table-responsive" tabindex="0" ${attrs}>
+        <table class="hm-table"><tbody><tr><td>Alice</td></tr></tbody></table>
+      </div>
+    </hm-scroll-region>`
+
+  // jsdom has no layout: set the sizes the browser would measure.
+  function size(el, scrollWidth, clientWidth) {
+    Object.defineProperty(el, 'scrollWidth', {
+      configurable: true,
+      value: scrollWidth,
+    })
+    Object.defineProperty(el, 'clientWidth', {
+      configurable: true,
+      value: clientWidth,
+    })
+  }
+
+  function resize() {
+    for (const observer of observers) observer.callback([])
+  }
+
+  it('drops the Tab stop and region while the table fits', () => {
+    const host = mount(html())
+    const wrapper = host.querySelector('.hm-table-responsive')
+    for (const name of ['tabindex', 'role', 'aria-labelledby']) {
+      expect(wrapper.hasAttribute(name)).toBe(false)
+    }
+  })
+
+  it('keeps it focusable and named while the table overflows, and follows resizes', () => {
+    const host = document.createElement('div')
+    host.innerHTML = html()
+    const wrapper = host.querySelector('.hm-table-responsive')
+    size(wrapper, 664, 343)
+    document.body.append(host)
+
+    expect(wrapper.getAttribute('tabindex')).toBe('0')
+    expect(wrapper.getAttribute('role')).toBe('region')
+    expect(wrapper.getAttribute('aria-labelledby')).toBe('title')
+    // Watches the container and the table, which grows with its rows.
+    expect(observers[0].targets).toEqual([
+      wrapper,
+      wrapper.querySelector('table'),
+    ])
+
+    size(wrapper, 900, 900)
+    resize()
+    expect(wrapper.hasAttribute('tabindex')).toBe(false)
+    expect(wrapper.hasAttribute('role')).toBe(false)
+    expect(wrapper.hasAttribute('aria-labelledby')).toBe(false)
+
+    size(wrapper, 664, 343)
+    resize()
+    expect(wrapper.getAttribute('tabindex')).toBe('0')
+    expect(wrapper.getAttribute('role')).toBe('region')
+    expect(wrapper.getAttribute('aria-labelledby')).toBe('title')
+  })
+
+  it('undoes a patch that puts the Tab stop back while the table fits', async () => {
+    const host = mount(html())
+    const wrapper = host.querySelector('.hm-table-responsive')
+    expect(wrapper.hasAttribute('tabindex')).toBe(false)
+    // LiveView's first render after connecting restores server attributes.
+    wrapper.setAttribute('tabindex', '0')
+    wrapper.setAttribute('role', 'region')
+    await flush()
+    expect(wrapper.hasAttribute('tabindex')).toBe(false)
+    expect(wrapper.hasAttribute('role')).toBe(false)
+  })
+
+  it('keeps a new name from the server for when it overflows again', async () => {
+    const host = document.createElement('div')
+    host.innerHTML = html('role="region" aria-label="Users"')
+    const wrapper = host.querySelector('.hm-table-responsive')
+    size(wrapper, 664, 343)
+    document.body.append(host)
+    wrapper.setAttribute('aria-label', 'Pilots')
+    await flush()
+    expect(wrapper.getAttribute('aria-label')).toBe('Pilots')
+    size(wrapper, 300, 300)
+    resize()
+    expect(wrapper.hasAttribute('aria-label')).toBe(false)
+    size(wrapper, 664, 343)
+    resize()
+    expect(wrapper.getAttribute('aria-label')).toBe('Pilots')
+  })
+
+  it('stays an unnamed Tab stop when the table has no name', () => {
+    const host = document.createElement('div')
+    host.innerHTML = html('')
+    const wrapper = host.querySelector('.hm-table-responsive')
+    size(wrapper, 664, 343)
+    document.body.append(host)
+    expect(wrapper.getAttribute('tabindex')).toBe('0')
+    expect(wrapper.hasAttribute('role')).toBe(false)
+    expect(wrapper.hasAttribute('aria-label')).toBe(false)
+  })
+
+  it('stops observing once removed', async () => {
+    const host = mount(html())
+    host.remove()
+    await flush()
+    expect(observers[0].disconnected).toBe(true)
+  })
+})
+
 describe('loading', () => {
   it('can be imported twice', async () => {
     const overlay = customElements.get('hm-overlay')
@@ -1917,6 +2049,8 @@ describe('loading', () => {
       'hm-app-shell',
       'hm-combobox',
       'hm-multi-select',
+      'hm-sidebar',
+      'hm-scroll-region',
     ]) {
       expect(customElements.get(name)).toBeDefined()
     }

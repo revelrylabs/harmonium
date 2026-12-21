@@ -40,3 +40,24 @@ export function extractClassNames(css: string): string[] {
 export function globalClassName(kebabComponent: string, cls: string): string {
   return cls === 'root' ? `hm-${kebabComponent}` : `hm-${kebabComponent}-${toKebab(cls)}`
 }
+
+/**
+ * The `data-*` attributes each class is styled by, from selectors such as
+ * `.row[data-clickable]` or `.root[data-size='sm']:hover`: class -> attributes.
+ * Pass CSS masked with `protect`.
+ */
+export function extractDataAttributes(css: string): Map<string, Set<string>> {
+  const byClass = new Map<string, Set<string>>()
+  // A class followed by its compound selector's attribute and pseudo-class
+  // parts, including `:not(...)`-style arguments, which test the same element.
+  // `:has(...)` tests descendants, so it ends the compound and its classes are
+  // matched on their own.
+  const compound = /\.([a-zA-Z][a-zA-Z0-9]*)((?:\[[^\]]*\]|::?(?!has\()[a-zA-Z-]+(?:\([^)]*\))?)*)/g
+  for (const [, cls, rest] of css.matchAll(compound)) {
+    for (const [, attr] of rest.matchAll(/\[(data-[a-z0-9-]+)/g)) {
+      if (!byClass.has(cls)) byClass.set(cls, new Set())
+      byClass.get(cls)!.add(attr)
+    }
+  }
+  return byClass
+}

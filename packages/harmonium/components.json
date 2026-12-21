@@ -58,7 +58,29 @@
       "classes": [
         "hm-stack"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-align",
+        "data-direction",
+        "data-gap",
+        "data-justify",
+        "data-wrap"
+      ],
+      "dataAttributesByClass": {
+        "hm-stack": [
+          "data-align",
+          "data-direction",
+          "data-gap",
+          "data-justify",
+          "data-wrap"
+        ]
+      },
+      "responsiveDataAttributes": [
+        "data-align",
+        "data-direction",
+        "data-gap",
+        "data-justify",
+        "data-wrap"
+      ],
       "category": "Layout"
     },
     {
@@ -114,7 +136,29 @@
       "classes": [
         "hm-group"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-align",
+        "data-gap",
+        "data-grow",
+        "data-justify",
+        "data-wrap"
+      ],
+      "dataAttributesByClass": {
+        "hm-group": [
+          "data-align",
+          "data-gap",
+          "data-grow",
+          "data-justify",
+          "data-wrap"
+        ]
+      },
+      "responsiveDataAttributes": [
+        "data-align",
+        "data-gap",
+        "data-grow",
+        "data-justify",
+        "data-wrap"
+      ],
       "category": "Layout"
     },
     {
@@ -178,8 +222,24 @@
         "hm-grid-col"
       ],
       "dataAttributes": [
+        "data-align",
+        "data-gap",
         "data-responsive-columns",
         "data-responsive-span"
+      ],
+      "dataAttributesByClass": {
+        "hm-grid": [
+          "data-align",
+          "data-gap",
+          "data-responsive-columns"
+        ],
+        "hm-grid-col": [
+          "data-responsive-span"
+        ]
+      },
+      "responsiveDataAttributes": [
+        "data-align",
+        "data-gap"
       ],
       "category": "Layout"
     },
@@ -223,6 +283,13 @@
         "data-orientation",
         "data-spacing"
       ],
+      "dataAttributesByClass": {
+        "hm-separator": [
+          "data-orientation",
+          "data-spacing"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Layout"
     },
     {
@@ -261,7 +328,20 @@
       "classes": [
         "hm-container"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-padding",
+        "data-size"
+      ],
+      "dataAttributesByClass": {
+        "hm-container": [
+          "data-padding",
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [
+        "data-padding",
+        "data-size"
+      ],
       "category": "Layout"
     },
     {
@@ -385,9 +465,29 @@
         "hm-app-shell-sidebar"
       ],
       "dataAttributes": [
+        "data-ending-style",
+        "data-open",
         "data-sidebar-collapsed",
-        "data-sidebar-open"
+        "data-sidebar-open",
+        "data-starting-style"
       ],
+      "dataAttributesByClass": {
+        "hm-app-shell": [
+          "data-sidebar-collapsed",
+          "data-sidebar-open"
+        ],
+        "hm-app-shell-backdrop": [
+          "data-ending-style",
+          "data-open",
+          "data-starting-style"
+        ],
+        "hm-app-shell-sidebar": [
+          "data-ending-style",
+          "data-open",
+          "data-starting-style"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Layout"
     },
     {
@@ -483,9 +583,20 @@
         "hm-sidebar-section-label"
       ],
       "dataAttributes": [
+        "data-active",
         "data-collapsed",
         "data-width"
       ],
+      "dataAttributesByClass": {
+        "hm-sidebar": [
+          "data-collapsed",
+          "data-width"
+        ],
+        "hm-sidebar-item": [
+          "data-active"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Layout"
     },
     {
@@ -526,6 +637,13 @@
         "data-above",
         "data-below"
       ],
+      "dataAttributesByClass": {
+        "hm-show": [
+          "data-above",
+          "data-below"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Layout"
     },
     {
@@ -622,6 +740,18 @@
         "data-truncate",
         "data-weight"
       ],
+      "dataAttributesByClass": {
+        "hm-typography-heading": [
+          "data-size"
+        ],
+        "hm-typography-text": [
+          "data-color",
+          "data-size",
+          "data-truncate",
+          "data-weight"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Typography"
     },
     {
@@ -749,6 +879,12 @@
       "dataAttributes": [
         "data-error"
       ],
+      "dataAttributesByClass": {
+        "hm-field": [
+          "data-error"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -783,6 +919,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-input": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -807,6 +949,8 @@
         "hm-textarea"
       ],
       "dataAttributes": [],
+      "dataAttributesByClass": {},
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -847,6 +991,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-select": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -880,7 +1030,17 @@
         "hm-checkbox-input",
         "hm-checkbox-label"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-checked",
+        "data-disabled"
+      ],
+      "dataAttributesByClass": {
+        "hm-checkbox-indicator": [
+          "data-checked",
+          "data-disabled"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -964,7 +1124,17 @@
         "hm-radio-legend",
         "hm-radio-options"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-checked",
+        "data-disabled"
+      ],
+      "dataAttributesByClass": {
+        "hm-radio-indicator": [
+          "data-checked",
+          "data-disabled"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1007,8 +1177,20 @@
         "hm-switch-track"
       ],
       "dataAttributes": [
+        "data-checked",
+        "data-disabled",
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-switch": [
+          "data-size"
+        ],
+        "hm-switch-track": [
+          "data-checked",
+          "data-disabled"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1052,8 +1234,16 @@
         "hm-slider-value"
       ],
       "dataAttributes": [
+        "data-disabled",
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-slider": [
+          "data-disabled",
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1142,6 +1332,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-number-input": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1230,7 +1426,21 @@
         "hm-combobox-popup",
         "hm-combobox-positioner"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-empty",
+        "data-highlighted",
+        "data-selected"
+      ],
+      "dataAttributesByClass": {
+        "hm-combobox-option": [
+          "data-highlighted",
+          "data-selected"
+        ],
+        "hm-combobox-positioner": [
+          "data-empty"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1265,6 +1475,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-date-picker": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1299,6 +1515,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-time-picker": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1366,6 +1588,13 @@
         "data-disabled",
         "data-drag-active"
       ],
+      "dataAttributesByClass": {
+        "hm-file-upload": [
+          "data-disabled",
+          "data-drag-active"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1457,7 +1686,23 @@
         "hm-multi-select-tag",
         "hm-multi-select-tag-remove"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-disabled",
+        "data-empty",
+        "data-highlighted"
+      ],
+      "dataAttributesByClass": {
+        "hm-multi-select": [
+          "data-disabled"
+        ],
+        "hm-multi-select-option": [
+          "data-highlighted"
+        ],
+        "hm-multi-select-positioner": [
+          "data-empty"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Forms"
     },
     {
@@ -1507,6 +1752,14 @@
         "data-size",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-button": [
+          "data-expanded",
+          "data-size",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Actions"
     },
     {
@@ -1575,9 +1828,20 @@
         "hm-toggle-group-item"
       ],
       "dataAttributes": [
+        "data-pressed",
         "data-size",
         "data-state"
       ],
+      "dataAttributesByClass": {
+        "hm-toggle-group": [
+          "data-size"
+        ],
+        "hm-toggle-group-item": [
+          "data-pressed",
+          "data-state"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Actions"
     },
     {
@@ -1653,6 +1917,13 @@
         "data-padding",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-card": [
+          "data-padding",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1695,6 +1966,13 @@
         "data-size",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-badge": [
+          "data-size",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1743,6 +2021,12 @@
       "dataAttributes": [
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-alert": [
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1807,6 +2091,13 @@
         "data-size",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-progress": [
+          "data-size",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1849,6 +2140,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-spinner": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1904,6 +2201,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-avatar": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -1950,6 +2253,12 @@
       "dataAttributes": [
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-skeleton": [
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -2013,6 +2322,13 @@
         "data-size",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-tag": [
+          "data-size",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -2075,6 +2391,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-empty-state": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -2137,6 +2459,12 @@
       "dataAttributes": [
         "data-trend"
       ],
+      "dataAttributesByClass": {
+        "hm-stat-change": [
+          "data-trend"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Display"
     },
     {
@@ -2227,8 +2555,16 @@
         "hm-tabs-trigger"
       ],
       "dataAttributes": [
+        "data-active",
         "data-state"
       ],
+      "dataAttributesByClass": {
+        "hm-tabs-trigger": [
+          "data-active",
+          "data-state"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Navigation"
     },
     {
@@ -2335,8 +2671,18 @@
         "hm-accordion-trigger"
       ],
       "dataAttributes": [
+        "data-panel-open",
         "data-state"
       ],
+      "dataAttributesByClass": {
+        "hm-accordion-chevron": [
+          "data-state"
+        ],
+        "hm-accordion-trigger": [
+          "data-panel-open"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Navigation"
     },
     {
@@ -2391,6 +2737,8 @@
         "hm-breadcrumbs-separator"
       ],
       "dataAttributes": [],
+      "dataAttributesByClass": {},
+      "responsiveDataAttributes": [],
       "category": "Navigation"
     },
     {
@@ -2445,6 +2793,12 @@
       "dataAttributes": [
         "data-active"
       ],
+      "dataAttributesByClass": {
+        "hm-pagination-button": [
+          "data-active"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Navigation"
     },
     {
@@ -2499,6 +2853,15 @@
         "data-align",
         "data-fixed"
       ],
+      "dataAttributesByClass": {
+        "hm-top-bar": [
+          "data-fixed"
+        ],
+        "hm-top-bar-section": [
+          "data-align"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Navigation"
     },
     {
@@ -2540,7 +2903,7 @@
         {
           "name": "TableHead",
           "kind": "component",
-          "description": "The `<thead>` of a `Table`.",
+          "description": "The `<thead>` of a `Table`. Its `TableHeader`s get `scope=\"col\"`.",
           "examples": [],
           "extends": [
             "HTMLAttributes<HTMLTableSectionElement>"
@@ -2550,7 +2913,7 @@
         {
           "name": "TableBody",
           "kind": "component",
-          "description": "The `<tbody>` of a `Table`.",
+          "description": "The `<tbody>` of a `Table`. Its `TableHeader`s get `scope=\"row\"`.",
           "examples": [],
           "extends": [
             "HTMLAttributes<HTMLTableSectionElement>"
@@ -2570,7 +2933,7 @@
         {
           "name": "TableHeader",
           "kind": "component",
-          "description": "A header cell (`<th>`) of a `Table`.",
+          "description": "A header cell (`<th>`) of a `Table`: a column header in `TableHead` (`scope=\"col\"`) or a row header in `TableBody` (`scope=\"row\"`). Pass `scope` to override it.",
           "examples": [],
           "extends": [
             "ThHTMLAttributes<HTMLTableCellElement>"
@@ -2592,15 +2955,29 @@
         "hm-table",
         "hm-table-body",
         "hm-table-cell",
+        "hm-table-empty",
         "hm-table-head",
         "hm-table-header-cell",
         "hm-table-responsive",
-        "hm-table-row"
+        "hm-table-row",
+        "hm-table-row-link",
+        "hm-table-visually-hidden"
       ],
       "dataAttributes": [
+        "data-clickable",
         "data-hoverable",
         "data-striped"
       ],
+      "dataAttributesByClass": {
+        "hm-table": [
+          "data-hoverable",
+          "data-striped"
+        ],
+        "hm-table-row": [
+          "data-clickable"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Data"
     },
     {
@@ -2767,6 +3144,13 @@
         "data-hoverable",
         "data-striped"
       ],
+      "dataAttributesByClass": {
+        "hm-data-grid": [
+          "data-hoverable",
+          "data-striped"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Data"
     },
     {
@@ -2847,6 +3231,12 @@
       "dataAttributes": [
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-dialog": [
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -2902,6 +3292,13 @@
         "data-side",
         "data-size"
       ],
+      "dataAttributesByClass": {
+        "hm-drawer": [
+          "data-side",
+          "data-size"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -2948,7 +3345,15 @@
         "hm-tooltip-content",
         "hm-tooltip-positioner"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-side"
+      ],
+      "dataAttributesByClass": {
+        "hm-tooltip-content": [
+          "data-side"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -3001,7 +3406,15 @@
         "hm-popover-positioner",
         "hm-popover-trigger"
       ],
-      "dataAttributes": [],
+      "dataAttributes": [
+        "data-side"
+      ],
+      "dataAttributesByClass": {
+        "hm-popover-content": [
+          "data-side"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -3094,8 +3507,22 @@
         "hm-menu-separator"
       ],
       "dataAttributes": [
+        "data-disabled",
+        "data-highlighted",
+        "data-side",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-menu": [
+          "data-side"
+        ],
+        "hm-menu-item": [
+          "data-disabled",
+          "data-highlighted",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -3187,6 +3614,12 @@
       "dataAttributes": [
         "data-highlighted"
       ],
+      "dataAttributesByClass": {
+        "hm-command-palette-item": [
+          "data-highlighted"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Overlays"
     },
     {
@@ -3271,9 +3704,26 @@
         "hm-toast-toast"
       ],
       "dataAttributes": [
+        "data-ending-style",
         "data-position",
+        "data-starting-style",
+        "data-swipe-direction",
+        "data-swiping",
         "data-variant"
       ],
+      "dataAttributesByClass": {
+        "hm-toast-container": [
+          "data-position"
+        ],
+        "hm-toast-toast": [
+          "data-ending-style",
+          "data-starting-style",
+          "data-swipe-direction",
+          "data-swiping",
+          "data-variant"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Feedback"
     },
     {
@@ -3370,6 +3820,18 @@
         "data-orientation",
         "data-state"
       ],
+      "dataAttributesByClass": {
+        "hm-stepper": [
+          "data-orientation"
+        ],
+        "hm-stepper-connector": [
+          "data-state"
+        ],
+        "hm-stepper-indicator": [
+          "data-state"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Wizard"
     },
     {
@@ -3508,6 +3970,15 @@
         "data-featured",
         "data-included"
       ],
+      "dataAttributesByClass": {
+        "hm-pricing-table-card": [
+          "data-featured"
+        ],
+        "hm-pricing-table-feature": [
+          "data-included"
+        ]
+      },
+      "responsiveDataAttributes": [],
       "category": "Marketing"
     },
     {
@@ -3543,7 +4014,9 @@
         }
       ],
       "classes": [],
-      "dataAttributes": []
+      "dataAttributes": [],
+      "dataAttributesByClass": {},
+      "responsiveDataAttributes": []
     }
   ]
 }

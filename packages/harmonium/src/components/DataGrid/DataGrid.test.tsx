@@ -31,6 +31,13 @@ describe('DataGrid', () => {
     expect(screen.getByText('bob@example.com')).toBeInTheDocument()
   })
 
+  it('scopes its header cells to their columns', () => {
+    render(<DataGrid columns={columns} data={data} rowKey={(r) => r.id} />)
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers).toHaveLength(2)
+    for (const th of headers) expect(th).toHaveAttribute('scope', 'col')
+  })
+
   it('renders sortable column with button', () => {
     render(<DataGrid columns={columns} data={data} rowKey={(r) => r.id} />)
     // Name is sortable, so it should be a button
