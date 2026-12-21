@@ -1,6 +1,6 @@
 # Harmonium
 
-[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.0_KB_JS_%2B_12.7_KB_CSS-blue)](#bundle-size)
+[![Bundle size, all components (gzip)](https://img.shields.io/badge/all_components_%28gzip%29-126.0_KB_JS_%2B_12.9_KB_CSS-blue)](#bundle-size)
 
 **Ship products, not utility classes.**
 
@@ -63,6 +63,8 @@ Override design tokens with plain CSS — no build tools required:
 }
 ```
 
+Text has its own shade of each color, dark enough to read: override `--harmonium-color-text-accent` with your brand color if it's too light for text on white, and `--harmonium-color-text-success`, `-text-warning` or `-text-error` along with the matching fill color.
+
 Dark mode: components only use semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so overriding the semantic set is enough. Put `data-theme="dark"` on `<html>` (or any wrapper) and add:
 
 <!-- generated:dark-mode -->
@@ -82,6 +84,10 @@ Dark mode: components only use semantic color tokens (`surface-*`, `text-*`, `bo
   --harmonium-color-text-muted: #a3a3a3;
   --harmonium-color-text-placeholder: #909090;
   --harmonium-color-text-accent: #8aabff;      /* active nav, selected tabs; lighten your brand color here */
+  --harmonium-color-text-accent-secondary: #b39cff;
+  --harmonium-color-text-success: #3ccf9e;
+  --harmonium-color-text-warning: #ff9466;
+  --harmonium-color-text-error: #ff8599;       /* field errors, danger menu items */
   --harmonium-color-text-inverse: #1a1a1a;
   --harmonium-color-border: #4f4f4f;
   --harmonium-color-disabled: #5c5c5c;
@@ -113,7 +119,7 @@ import 'harmonium/styles.layer.css' // instead of 'harmonium/styles.css'
 |---------|-----------|-----|-----------|---------|-----------|--------------|
 | **JS for one Button (gzip)** | 0.5 KB | 37.6 KB | 61.3 KB (with `ChakraProvider`) | 15.1 KB (with `MantineProvider`) | Varies (you own source) | 23.6 KB (with `Theme`) |
 | **JS for all components (gzip)** | 126.0 KB (15.7 KB Harmonium + Base UI) | 164.5 KB | 307.6 KB | 187.8 KB | Varies (you own source) | 83.2 KB |
-| **CSS (gzip)** | 12.7 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
+| **CSS (gzip)** | 12.9 KB | Generated at runtime | Generated at runtime | 40.0 KB | Tailwind output | 83.4 KB |
 | **Components** | 50 | 60+ | 50+ | 60+ | ~40 (copy-paste) | ~30 |
 | **Install & use** | `npm install`, import | `npm install`, import | `npm install`, import | `npm install`, import | CLI copies source into your repo | `npm install`, import |
 | **Styling approach** | CSS Modules (zero runtime) | Emotion (JS runtime) | Emotion (JS runtime) | Static CSS (zero runtime) | Tailwind utility classes | Static CSS (zero runtime) |
@@ -136,7 +142,7 @@ Every number here is measured, not estimated. CI measures Harmonium on every pul
 
 | What your app imports | JS (gzip) | CSS (gzip) |
 |---|--:|--:|
-| `Button` | 0.5 KB | 12.7 KB, all components |
+| `Button` | 0.5 KB | 12.9 KB, all components |
 | `Dialog` | 23.4 KB | |
 | `AppShell` (its mobile drawer is a Base UI Dialog) | 24.1 KB | |
 | Every component | 126.0 KB (15.7 KB is Harmonium, the rest is Base UI) | |

@@ -1,6 +1,7 @@
 /**
  * Guards for component CSS and the color tokens:
  * - components use semantic color tokens, never the raw gray scale (dark mode)
+ * - text uses the text-* tokens, not the fill colors (contrast)
  * - every transition/animation has a prefers-reduced-motion override
  * - focus styles stay visible in forced-colors mode (no `outline: none`)
  * - width media queries sit on a breakpoint
@@ -69,6 +70,12 @@ const declaration = (body: string, prop: string) =>
 describe('component CSS', () => {
   it.each(cssFiles)('$path uses semantic color tokens, not the gray scale', ({css}) => {
     expect(css.match(/--harmonium-color-gray-[\w-]+/g) ?? []).toEqual([])
+  })
+
+  it.each(cssFiles)('$path uses text-* tokens for text, not fill colors', ({css}) => {
+    expect(
+      css.match(/(?<![\w-])color:\s*var\(--harmonium-color-(?:success|warning|error|brand-\w+)\)/g) ?? [],
+    ).toEqual([])
   })
 
   // `max-width` stops 0.02px short, so it never overlaps `min-width` rules.
@@ -185,6 +192,11 @@ const textPairs: [string, string[]][] = [
   ['text-muted', ['bg', 'surface', 'surface-raised', 'surface-muted', 'surface-hover', 'surface-neutral']],
   ['text-placeholder', ['surface', 'surface-raised']],
   ['text-inverse', ['surface-inverse']],
+  ['text-accent', ['bg', 'surface', 'surface-raised']],
+  ['text-accent-secondary', ['bg', 'surface', 'surface-raised']],
+  ['text-success', ['bg', 'surface', 'surface-raised']],
+  ['text-warning', ['bg', 'surface', 'surface-raised']],
+  ['text-error', ['bg', 'surface', 'surface-raised']],
 ]
 
 const light = readTokens()

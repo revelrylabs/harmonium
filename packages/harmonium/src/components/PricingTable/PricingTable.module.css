@@ -97,7 +97,7 @@
 }
 
 .feature[data-included='true'] .featureCheck {
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .feature[data-included='false'] .featureCheck {

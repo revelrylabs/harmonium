@@ -49,7 +49,7 @@
 }
 
 .item[data-variant='danger'] {
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .item[data-variant='danger']:hover,

@@ -19,6 +19,22 @@
       "$value": "{color.brand.primary}",
       "$description": "Brand-colored text: active nav items, selected tabs, toggles and options, info alerts, primary text. At least 4.5:1 on bg, surface, surface-raised and their 10% brand tint."
     },
+    "text-accent-secondary": {
+      "$value": "{color.brand.secondary}",
+      "$description": "Secondary-brand text, such as secondary tags. At least 4.5:1 on bg, surface, surface-raised and their 12% tint."
+    },
+    "text-success": {
+      "$value": "#047857",
+      "$description": "Success text (alerts, tags, stats). success is for fills and borders; this darker shade is at least 4.5:1 on bg, surface and the 12% success tint."
+    },
+    "text-warning": {
+      "$value": "#B4340C",
+      "$description": "Warning text. At least 4.5:1 on bg, surface and the 12% warning tint."
+    },
+    "text-error": {
+      "$value": "#C0002F",
+      "$description": "Error text: field errors, danger menu items, error alerts and tags. At least 4.5:1 on bg, surface and the 12% error tint."
+    },
     "text-inverse": {
       "$value": "{color.white}",
       "$description": "Text on surface-inverse (tooltips, neutral toasts)."

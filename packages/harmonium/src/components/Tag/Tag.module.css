@@ -31,22 +31,22 @@
 
 .root[data-variant='secondary'] {
   background: color-mix(in srgb, var(--harmonium-color-brand-secondary) 12%, transparent);
-  color: var(--harmonium-color-brand-secondary);
+  color: var(--harmonium-color-text-accent-secondary);
 }
 
 .root[data-variant='success'] {
   background: color-mix(in srgb, var(--harmonium-color-success) 12%, transparent);
-  color: var(--harmonium-color-success);
+  color: var(--harmonium-color-text-success);
 }
 
 .root[data-variant='warning'] {
   background: color-mix(in srgb, var(--harmonium-color-warning) 12%, transparent);
-  color: var(--harmonium-color-warning);
+  color: var(--harmonium-color-text-warning);
 }
 
 .root[data-variant='error'] {
   background: color-mix(in srgb, var(--harmonium-color-error) 12%, transparent);
-  color: var(--harmonium-color-error);
+  color: var(--harmonium-color-text-error);
 }
 
 .root[data-variant='neutral'] {
