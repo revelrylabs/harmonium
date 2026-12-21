@@ -16,6 +16,12 @@
  * - the component table in README.md and the count and table in
  *   Introduction.mdx, and the dark-mode block in both (llm-docs/dark-mode.css)
  *
+ * The Elixir package (packages/harmonium_ex) adds its function components:
+ * their attributes and slots from harmonium_ex/components.json (written from
+ * the Elixir source by `mix run scripts/component_docs.exs`, which CI checks),
+ * and each component's HEEx example from harmonium_ex/snippets/<Family>.heex
+ * (also shown in Storybook, and compiled by the harmonium_ex tests).
+ *
  * Hand-written prose lives in scripts/llm-docs/*.md.
  */
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'fs'
@@ -83,6 +89,23 @@ interface Family {
 }
 
 const BREAKPOINTS = ['sm', 'md', 'lg', 'xl']
+
+interface ElixirAttr {
+  name: string
+  type: string
+  required: boolean
+  default?: string
+  values?: string[]
+  include?: string[]
+  doc?: string
+}
+
+interface ElixirComponent {
+  name: string
+  doc: string
+  attrs?: ElixirAttr[]
+  slots?: {name: string; required: boolean; doc?: string; attrs?: ElixirAttr[]}[]
+}
 
 const problems: string[] = []
 
@@ -324,6 +347,34 @@ for (const family of families.values()) {
   family.responsiveDataAttributes = [...responsive].sort()
 }
 
+// --- The Elixir package --------------------------------------------------------
+
+const EX = join(ROOT, 'packages', 'harmonium_ex')
+const elixirComponents: ElixirComponent[] = JSON.parse(readFileSync(join(EX, 'components.json'), 'utf8')).components
+const elixirNames = new Set(elixirComponents.map((c) => c.name))
+/** Family name -> its HEEx example. */
+const snippets = new Map(
+  readdirSync(join(EX, 'snippets'))
+    .filter((file) => file.endsWith('.heex'))
+    .sort()
+    .map((file) => [file.replace(/\.heex$/, ''), readFileSync(join(EX, 'snippets', file), 'utf8').trimEnd()]),
+)
+const usedInSnippets = new Set<string>()
+for (const [name, heex] of snippets) {
+  if (!families.has(name)) problems.push(`harmonium_ex/snippets/${name}.heex: no component family named ${name}`)
+  for (const [, fn] of heex.matchAll(/<\.(hm_\w+)/g)) {
+    usedInSnippets.add(fn)
+    if (!elixirNames.has(fn)) {
+      problems.push(
+        `harmonium_ex/snippets/${name}.heex uses ${fn}, which harmonium_ex/components.json doesn't list. Run \`mix run scripts/component_docs.exs\` in packages/harmonium_ex.`,
+      )
+    }
+  }
+}
+for (const fn of elixirNames) {
+  if (!usedInSnippets.has(fn)) problems.push(`${fn} isn't used in any harmonium_ex/snippets/*.heex example`)
+}
+
 const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8'))
 const ordered = [...families.values()].sort(
   (a, b) => (a.category ? CATEGORIES.indexOf(a.category) : 99) - (b.category ? CATEGORIES.indexOf(b.category) : 99),
@@ -425,6 +476,46 @@ function renderFamily(f: Family): string {
   if (f.classes.length) out.push('', `Plain HTML classes: ${f.classes.map((c) => `\`${c}\``).join(', ')}`)
   if (f.dataAttributes.length) out.push('', `Data attributes: ${dataAttributesLine(f)}`)
   for (const e of f.entries) out.push('', renderEntry(e))
+  if (f.entries.some((e) => e.kind === 'component')) {
+    const heex = snippets.get(f.name)
+    out.push('', '### In Phoenix (HEEx)', '')
+    out.push(
+      heex
+        ? 'With `use Harmonium.Components` (the attributes are under "Elixir components" below):\n\n```heex\n' + heex + '\n```'
+        : 'No Elixir component yet: use the plain HTML classes above.',
+    )
+  }
+  return out.join('\n')
+}
+
+/** `:string`, or a module name as is. */
+const elixirType = (type: string) => (/^[a-z]/.test(type) ? `:${type}` : type)
+
+function elixirAttrLine(a: ElixirAttr): string {
+  const values = a.values ? `, one of ${code(a.values)}` : ''
+  const req = a.required ? ' **required**' : ''
+  const def = a.default !== undefined && a.default !== 'nil' ? ` (default: \`${a.default}\`)` : ''
+  return `- \`${a.name}\`: \`${elixirType(a.type)}\`${values}${req}${def}.${a.doc ? ' ' + a.doc : ''}`.replace(/\.\. /, '. ')
+}
+
+function renderElixirComponent(c: ElixirComponent): string {
+  // The docs' own "## Clickable rows" headings sit under this component's heading.
+  // Hard-wrapped lines joined, as in docText; indented code and lists kept.
+  const doc = c.doc.replace(/^## /gm, '#### ').replace(/^(?! {4})(.+)\n(?!\n| {4}|[-*] |#)/gm, '$1 ')
+  const out = [`### ${c.name}/1`, '', doc]
+  // `class` and the global attributes every component takes are in the section intro.
+  const attrs = (c.attrs ?? []).filter((a) => a.name !== 'class' && a.type !== 'global')
+  const extra = c.attrs?.find((a) => a.type === 'global')?.include
+  if (attrs.length) out.push('', 'Attributes:', '', ...attrs.map(elixirAttrLine))
+  if (extra?.length) out.push('', `Also takes the HTML attributes ${code(extra)}.`)
+  if (c.slots?.length) {
+    out.push('', 'Slots:', '')
+    for (const slot of c.slots) {
+      const name = slot.name === 'inner_block' ? 'inner block' : `\`<:${slot.name}>\``
+      const attrs = slot.attrs?.length ? ` Attributes: ${code(slot.attrs.map((a) => a.name))}.` : ''
+      out.push(`- ${name}${slot.required ? ' **required**' : ''}.${slot.doc ? ' ' + slot.doc : ''}${attrs}`.replace(/\.\. /, '. '))
+    }
+  }
   return out.join('\n')
 }
 
@@ -449,6 +540,7 @@ const llmsTxt = [
   "- Import: `import {Button} from 'harmonium'` or `import {Button} from 'harmonium/button'`",
   "- Styles: `import 'harmonium/styles.css'` once in your app entry",
   '- Theme: override `--harmonium-*` CSS custom properties',
+  '- Phoenix: the `harmonium` Hex package has function components that render the same markup (see "Elixir components" below)',
   '',
   '## Components',
   ...usedCategories.flatMap((c) => [
@@ -467,6 +559,12 @@ const llmsTxt = [
       }),
   ]),
   '',
+  '## Elixir components',
+  '',
+  'The `harmonium` Hex package (`packages/harmonium_ex`) renders the same markup from Phoenix function components. Add `use Harmonium.Components` to a module, then `<.hm_button variant="primary">Save</.hm_button>`. `llms-full.txt` lists every attribute and slot, and a HEEx example for each component.',
+  '',
+  `Components: ${code(elixirComponents.map((c) => c.name))}`,
+  '',
 ].join('\n')
 
 const llmsFullTxt = [
@@ -477,6 +575,13 @@ const llmsFullTxt = [
   partial('guide.md'),
   '',
   ...ordered.flatMap((f) => ['---', '', renderFamily(f), '']),
+  '---',
+  '',
+  '## Elixir components',
+  '',
+  'The `harmonium` Hex package (`packages/harmonium_ex`) has Phoenix function components that render the markup above, so the same `harmonium.css` styles them. Add `use Harmonium.Components` to a module (or `import Harmonium.Components`). Every component takes `class`, appended to its own `hm-*` class, and passes other HTML attributes (`id`, `aria-*`, `data-*`, `phx-*`, ...) to its root element; `hm_checkbox`, `hm_radio` and `hm_switch` put `class` and `style` on their `<label>` and the others on the `<input>`. Form controls take a `Phoenix.HTML.FormField` through `field`. Dialogs, drawers, popovers, tooltips, toasts, menus, comboboxes, multi selects and the app shell drawer need `priv/static/harmonium.js`, imported once in `assets/js/app.js`.',
+  '',
+  ...elixirComponents.flatMap((c) => [renderElixirComponent(c), '']),
   '---',
   '',
   partial('patterns.md'),

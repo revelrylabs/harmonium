@@ -17,15 +17,16 @@ work="${1:-$(mktemp -d)}"
 [ $# -gt 0 ] && shift
 mkdir -p "$work"
 cd "$work"
-# asdf needs the project's versions in every directory mix runs in.
-[ -f "$harmonium/.tool-versions" ] && cp "$harmonium/.tool-versions" .
+# asdf reads the repository's .tool-versions from the directory mix runs in
+# or a parent; the app is generated outside the repository, so copy it.
+tool_versions="$harmonium/../../.tool-versions"
+[ -f "$tool_versions" ] && cp "$tool_versions" .
 
 mix archive | grep phx_new
 rm -rf smoke_app smoke_app_umbrella
 mix phx.new smoke_app --database sqlite3 --no-install "$@"
 app=smoke_app
 if [ -d smoke_app_umbrella ]; then
-  cp .tool-versions smoke_app_umbrella/ 2>/dev/null || true
   cd smoke_app_umbrella/apps/smoke_app_web
   app=smoke_app_web
   top=../..
@@ -33,7 +34,6 @@ else
   cd smoke_app
   top=.
 fi
-[ -f "$harmonium/.tool-versions" ] && cp "$harmonium/.tool-versions" .
 
 perl -0pi -e "s|(defp deps do\n\s*\[\n)|\$1      {:harmonium, path: \"$harmonium\"},\n|" mix.exs
 mix deps.get

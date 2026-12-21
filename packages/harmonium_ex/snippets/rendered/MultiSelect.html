@@ -1,0 +1,30 @@
+<div class="hm-field ">
+  
+  <label class="hm-field-label " for="skills">
+  Skills
+</label>
+  <hm-multi-select debounce="300" style="display: contents">
+  <div class="hm-multi-select " data-remove-label="Remove" data-removed-text="%{label}, removed" data-selected-text="%{label}, added">
+    <input autocomplete="off" data-hm-value="" hidden="" name="skills[]" tabindex="-1" type="text" value=""/>
+    <div class="hm-multi-select-control">
+      
+      <input aria-autocomplete="list" aria-controls="skills-listbox" aria-expanded="false" aria-haspopup="listbox" autocapitalize="none" autocomplete="off" autocorrect="off" class="hm-multi-select-input" data-placeholder="Add skills..." id="skills" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;aria-expanded&quot;,&quot;aria-activedescendant&quot;,&quot;data-popup-open&quot;]}]]" placeholder="Add skills..." role="combobox" spellcheck="false" type="text"/>
+    </div>
+    <button data-hm-search="" hidden="" phx-click="search_skills" tabindex="-1" type="button"></button>
+<div class="hm-multi-select-positioner" data-side="bottom" hidden="" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;hidden&quot;,&quot;style&quot;,&quot;data-side&quot;,&quot;data-open&quot;]}]]" role="presentation">
+  <div class="hm-multi-select-popup" role="presentation">
+    <div aria-atomic="true" aria-live="polite" class="hm-multi-select-empty" id="skills-status" role="status"></div>
+    <ul aria-multiselectable="true" class="hm-multi-select-list" id="skills-listbox" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;aria-label&quot;]}]]" role="listbox">
+      <li aria-selected="false" class="hm-multi-select-option" data-value="Elixir" id="skills-option-0" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-highlighted&quot;]}]]" role="option">
+        Elixir
+      </li><li aria-selected="false" class="hm-multi-select-option" data-value="React" id="skills-option-1" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-highlighted&quot;]}]]" role="option">
+        React
+      </li>
+    </ul>
+  </div>
+</div>
+    <span id="skills-announce" phx-update="ignore" role="status" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0"></span>
+  </div>
+</hm-multi-select>
+
+</div>

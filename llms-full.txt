@@ -96,6 +96,8 @@ Dark mode: components only use semantic color tokens, so overriding them is enou
 
 Interactive components (dialogs, menus, comboboxes, tabs) need your own JavaScript for their behaviour in plain HTML.
 
+For Phoenix, the `harmonium` Hex package renders this markup from function components (`<.hm_button variant="primary">Save</.hm_button>`) and ships the script the interactive ones need. `llms-full.txt` lists them under "Elixir components", with a HEEx example for each component.
+
 ---
 
 ## Stack
@@ -128,6 +130,18 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 <Stack direction={{base: 'vertical', md: 'horizontal'}} gap="md" align="center">…</Stack>
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stack>
+  <div>Item 1</div>
+  <div>Item 2</div>
+  <div>Item 3</div>
+</.hm_stack>
+```
+
 ---
 
 ## Group
@@ -157,6 +171,17 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
   <Button variant="outline">Cancel</Button>
   <Button>Save</Button>
 </Group>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_group>
+  <.hm_button variant="primary">Save</.hm_button>
+  <.hm_button variant="outline">Cancel</.hm_button>
+</.hm_group>
 ```
 
 ---
@@ -198,6 +223,10 @@ Props:
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
+
 ---
 
 ## Separator
@@ -222,6 +251,18 @@ Also accepts the props of `React.HTMLAttributes<HTMLHRElement>`.
 ```tsx
 <Separator spacing="lg" />
 <Group><span>Left</span><Separator orientation="vertical" /><span>Right</span></Group>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stack>
+  <p>Above the separator</p>
+  <.hm_separator />
+  <p>Below the separator</p>
+</.hm_stack>
 ```
 
 ---
@@ -251,6 +292,10 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 </Container>
 <Container size={{base: 'full', lg: 'lg'}} padding="lg">…</Container>
 ```
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -326,6 +371,42 @@ Props:
 
 Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_app_shell>
+  <.hm_app_shell_header>
+    <.hm_top_bar tag="div">
+      <.hm_top_bar_section>
+        <.hm_app_shell_menu_button />
+        <strong>My App</strong>
+      </.hm_top_bar_section>
+      <.hm_top_bar_section align="right">
+        <.hm_button variant="ghost" size="sm">Settings</.hm_button>
+      </.hm_top_bar_section>
+    </.hm_top_bar>
+  </.hm_app_shell_header>
+  <.hm_app_shell_sidebar>
+    <.hm_sidebar width="sm" aria-label="Main">
+      <.hm_sidebar_section label="Main">
+        <.hm_sidebar_item navigate="/" active>Dashboard</.hm_sidebar_item>
+        <.hm_sidebar_item navigate="/projects">Projects</.hm_sidebar_item>
+        <.hm_sidebar_item navigate="/reports">Reports</.hm_sidebar_item>
+      </.hm_sidebar_section>
+    </.hm_sidebar>
+  </.hm_app_shell_sidebar>
+  <.hm_app_shell_main>
+    <.hm_heading level={2}>Dashboard</.hm_heading>
+    <.hm_text color="muted">Main content area</.hm_text>
+  </.hm_app_shell_main>
+  <.hm_app_shell_footer>
+    <.hm_text as="span" size="sm" color="muted">&copy; 2026 My App</.hm_text>
+  </.hm_app_shell_footer>
+</.hm_app_shell>
+```
+
 ---
 
 ## Sidebar
@@ -379,6 +460,25 @@ Props:
 
 Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_sidebar aria-label="Main">
+  <.hm_sidebar_section label="Navigation">
+    <.hm_sidebar_item navigate="/" active>Dashboard</.hm_sidebar_item>
+    <.hm_sidebar_item navigate="/projects">Projects</.hm_sidebar_item>
+    <.hm_sidebar_item navigate="/team">Team</.hm_sidebar_item>
+    <.hm_sidebar_item navigate="/reports">Reports</.hm_sidebar_item>
+  </.hm_sidebar_section>
+  <.hm_sidebar_section label="Account">
+    <.hm_sidebar_item navigate="/settings">Settings</.hm_sidebar_item>
+    <.hm_sidebar_item navigate="/billing">Billing</.hm_sidebar_item>
+  </.hm_sidebar_section>
+</.hm_sidebar>
+```
+
 ---
 
 ## Show
@@ -404,6 +504,10 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 <Show below="md"><MobileNav /></Show>
 <Show above="md"><DesktopNav /></Show>
 ```
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -449,6 +553,22 @@ Also accepts the props of `React.HTMLAttributes<HTMLHeadingElement>`.
 ```tsx
 <Heading level={1}>Dashboard</Heading>
 <Heading level={3} size="sm">Recent activity</Heading>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stack gap="sm">
+  <.hm_heading level={1}>Heading Level 1</.hm_heading>
+  <.hm_heading level={2}>Heading Level 2</.hm_heading>
+  <.hm_heading level={3}>Heading Level 3</.hm_heading>
+  <.hm_heading level={4}>Heading Level 4</.hm_heading>
+  <.hm_heading level={5}>Heading Level 5</.hm_heading>
+  <.hm_heading level={6}>Heading Level 6</.hm_heading>
+  <.hm_text>Body text, as a paragraph.</.hm_text>
+</.hm_stack>
 ```
 
 ---
@@ -523,6 +643,21 @@ Fields:
 - `errorId`: `string`. The id of the `FieldError`, when one is rendered (its own `id` when you pass one)
 - `describedBy`: `string`. Space-separated ids of the description and error parts that are actually rendered, ready for `aria-describedby`. `undefined` when there are none.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.form for={@form} phx-change="validate">
+  <.hm_field field={@form[:email]}>
+    <.hm_field_label field={@form[:email]}>Email</.hm_field_label>
+    <.hm_field_description>We'll never share it.</.hm_field_description>
+    <.hm_input field={@form[:email]} type="email" />
+    <.hm_field_error field={@form[:email]} />
+  </.hm_field>
+</.form>
+```
+
 ---
 
 ## Input
@@ -551,6 +686,17 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'si
 <Input type="search" size="sm" placeholder="Search" aria-label="Search" />
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="email">Email</.hm_field_label>
+  <.hm_input id="email" name="email" type="email" placeholder="you@example.com" />
+</.hm_field>
+```
+
 ---
 
 ## Textarea
@@ -571,6 +717,17 @@ Also accepts the props of `React.TextareaHTMLAttributes<HTMLTextAreaElement>`.
   <FieldDescription>A sentence or two about you.</FieldDescription>
   <Textarea rows={4} value={bio} onChange={(e) => setBio(e.target.value)} />
 </Field>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="message">Message</.hm_field_label>
+  <.hm_textarea id="message" name="message" placeholder="Type your message..." />
+</.hm_field>
 ```
 
 ---
@@ -604,6 +761,22 @@ Also accepts the props of `Omit<React.SelectHTMLAttributes<HTMLSelectElement>, '
 </Field>
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="country">Country</.hm_field_label>
+  <.hm_select
+    id="country"
+    name="country"
+    placeholder="Select a country"
+    options={[{"United States", "us"}, {"United Kingdom", "uk"}, {"Canada", "ca"}]}
+  />
+</.hm_field>
+```
+
 ---
 
 ## Checkbox
@@ -631,6 +804,14 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 ```tsx
 <Checkbox label="Remember me" name="remember" defaultChecked />
 <Checkbox label="I agree" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_checkbox name="terms" label="Accept terms and conditions" />
 ```
 
 ---
@@ -681,6 +862,18 @@ Props:
 
 Also accepts the props of `Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'defaultValue'>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_radio_group id="contact" name="contact" legend="Preferred contact method">
+  <.hm_radio name="contact" value="email" label="Email" checked />
+  <.hm_radio name="contact" value="phone" label="Phone" />
+  <.hm_radio name="contact" value="mail" label="Mail" />
+</.hm_radio_group>
+```
+
 ---
 
 ## Switch
@@ -709,6 +902,14 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 ```tsx
 <Switch label="Email notifications" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
 <Switch label="Dark mode" size="sm" defaultChecked />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_switch name="notifications" label="Enable notifications" />
 ```
 
 ---
@@ -742,6 +943,10 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
   <Slider min={0} max={100} value={volume} onChange={(e) => setVolume(Number(e.target.value))} showValue />
 </Field>
 ```
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -781,6 +986,10 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
   <NumberInput min={1} max={10} value={qty} onChange={setQty} />
 </Field>
 ```
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -828,6 +1037,23 @@ Fields:
 - `value`: `string` **required**. Value passed to `onChange` when this option is chosen
 - `label`: `string` **required**. Text shown in the list and in the input, and matched by search
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="framework">Framework</.hm_field_label>
+  <.hm_combobox
+    id="framework"
+    name="framework"
+    options={@frameworks}
+    on_search="search_frameworks"
+    placeholder="Search frameworks..."
+  />
+</.hm_field>
+```
+
 ---
 
 ## DatePicker
@@ -855,6 +1081,17 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
 </Field>
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="start-date">Start date</.hm_field_label>
+  <.hm_date_picker id="start-date" name="start_date" />
+</.hm_field>
+```
+
 ---
 
 ## TimePicker
@@ -880,6 +1117,17 @@ Also accepts the props of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'ty
   <FieldLabel>Start time</FieldLabel>
   <TimePicker value={time} onChange={(e) => setTime(e.target.value)} />
 </Field>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="meeting-time">Meeting time</.hm_field_label>
+  <.hm_time_picker id="meeting-time" name="meeting_time" />
+</.hm_field>
 ```
 
 ---
@@ -915,6 +1163,31 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'
   onChange={(files) => upload(files)}
   onReject={(files) => setError(`${files.length} file(s) skipped`)}
 />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.form for={%{}} id="upload-form" phx-change="validate_upload" phx-submit="save_upload">
+  <.hm_field>
+    <.hm_field_label id="attachments-label" for={@uploads.attachments.ref}>
+      Attachments
+    </.hm_field_label>
+    <.hm_file_upload
+      upload={@uploads.attachments}
+      aria-labelledby="attachments-label"
+      aria-describedby="attachments-help"
+    >
+      <.hm_file_upload_placeholder>
+        <span class="hm-file-upload-icon" aria-hidden="true">↑</span>
+        <span>Drop files here or click to browse</span>
+      </.hm_file_upload_placeholder>
+    </.hm_file_upload>
+    <.hm_field_description id="attachments-help">Images or PDFs.</.hm_field_description>
+  </.hm_field>
+</.form>
 ```
 
 ---
@@ -962,6 +1235,23 @@ Fields:
 - `value`: `string` **required**. Value included in `onChange`'s array when selected
 - `label`: `string` **required**. Text shown in the list and on the selected tag, and matched by search
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_field>
+  <.hm_field_label for="skills">Skills</.hm_field_label>
+  <.hm_multi_select
+    id="skills"
+    name="skills[]"
+    options={@skills}
+    on_search="search_skills"
+    placeholder="Add skills..."
+  />
+</.hm_field>
+```
+
 ---
 
 ## Button
@@ -989,6 +1279,14 @@ Also accepts the props of `React.ButtonHTMLAttributes<HTMLButtonElement>`.
 <Button variant="outline" disabled>Cancel</Button>
 <Button variant="ghost" size="sm">Edit</Button>
 <Button expanded>Full width</Button>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_button variant="primary">Button</.hm_button>
 ```
 
 ---
@@ -1032,6 +1330,10 @@ Props:
 - `value`: `string` **required**. Value of this item
 
 Also accepts the props of `Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'value'>`.
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -1080,6 +1382,23 @@ The bottom section of a `Card`, usually actions.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_card style="max-width: 400px">
+  <.hm_card_header>Card Title</.hm_card_header>
+  <.hm_card_body>This is the card body with some content inside it.</.hm_card_body>
+  <.hm_card_footer>
+    <.hm_group justify="end">
+      <.hm_button variant="outline" size="sm">Cancel</.hm_button>
+      <.hm_button variant="primary" size="sm">Save</.hm_button>
+    </.hm_group>
+  </.hm_card_footer>
+</.hm_card>
+```
+
 ---
 
 ## Badge
@@ -1104,6 +1423,21 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 ```tsx
 <Badge variant="success">Active</Badge>
 <Badge variant="warning" size="sm">Pending</Badge>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_group gap="sm">
+  <.hm_badge variant="neutral">Neutral</.hm_badge>
+  <.hm_badge variant="primary">Primary</.hm_badge>
+  <.hm_badge variant="secondary">Secondary</.hm_badge>
+  <.hm_badge variant="success">Success</.hm_badge>
+  <.hm_badge variant="warning">Warning</.hm_badge>
+  <.hm_badge variant="error">Error</.hm_badge>
+</.hm_group>
 ```
 
 ---
@@ -1135,6 +1469,19 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 </Alert>
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stack gap="sm">
+  <.hm_alert variant="info">This is an informational message.</.hm_alert>
+  <.hm_alert variant="success">Operation completed successfully.</.hm_alert>
+  <.hm_alert variant="warning">Please review before continuing.</.hm_alert>
+  <.hm_alert variant="error">Something went wrong.</.hm_alert>
+</.hm_stack>
+```
+
 ---
 
 ## Progress
@@ -1163,6 +1510,14 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 <Progress value={uploaded} max={total} aria-label="Upload progress" showLabel />
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_progress value={60} aria-label="Upload progress" />
+```
+
 ---
 
 ## Spinner
@@ -1187,6 +1542,14 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 ```tsx
 <Spinner />
 <Spinner size="sm" label="Saving" />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_spinner label="Saving..." />
 ```
 
 ---
@@ -1217,6 +1580,10 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 <Avatar fallback="JD" size="lg" />
 ```
 
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
+
 ---
 
 ## Skeleton
@@ -1242,6 +1609,18 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 ```tsx
 <Skeleton variant="circular" width={40} height={40} />
 <Skeleton width="60%" />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stack gap="sm" style="max-width: 300px">
+  <.hm_skeleton width="60%" />
+  <.hm_skeleton />
+  <.hm_skeleton width="80%" />
+</.hm_stack>
 ```
 
 ---
@@ -1272,6 +1651,10 @@ Also accepts the props of `React.HTMLAttributes<HTMLSpanElement>`.
 <Tag variant="primary">Design</Tag>
 <Tag removable onRemove={() => removeFilter('bug')}>bug</Tag>
 ```
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -1305,6 +1688,23 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 />
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_empty_state>
+  <.hm_empty_state_icon>🔍</.hm_empty_state_icon>
+  <.hm_empty_state_title>No results found</.hm_empty_state_title>
+  <.hm_empty_state_description>
+    Try adjusting your search or filter to find what you're looking for.
+  </.hm_empty_state_description>
+  <.hm_empty_state_action>
+    <.hm_button variant="primary" phx-click="clear_filters">Clear filters</.hm_button>
+  </.hm_empty_state_action>
+</.hm_empty_state>
+```
+
 ---
 
 ## Stat
@@ -1334,6 +1734,22 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
   <Stat label="Revenue" value="$48,200" change="+12%" trend="up" />
   <Stat label="Churn" value="2.1%" change="-0.4%" trend="down" />
 </Grid>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stat style="max-width: 240px">
+  <div class="hm-stat-header">
+    <.hm_stat_label>Revenue</.hm_stat_label>
+  </div>
+  <.hm_stat_value>$12,400</.hm_stat_value>
+  <div class="hm-stat-change" data-trend="up">
+    <span aria-hidden="true">&#8593;</span>+12.5%
+  </div>
+</.hm_stat>
 ```
 
 ---
@@ -1396,6 +1812,37 @@ Props:
 - `value`: `string` **required**. Tab ID this content belongs to
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_tabs>
+  <.hm_tabs_list aria-label="Settings">
+    <.hm_tabs_trigger active={@tab == "account"} phx-click="select_tab" phx-value-tab="account">
+      Account
+    </.hm_tabs_trigger>
+    <.hm_tabs_trigger active={@tab == "password"} phx-click="select_tab" phx-value-tab="password">
+      Password
+    </.hm_tabs_trigger>
+    <.hm_tabs_trigger
+      active={@tab == "notifications"}
+      phx-click="select_tab"
+      phx-value-tab="notifications"
+    >
+      Notifications
+    </.hm_tabs_trigger>
+  </.hm_tabs_list>
+  <.hm_tabs_content active={@tab == "account"}>
+    Manage your account settings here.
+  </.hm_tabs_content>
+  <.hm_tabs_content active={@tab == "password"}>Change your password here.</.hm_tabs_content>
+  <.hm_tabs_content active={@tab == "notifications"}>
+    Configure notification preferences.
+  </.hm_tabs_content>
+</.hm_tabs>
+```
 
 ---
 
@@ -1463,6 +1910,10 @@ Props:
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
+
 ---
 
 ## Breadcrumbs
@@ -1499,6 +1950,19 @@ Props:
 
 Also accepts the props of `React.AnchorHTMLAttributes<HTMLAnchorElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_breadcrumbs>
+  <:item navigate="/">Home</:item>
+  <:item navigate="/products">Products</:item>
+  <:item navigate="/products/category">Category</:item>
+  <:item>Current Page</:item>
+</.hm_breadcrumbs>
+```
+
 ---
 
 ## Pagination
@@ -1524,6 +1988,14 @@ Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
 ```tsx
 <Pagination page={page} totalPages={20} onPageChange={setPage} />
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_pagination page={@page} total_pages={10} on_page_change="paginate" />
 ```
 
 ---
@@ -1562,6 +2034,22 @@ Props:
 - `align`: `'left' | 'center' | 'right'` (default: `'left'`). Alignment of this section
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_top_bar>
+  <.hm_top_bar_section align="left">
+    <strong>Harmonium</strong>
+  </.hm_top_bar_section>
+  <.hm_top_bar_section align="right">
+    <.hm_button variant="ghost" size="sm">Docs</.hm_button>
+    <.hm_button variant="ghost" size="sm">GitHub</.hm_button>
+  </.hm_top_bar_section>
+</.hm_top_bar>
+```
 
 ---
 
@@ -1625,6 +2113,18 @@ Also accepts the props of `ThHTMLAttributes<HTMLTableCellElement>`.
 A data cell (`<td>`) of a `Table`.
 
 Also accepts the props of `TdHTMLAttributes<HTMLTableCellElement>`.
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_table id="users" rows={@users} aria-label="Users">
+  <:col :let={user} label="Name">{user.name}</:col>
+  <:col :let={user} label="Email">{user.email}</:col>
+  <:col :let={user} label="Role">{user.role}</:col>
+</.hm_table>
+```
 
 ---
 
@@ -1700,6 +2200,31 @@ A sort direction; `null` means unsorted.
 type SortDirection = 'asc' | 'desc' | null
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_data_grid_wrapper>
+  <.hm_data_grid aria-label="Users" striped hoverable>
+    <thead class="hm-data-grid-head">
+      <tr>
+        <th scope="col" class="hm-data-grid-header-cell">Name</th>
+        <th scope="col" class="hm-data-grid-header-cell">Email</th>
+        <th scope="col" class="hm-data-grid-header-cell">Role</th>
+      </tr>
+    </thead>
+    <tbody class="hm-data-grid-body">
+      <tr :for={user <- @users} class="hm-data-grid-row">
+        <td class="hm-data-grid-cell">{user.name}</td>
+        <td class="hm-data-grid-cell">{user.email}</td>
+        <td class="hm-data-grid-cell">{user.role}</td>
+      </tr>
+    </tbody>
+  </.hm_data_grid>
+</.hm_data_grid_wrapper>
+```
+
 ---
 
 ## Dialog
@@ -1751,6 +2276,26 @@ The actions row at the bottom of a `Dialog` or `Drawer`.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_button phx-click="open_dialog">Open Dialog</.hm_button>
+<.hm_dialog open={@show_dialog} on_close="close_dialog">
+  <.hm_dialog_header>Confirm Action</.hm_dialog_header>
+  <.hm_dialog_body>
+    Are you sure you want to proceed? This action cannot be undone.
+  </.hm_dialog_body>
+  <.hm_dialog_footer>
+    <.hm_group>
+      <.hm_button variant="outline" phx-click="close_dialog">Cancel</.hm_button>
+      <.hm_button variant="primary" phx-click="confirm">Confirm</.hm_button>
+    </.hm_group>
+  </.hm_dialog_footer>
+</.hm_dialog>
+```
+
 ---
 
 ## Drawer
@@ -1781,6 +2326,23 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 </Drawer>
 ```
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_button phx-click="open_drawer">Open Drawer</.hm_button>
+<.hm_drawer open={@show_drawer} on_close="close_drawer">
+  <div style="padding: var(--harmonium-spacing-md)">
+    <.hm_stack gap="md">
+      <.hm_heading level={3}>Drawer Content</.hm_heading>
+      <p>This drawer slides in from the right.</p>
+      <.hm_button variant="outline" phx-click="close_drawer">Close</.hm_button>
+    </.hm_stack>
+  </div>
+</.hm_drawer>
+```
+
 ---
 
 ## Tooltip
@@ -1807,6 +2369,16 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'content'>
 <Tooltip content="Copy link">
   <Button variant="ghost" aria-label="Copy link"><CopyIcon /></Button>
 </Tooltip>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_tooltip id="tooltip" content="This is a tooltip">
+  <.hm_button variant="outline">Hover me</.hm_button>
+</.hm_tooltip>
 ```
 
 ---
@@ -1836,6 +2408,20 @@ Also accepts the props of `Omit<React.HTMLAttributes<HTMLDivElement>, 'content'>
 <Popover content={<Stack gap="sm">…filters…</Stack>} side="bottom">
   <Button variant="outline">Filters</Button>
 </Popover>
+```
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_popover id="popover">
+  <:trigger variant="outline">Click me</:trigger>
+  <.hm_stack gap="sm">
+    <strong>Popover Title</strong>
+    <p style="margin: 0; font-size: 14px">This is a popover with rich content.</p>
+  </.hm_stack>
+</.hm_popover>
 ```
 
 ---
@@ -1893,6 +2479,22 @@ A non-interactive heading for a group of `MenuItem`s.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_menu style="max-width: 240px">
+  <.hm_menu_label>Account</.hm_menu_label>
+  <.hm_menu_item navigate="/profile">Profile</.hm_menu_item>
+  <.hm_menu_item navigate="/settings">Settings</.hm_menu_item>
+  <.hm_menu_separator />
+  <.hm_menu_label>Actions</.hm_menu_label>
+  <.hm_menu_item phx-click="export">Export data</.hm_menu_item>
+  <.hm_menu_item variant="danger" phx-click="delete_account">Delete account</.hm_menu_item>
+</.hm_menu>
+```
+
 ---
 
 ## CommandPalette
@@ -1937,6 +2539,10 @@ Fields:
 - `label`: `string` **required**. Text shown and matched by the search
 - `group`: `string`. Heading to group the command under; groups appear in order of first use
 - `onSelect`: `() => void` **required**. Runs when the command is chosen; the palette then calls `onClose`
+
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
 
 ---
 
@@ -1989,6 +2595,22 @@ Fields:
 - `variant`: `'info' | 'success' | 'warning' | 'error'`. Color and urgency; `error` toasts are announced assertively. Defaults to `'info'`.
 - `duration`: `number`. Milliseconds before it closes itself. Defaults to 5000; `0` or `Infinity` keeps it open until dismissed.
 
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_toast_container position="bottom-right">
+  <.hm_toast
+    :if={msg = Phoenix.Flash.get(@flash, :info)}
+    variant="success"
+    on_dismiss={JS.push("lv:clear-flash", value: %{key: "info"})}
+  >
+    {msg}
+  </.hm_toast>
+</.hm_toast_container>
+```
+
 ---
 
 ## Stepper
@@ -2032,6 +2654,29 @@ Props:
 - `data-state`: `'completed' | 'active' | 'pending'`. State (injected by Stepper)
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
+
+### In Phoenix (HEEx)
+
+With `use Harmonium.Components` (the attributes are under "Elixir components" below):
+
+```heex
+<.hm_stepper>
+  <.hm_stepper_step
+    state="completed"
+    number={1}
+    label="Account"
+    description="Create your account"
+  />
+  <.hm_stepper_connector state="completed" />
+  <.hm_stepper_step state="active" number={2} label="Profile" description="Set up your profile" />
+  <.hm_stepper_connector />
+  <.hm_stepper_step number={3} label="Review" description="Review and confirm" />
+</.hm_stepper>
+<.hm_group gap="sm" style="margin-top: 24px">
+  <.hm_button variant="outline" phx-click="previous_step">Back</.hm_button>
+  <.hm_button phx-click="next_step">Next</.hm_button>
+</.hm_group>
+```
 
 ---
 
@@ -2126,6 +2771,10 @@ The call to action at the bottom of a `PricingCard`.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
+### In Phoenix (HEEx)
+
+No Elixir component yet: use the plain HTML classes above.
+
 ---
 
 ## Responsive values
@@ -2155,6 +2804,1247 @@ A prop value that can change with screen width: a single value, or an object key
 ```ts
 type ResponsiveValue<T> = T | ({base?: T} & {[key in Breakpoint]?: T})
 ```
+
+---
+
+## Elixir components
+
+The `harmonium` Hex package (`packages/harmonium_ex`) has Phoenix function components that render the markup above, so the same `harmonium.css` styles them. Add `use Harmonium.Components` to a module (or `import Harmonium.Components`). Every component takes `class`, appended to its own `hm-*` class, and passes other HTML attributes (`id`, `aria-*`, `data-*`, `phx-*`, ...) to its root element; `hm_checkbox`, `hm_radio` and `hm_switch` put `class` and `style` on their `<label>` and the others on the `<input>`. Form controls take a `Phoenix.HTML.FormField` through `field`. Dialogs, drawers, popovers, tooltips, toasts, menus, comboboxes, multi selects and the app shell drawer need `priv/static/harmonium.js`, imported once in `assets/js/app.js`.
+
+### hm_alert/1
+
+Renders an alert. Info and success alerts use `role="status"`; warning and error alerts use `role="alert"`.
+
+Set `dismissible` to render a dismiss button; `on_dismiss` is its `phx-click` (an event name or a `Phoenix.LiveView.JS` command).
+
+Attributes:
+
+- `variant`: `:string`, one of `"info"`, `"success"`, `"warning"`, `"error"` (default: `"info"`).
+- `dismissible`: `:boolean` (default: `false`).
+- `on_dismiss`: `:any`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_app_shell/1
+
+Renders the page layout grid with header, sidebar, main and footer areas, as React's `AppShell` does. Put `hm_app_shell_header/1`, `hm_app_shell_sidebar/1`, `hm_app_shell_main/1` and `hm_app_shell_footer/1` inside it.
+
+`sidebar_collapsed` narrows the sidebar column to 60px (pair it with `collapsed` on the `hm_sidebar/1` inside). Below 768px the areas stack and the sidebar becomes a drawer from the left, opened by an `hm_app_shell_menu_button/1`.
+
+The drawer needs `harmonium.js`: it traps focus, closes on Escape, a backdrop click, choosing an `hm_sidebar_item/1` and when the screen grows past 768px, returns focus to the menu button, locks page scroll and shows full labels in a collapsed sidebar. Its open state survives LiveView re-renders; a page that LiveView navigates to starts closed. Without the script the desktop layout is unchanged and the sidebar stays hidden on phones.
+
+    <.hm_app_shell>
+      <.hm_app_shell_header>
+        <.hm_top_bar tag="div">
+          <.hm_top_bar_section>
+            <.hm_app_shell_menu_button />
+            <strong>Dispatch</strong>
+          </.hm_top_bar_section>
+        </.hm_top_bar>
+      </.hm_app_shell_header>
+      <.hm_app_shell_sidebar>
+        <.hm_sidebar aria-label="Main">...</.hm_sidebar>
+      </.hm_app_shell_sidebar>
+      <.hm_app_shell_main>{@inner_content}</.hm_app_shell_main>
+    </.hm_app_shell>
+
+Attributes:
+
+- `sidebar_collapsed`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_app_shell_footer/1
+
+Renders the `hm_app_shell/1` footer area, a `<footer>`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_app_shell_header/1
+
+Renders the `hm_app_shell/1` header area, a `<header>` (the page's banner landmark). Inside it, render `hm_top_bar/1` with `tag="div"`, so the page doesn't get a second, nested banner.
+
+Slots:
+
+- inner block **required**.
+
+### hm_app_shell_main/1
+
+Renders the `hm_app_shell/1` main content area, a `<main>`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_app_shell_menu_button/1
+
+Renders the button that opens the `hm_app_shell/1` sidebar drawer, shown only below 768px. Put it in the header, e.g. in an `hm_top_bar_section/1`.
+
+It renders a menu icon named "Menu" unless you give it content or an `aria-label`. `controls` is the sidebar's id (default `"app-shell-sidebar"`, as in `hm_app_shell_sidebar/1`). With `harmonium.js` it toggles the drawer and keeps `aria-expanded` up to date.
+
+Attributes:
+
+- `controls`: `:string` (default: `"app-shell-sidebar"`). The sidebar's id.
+
+Slots:
+
+- inner block.
+
+### hm_app_shell_sidebar/1
+
+Renders the `hm_app_shell/1` sidebar column, an `<aside>`, and the backdrop shown behind it when it opens as a drawer below 768px.
+
+While open as a drawer (with `harmonium.js`) the aside is a modal dialog (`role="dialog"`, `aria-modal="true"`, `data-open`) named by your `aria-label` or "Navigation", as in React. `id` (default `"app-shell-sidebar"`) is what `hm_app_shell_menu_button/1`'s `controls` points at.
+
+Attributes:
+
+- `id`: `:string` (default: `"app-shell-sidebar"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_badge/1
+
+Renders a badge.
+
+Attributes:
+
+- `variant`: `:string`, one of `"primary"`, `"secondary"`, `"success"`, `"warning"`, `"error"`, `"neutral"` (default: `"neutral"`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_breadcrumbs/1
+
+Renders breadcrumbs, as React's `Breadcrumbs` renders them: a `<nav aria-label="Breadcrumb">` with an ordered list and a decorative separator between items.
+
+Each `item` is a link through `Phoenix.Component.link/1` (`navigate`, `patch` or `href`, plus any other link attribute). The current page, the last item unless one sets `current`, has `aria-current="page"` and is not a link.
+
+    <.hm_breadcrumbs>
+      <:item navigate={~p"/requests"}>Supply requests</:item>
+      <:item navigate={~p"/requests/#{@request}"}>200 cases of water to KBTR</:item>
+      <:item>Flight 3</:item>
+    </.hm_breadcrumbs>
+
+Attributes:
+
+- `separator`: `:string` (default: `"/"`). Shown between items, hidden from assistive tech.
+- `label`: `:string` (default: `"Breadcrumb"`). The navigation's accessible name.
+
+Slots:
+
+- `<:item>` **required**. Attributes: `navigate`, `patch`, `href`, `current`, `class`.
+
+### hm_button/1
+
+Renders a `<button>` with Harmonium button styles.
+
+Attributes:
+
+- `variant`: `:string`, one of `"primary"`, `"secondary"`, `"outline"`, `"ghost"` (default: `"primary"`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `expanded`: `:boolean` (default: `false`). Stretches the button to full width.
+
+Also takes the HTML attributes `type`, `disabled`, `form`, `name`, `value`, `autofocus`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_card/1
+
+Renders a card container.
+
+Attributes:
+
+- `variant`: `:string`, one of `"elevated"`, `"outlined"`, `"filled"` (default: `"elevated"`).
+- `padding`: `:string`, one of `"none"`, `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_card_body/1
+
+Renders a card body. Renders `<div class="hm-card-body">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_card_footer/1
+
+Renders a card footer. Renders `<div class="hm-card-footer">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_card_header/1
+
+Renders a card header. Renders `<div class="hm-card-header">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_checkbox/1
+
+Renders a checkbox with a label, as React's `Checkbox` renders it, on a native `<input type="checkbox">`.
+
+    <.hm_field field={@form[:terms]}>
+      <.hm_checkbox field={@form[:terms]} label="I agree to the terms" />
+      <.hm_field_error field={@form[:terms]} />
+    </.hm_field>
+
+Pass `field` to fill in `id` and `name`, check it when the field's value is `true` or `"true"`, and set `aria-invalid` and `aria-errormessage` once the field has been used and has errors, as with `hm_input/1`.
+
+A checked box submits `checked_value` (`"true"`). A hidden input with the same name comes first and submits `unchecked_value` (`"false"`), so unchecking the box is saved. For several boxes sharing a `name[]`, give each its `checked_value`, `checked` and `unchecked_value={nil}`.
+
+The label is `label` or the inner block. As in React, `class` and `style` go on the wrapping `<label>`; other attributes (`aria-*`, `phx-*`, `required`, ...) go on the checkbox.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`. The current value; checked when it is `checked_value`.
+- `checked`: `:boolean`. Checks the box, whatever the value.
+- `checked_value`: `:any` (default: `"true"`). Submitted while checked.
+- `unchecked_value`: `:any` (default: `"false"`). Submitted while unchecked; `nil` submits nothing.
+- `label`: `:string`.
+- `disabled`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`). Error messages; any message marks the box invalid.
+- `style`: `:string`.
+
+Also takes the HTML attributes `autofocus`, `form`, `required`.
+
+Slots:
+
+- inner block. The label, instead of `label`.
+
+### hm_combobox/1
+
+Renders a searchable single select whose options come from the server, as React's `Combobox` renders it. For lists too long to send to the page, such as 20,000 airports: typing sends the query to your LiveView, which answers with the matching `options`.
+
+    <.hm_field field={@form[:departure]}>
+      <.hm_field_label field={@form[:departure]}>Departure</.hm_field_label>
+      <.hm_combobox
+        field={@form[:departure]}
+        options={@airports}
+        selected={@departure}
+        on_search="search_airports"
+        loading={@airports_loading}
+        placeholder="Search airports"
+      />
+      <.hm_field_error field={@form[:departure]} />
+    </.hm_field>
+
+The text input only searches: it has no `name`, so it isn't submitted and doesn't trigger the form's `phx-change`. The chosen value is in a hidden input with the field's `name`, so it submits like any other field; choosing an option fires the form's `phx-change` (`_target` is the field). Errors show once the field has been used, and the input gets `aria-invalid` and `aria-errormessage`, as with `hm_input/1`.
+
+#### Searching
+
+After the user pauses typing for `debounce` ms, `on_search` runs with the query as `"value"` (it is the `phx-click` of a hidden button, so it can be an event name or a `Phoenix.LiveView.JS` command, such as `JS.push("search", target: @myself)`). Assign the results to `options`:
+
+    def handle_event("search_airports", %{"value" => query}, socket) do
+      {:noreply, assign(socket, airports: Airports.search(query))}
+    end
+
+For a slow search, set `loading` while it runs (for example with `start_async/3`): the list then says `loading_text` instead of results. When there are no options the list says `empty_text`.
+
+#### The selected label
+
+The input shows the label of the current value, looked up in `options` and then in `selected` (an option, or the options, you know are chosen). Pass `selected` whenever the value may not be among the latest search results: when editing a saved record, or after the user searched again without choosing. Without a label, the value itself is shown.
+
+#### Options
+
+`options` and `selected` take `{label, value}` tuples, maps or keyword lists with `:label` and `:value` (atom or string keys), or plain strings (label and value). Values are compared as strings.
+
+#### Browser behavior
+
+Needs `harmonium.js`, which follows the WAI-ARIA combobox pattern as React's Base UI combobox does: the results open below the input (flipping above it and staying on screen when there's no room); ArrowDown and ArrowUp move the highlight (`aria-activedescendant`, `data-highlighted`), passing through the input at either end; Enter or a click chooses the highlighted option, which is announced, and closes the list; Escape closes the list and puts the chosen label back, and with the list closed Escape clears only typed text, never the value; Tab closes it and moves on. Clearing the text clears the value. The open list, highlight and focus survive LiveView re-renders; new results keep the highlighted option when it is still there.
+
+Without the script the input shows the chosen label and the form submits the current value, but you can't search.
+
+`aria-label`, `aria-labelledby`, `aria-describedby` and `autofocus` go on the text input; other attributes go on the root `<div>`. `id` (from `field` or given) is the text input's; the list is `"#{id}-listbox"`.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`. Required without `field`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `options`: `:list` (default: `[]`). The search results.
+- `selected`: `:any`. The chosen option, to label the value.
+- `on_search`: `:any` **required**. Event name or `Phoenix.LiveView.JS` command; receives `%{"value" => query}`.
+- `debounce`: `:integer` (default: `300`). Milliseconds to wait after typing.
+- `loading`: `:boolean` (default: `false`). Shows `loading_text` instead of results.
+- `loading_text`: `:string` (default: `"Loading..."`).
+- `empty_text`: `:string` (default: `"No results"`).
+- `placeholder`: `:string` (default: `"Search..."`).
+- `selected_text`: `:string` (default: `"%{label}, selected"`). Announced when an option is chosen.
+- `disabled`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`).
+
+Also takes the HTML attributes `autofocus`.
+
+### hm_data_grid/1
+
+Renders a data grid (`<table>`).
+
+Attributes:
+
+- `striped`: `:boolean` (default: `false`).
+- `hoverable`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_data_grid_wrapper/1
+
+Renders a data grid wrapper for horizontal scroll. Renders `<div class="hm-data-grid-wrapper">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_date_picker/1
+
+Renders a native `<input type="date">`, as React's `DatePicker` does. Accepts `field` like `hm_input/1`.
+
+The browser gives keyboard users typed entry and phones their own picker, and submits an ISO 8601 date (`"2026-12-26"`) that an Ecto `:date` field casts as is. `value`, `min` and `max` take a `Date` or an ISO string; the browser won't let users pick a date outside `min` and `max`, and flags a typed one as invalid (validate it on the server too).
+
+    <.hm_field field={@form[:departs_on]}>
+      <.hm_field_label>Departure date</.hm_field_label>
+      <.hm_date_picker field={@form[:departs_on]} min={Date.utc_today()} required />
+      <.hm_field_error field={@form[:departs_on]} />
+    </.hm_field>
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `min`: `:any`. The earliest date: a `Date` or an ISO string.
+- `max`: `:any`. The latest date: a `Date` or an ISO string.
+- `errors`: `:list` (default: `[]`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `maxlength`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
+
+### hm_dialog/1
+
+Renders a modal dialog inside its overlay while `open` is true.
+
+`on_close` (an event name or `Phoenix.LiveView.JS` command) runs when the user clicks outside the dialog or presses Escape, through `phx-click-away` and `phx-window-keydown`.
+
+With `harmonium.js` loaded it also moves focus into the dialog (the `autofocus` element, else the first focusable one, else the dialog), keeps Tab inside it, locks page scroll, and returns focus to the element that opened it when `open` turns false. Without `aria-labelledby` or `aria-label`, an `hm_dialog_header/1` inside labels it.
+
+Attributes:
+
+- `open`: `:boolean` (default: `false`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"`, `"full"` (default: `"md"`).
+- `on_close`: `:any`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_dialog_body/1
+
+Renders a dialog body. Renders `<div class="hm-dialog-body">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_dialog_footer/1
+
+Renders a dialog footer. Renders `<div class="hm-dialog-footer">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_dialog_header/1
+
+Renders a dialog header. Renders `<div class="hm-dialog-header">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_drawer/1
+
+Renders a slide-out drawer inside its overlay while `open` is true.
+
+`on_close` and the focus behavior are as in `hm_dialog/1`.
+
+Attributes:
+
+- `open`: `:boolean` (default: `false`).
+- `side`: `:string`, one of `"left"`, `"right"` (default: `"right"`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `on_close`: `:any`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_empty_state/1
+
+Renders an empty state placeholder.
+
+Attributes:
+
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_empty_state_action/1
+
+Renders the empty state action container. Renders `<div class="hm-empty-state-action">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_empty_state_description/1
+
+Renders the empty state description. Renders `<p class="hm-empty-state-description">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_empty_state_icon/1
+
+Renders the empty state icon container. Renders `<div class="hm-empty-state-icon">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_empty_state_title/1
+
+Renders the empty state title. Renders `<h3 class="hm-empty-state-title">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_field/1
+
+Renders a field wrapper that groups a label, control, description and error.
+
+Pass `field` to set `data-error` automatically once the field has errors.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `error`: `:boolean` (default: `false`). Marks the field as invalid.
+
+Slots:
+
+- inner block **required**.
+
+### hm_field_description/1
+
+Renders help text for a field. Renders `<p class="hm-field-description">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_field_error/1
+
+Renders a field's error message.
+
+With `field`, renders the field's errors once it has been used; with `errors`, renders the given messages; otherwise renders the inner block. Nothing is rendered when there is no message.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `errors`: `:list` (default: `[]`). Error messages to show.
+- `id`: `:string`.
+
+Slots:
+
+- inner block.
+
+### hm_field_label/1
+
+Renders a field label. Pass `field` (or `for`) to point it at its control.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `for`: `:string`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_file_upload/1
+
+Renders a file upload drop zone, as React's `FileUpload` renders it.
+
+Pass a LiveView upload (from `allow_upload/3`) as `upload`: the zone renders its `live_file_input/1` (which takes `accept`, `multiple` through `max_entries`, and the size limit from the upload) and is its `phx-drop-target`, so dropped files are uploaded too. Without `upload`, put your own `<input type="file">` in the inner block, for a controller-rendered `multipart` form.
+
+The inner block replaces the default "Drop files here or click to browse" text, which names the zone unless you name it: point `aria-labelledby` at the field label and `aria-describedby` at help text such as the accepted types. Set the label's `for` to the upload's `ref` too, so it labels the input when that shows (without the script) and a click on it opens the file picker.
+
+With `harmonium.js` (`<hm-file-upload>`), the zone becomes a button that opens the file picker on click, Enter or Space, the input is hidden, a drag over the zone sets `data-drag-active`, and the chosen or dropped files are announced (`selected_text`). Without the script, the native file input shows inside the zone and works as usual.
+
+    <.hm_field>
+      <.hm_field_label id="avatar-label" for={@uploads.avatar.ref}>Avatar</.hm_field_label>
+      <.hm_file_upload
+        upload={@uploads.avatar}
+        aria-labelledby="avatar-label"
+        aria-describedby="avatar-help"
+      />
+      <.hm_field_description id="avatar-help">PNG or JPG, up to 2 MB.</.hm_field_description>
+    </.hm_field>
+
+Attributes:
+
+- `upload`: `{:struct, Phoenix.LiveView.UploadConfig}`. A LiveView upload, `@uploads.name`.
+- `disabled`: `:boolean` (default: `false`).
+- `selected_text`: `:string` (default: `"%{files} selected"`). Announced when files are chosen or dropped; `%{files}` is their names.
+
+Slots:
+
+- inner block. Replaces the default placeholder.
+
+### hm_file_upload_placeholder/1
+
+Renders the file upload placeholder content. Renders `<div class="hm-file-upload-placeholder">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_group/1
+
+Renders a horizontal group.
+
+Attributes:
+
+- `gap`: `:string`, one of `"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"` (default: `"md"`).
+- `align`: `:string`, one of `nil`, `"start"`, `"center"`, `"end"`, `"stretch"`.
+- `justify`: `:string`, one of `nil`, `"start"`, `"center"`, `"end"`, `"between"`, `"around"`.
+- `wrap`: `:boolean` (default: `false`).
+- `grow`: `:boolean` (default: `false`). Makes every child grow to fill the row.
+
+Slots:
+
+- inner block **required**.
+
+### hm_heading/1
+
+Renders a heading, `<h2>` by default.
+
+`level` picks the element (`<h1>`–`<h6>`); `size` defaults to the level's size (4xl for h1 down to md for h6).
+
+Attributes:
+
+- `level`: `:integer`, one of `1`, `2`, `3`, `4`, `5`, `6` (default: `2`).
+- `size`: `:string`, one of `nil`, `"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"`, `"2xl"`, `"3xl"`, `"4xl"`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_input/1
+
+Renders a text-like `<input>`.
+
+Pass `field={@form[:email]}` to fill in `id`, `name` and `value` from a form and set `aria-invalid` once the field has errors. For checkboxes, radios and switches, use `hm_checkbox/1`, `hm_radio_group/1` and `hm_switch/1`.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `type`: `:string`, one of `"text"`, `"email"`, `"password"`, `"number"`, `"tel"`, `"url"`, `"search"`, `"date"`, `"datetime-local"`, `"time"`, `"month"`, `"week"`, `"color"`, `"hidden"` (default: `"text"`).
+- `errors`: `:list` (default: `[]`). Error messages; any message marks the input invalid.
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `max`, `maxlength`, `min`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
+
+### hm_menu/1
+
+Renders a menu of actions, as React's `Menu` does. With a `trigger` slot it is a dropdown that opens from that button; without one it renders inline.
+
+Needs `harmonium.js`, which follows the WAI-ARIA menu button pattern: Enter, Space or ArrowDown on the trigger open the menu on its first item (ArrowUp on the last); the arrow keys move with wrap-around, Home and End jump, typing a letter moves to the next item starting with it, and disabled items are skipped. Enter or Space chooses the item (its `phx-click`, `navigate` or `href` runs) and closes the menu. Escape and a click outside close it and return focus to the trigger; Tab closes it and moves on. It opens on `side`, flipping and staying on screen when there's no room, and stays open across LiveView re-renders. Without the script the dropdown stays closed.
+
+The trigger is an `hm_button/1`-style `<button>`; its slot takes `variant` (default `"outline"`), `size` (default `"md"`), `class` and other attributes such as `aria-label`. `id` is required for a dropdown: the menu is `id` and the trigger `"#{id}-trigger"`.
+
+    <.hm_menu id="user-menu" side="bottom">
+      <:trigger variant="ghost">Dana Broussard</:trigger>
+      <.hm_menu_item navigate={~p"/profile"}>Profile</.hm_menu_item>
+      <.hm_menu_separator />
+      <.hm_menu_item href={~p"/users/log_out"} method="delete">Sign out</.hm_menu_item>
+    </.hm_menu>
+
+Attributes:
+
+- `id`: `:string`. Required with a `trigger`.
+- `side`: `:string`, one of `"top"`, `"bottom"`, `"left"`, `"right"` (default: `"bottom"`).
+
+Slots:
+
+- `<:trigger>`. The button's content. Without it, the menu renders inline.
+- inner block **required**. The menu's items.
+
+### hm_menu_item/1
+
+Renders an item of an `hm_menu/1` (`role="menuitem"`): a link when given `href`, `navigate` or `patch` (through `Phoenix.Component.link/1`), otherwise a `<button>` for `phx-click`. `variant="danger"` marks a destructive action. A disabled item is skipped by the keyboard and can't be chosen.
+
+Attributes:
+
+- `variant`: `:string`, one of `"default"`, `"danger"` (default: `"default"`).
+- `disabled`: `:boolean` (default: `false`).
+- `href`: `:any`.
+- `navigate`: `:string`.
+- `patch`: `:string`.
+- `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
+- `type`: `:string` (default: `"button"`). The button's type, when it isn't a link.
+
+Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`, `form`, `name`, `value`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_menu_label/1
+
+Renders a non-interactive heading for a group of menu items. Renders `<div class="hm-menu-label">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_menu_separator/1
+
+Renders a divider between groups of `hm_menu_item/1`s.
+
+### hm_multi_select/1
+
+Renders a searchable multi select whose options come from the server, as React's `MultiSelect` renders it: chosen options show as removable tags before the text input.
+
+    <.hm_multi_select
+      field={@form[:crew]}
+      options={@people}
+      selected={@crew}
+      on_search="search_crew"
+      placeholder="Add crew"
+    />
+
+Each value is submitted as `name[]` (e.g. `flight[crew][]`) from a hidden input in its tag. An empty `name[]` comes first, so removing every tag submits `[""]`, which `Ecto.Changeset.cast/4` turns into `[]` for an array field.
+
+Search, `selected`, `options`, `loading`, `empty_text`, errors and the keyboard work as in `hm_combobox/1`, except that choosing an option adds a tag, clears the text and keeps the list open for the next one; chosen options are left out of the list. The field is one Tab stop: as in Base UI, ArrowLeft at the start of the input moves to the last tag, ArrowLeft and ArrowRight move between tags (past the last, back to the input), and Backspace or Delete removes the focused tag. Backspace in the empty input removes the last tag, and each tag's remove button (named `"#{remove_label} #{label}"`) removes it; each addition or removal is announced. Escape never removes tags. Choosing or removing fires the form's `phx-change`, so render the tags from the field's new value.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`. Required without `field`.
+- `name`: `:any`. Without `field`, include the `[]`.
+- `value`: `:list`. The chosen values.
+- `options`: `:list` (default: `[]`). The search results.
+- `selected`: `:list` (default: `[]`). The chosen options, to label the values.
+- `on_search`: `:any` **required**. Event name or `Phoenix.LiveView.JS` command; receives `%{"value" => query}`.
+- `debounce`: `:integer` (default: `300`). Milliseconds to wait after typing.
+- `loading`: `:boolean` (default: `false`). Shows `loading_text` instead of results.
+- `loading_text`: `:string` (default: `"Loading..."`).
+- `empty_text`: `:string` (default: `"No results"`).
+- `placeholder`: `:string` (default: `"Select..."`).
+- `remove_label`: `:string` (default: `"Remove"`). Prefix of each remove button's name.
+- `selected_text`: `:string` (default: `"%{label}, added"`). Announced when an option is chosen.
+- `removed_text`: `:string` (default: `"%{label}, removed"`). Announced when a tag is removed.
+- `disabled`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`).
+
+Also takes the HTML attributes `autofocus`.
+
+### hm_pagination/1
+
+Renders pagination: previous and next controls around page numbers, as React's `Pagination` renders it. At most `max_visible` page numbers show, always including the first and last, with an ellipsis for skipped pages.
+
+The current page has `aria-current="page"`. "Previous" on the first page and "Next" on the last are disabled buttons, so they can't be focused or followed.
+
+Pages are links when given `patch`, `navigate` or `href`: a function that takes a page number and returns its path. With `patch`, LiveView updates the page through `handle_params/3`:
+
+    <.hm_pagination
+      page={@page}
+      total_pages={@total_pages}
+      patch={&~p"/users?page=#{&1}"}
+    />
+
+Or, with `on_page_change`, pages are buttons that send that event (a name or a `Phoenix.LiveView.JS` command) with the page as `"page"`:
+
+    <.hm_pagination page={@page} total_pages={4} on_page_change="paginate" />
+
+    def handle_event("paginate", %{"page" => page}, socket), do: ...
+
+Attributes:
+
+- `page`: `:integer` **required**. The current page, from 1.
+- `total_pages`: `:integer` **required**.
+- `max_visible`: `:integer` (default: `5`). The most page numbers to show.
+- `patch`: `:any`. A function from a page number to its path, for `patch`.
+- `navigate`: `:any`. As `patch`, for `navigate`.
+- `href`: `:any`. As `patch`, for a full page load.
+- `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
+- `on_page_change`: `:any`. An event (name or `JS`) sent with `"page"`, for pages as buttons.
+- `label`: `:string` (default: `"Pagination"`). The navigation's accessible name.
+- `previous_label`: `:string` (default: `"Previous page"`).
+- `next_label`: `:string` (default: `"Next page"`).
+
+### hm_popover/1
+
+Renders a popover: a button (the `trigger` slot) that opens floating content (the inner block), as React's `Popover` does.
+
+Needs `harmonium.js`: the trigger toggles the content, which is placed on `side` (flipping to the other side and staying on screen when there's no room), takes focus, and closes on Escape, an outside click or when focus leaves it, returning focus to the trigger. The open state survives LiveView re-renders. Without the script the content stays hidden.
+
+The trigger is an `hm_button/1`-style `<button>`; its slot takes `variant` (default `"outline"`), `size` (default `"md"`), `class` and other attributes such as `aria-label`. `id` is required; the trigger is `"#{id}-trigger"` and the content `"#{id}-popup"`.
+
+    <.hm_popover id="filters" side="bottom">
+      <:trigger>Filters</:trigger>
+      <.hm_stack gap="sm">...</.hm_stack>
+    </.hm_popover>
+
+Attributes:
+
+- `id`: `:string` **required**.
+- `side`: `:string`, one of `"top"`, `"bottom"`, `"left"`, `"right"` (default: `"bottom"`).
+
+Slots:
+
+- `<:trigger>` **required**. The button's content.
+- inner block **required**. The popover's content.
+
+### hm_progress/1
+
+Renders a progress bar with `role="progressbar"`.
+
+`show_label` prints the rounded percentage after the bar; an inner block replaces that label. A `max` of zero or less renders an empty bar.
+
+Attributes:
+
+- `value`: `:any` (default: `0`). Current value (a number).
+- `max`: `:any` (default: `100`). Maximum value (a number).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `variant`: `:string`, one of `"primary"`, `"secondary"`, `"success"`, `"warning"`, `"error"` (default: `"primary"`).
+- `show_label`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block.
+
+### hm_radio/1
+
+Renders a radio with a label, as React's `Radio` renders it, on a native `<input type="radio">`. Use it in `hm_radio_group/1`.
+
+Pass `field` to fill in `name`, the `id` (`"#{field.id}_#{value}"`) and `checked` (whether the field's value is this `value`). As in React, `class` and `style` go on the wrapping `<label>`; other attributes go on the radio.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any` **required**. Submitted while chosen.
+- `checked`: `:boolean`.
+- `label`: `:string`.
+- `disabled`: `:boolean` (default: `false`).
+- `style`: `:string`.
+
+Also takes the HTML attributes `autofocus`, `form`, `required`.
+
+Slots:
+
+- inner block. The label, instead of `label`.
+
+### hm_radio_group/1
+
+Renders a group of radios with a legend, as React's `RadioGroup` renders it: a `<fieldset role="radiogroup">` labelled by its `<legend>`, holding native radios that share a `name`, so the arrow keys move the selection. The group always has an accessible name: give it a `legend` (its id comes from `id`, `field` or `name`) or an `aria-label`, or it raises.
+
+    <.hm_field field={@form[:role]}>
+      <.hm_radio_group
+        field={@form[:role]}
+        legend="Role"
+        options={[{"Pilot", "pilot"}, {"Volunteer", "volunteer"}]}
+      />
+      <.hm_field_error field={@form[:role]} />
+    </.hm_field>
+
+Pass `field` to fill in `id`, `name` and the chosen `value`, and to set `aria-invalid` and `aria-errormessage` on the group once the field has been used and has errors. `options` takes `{label, value}` tuples, maps or keyword lists with `:label` and `:value`, or plain strings. For radios that need more (a disabled one, a rich label), render `hm_radio/1`s in the inner block, after the options:
+
+    <.hm_radio_group field={@form[:role]} legend="Role">
+      <.hm_radio field={@form[:role]} value="pilot" label="Pilot" />
+      <.hm_radio field={@form[:role]} value="volunteer" label="Volunteer" disabled />
+    </.hm_radio_group>
+
+A hidden input with the group's `name` and an empty value comes first, so the form submits the field (as `""`) even while nothing is chosen, and its errors can show. Other attributes go on the `<fieldset>`.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`. The fieldset's; radio ids are `"#{id}_#{value}"`.
+- `name`: `:any`.
+- `value`: `:any`. The chosen value.
+- `legend`: `:string`. The group's visible and accessible label.
+- `options`: `:list` (default: `[]`).
+- `disabled`: `:boolean` (default: `false`).
+- `required`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`). Error messages; any message marks the group invalid.
+
+Slots:
+
+- inner block. `hm_radio/1`s, after the options.
+
+### hm_select/1
+
+Renders a `<select>`. Accepts `field` like `hm_input/1`.
+
+Pass `options` (anything `Phoenix.HTML.Form.options_for_select/2` accepts) or render `<option>` tags in the inner block. `placeholder` adds a disabled empty first option, selected while there is no value.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `options`: `:list`.
+- `placeholder`: `:string`.
+- `multiple`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Also takes the HTML attributes `autocomplete`, `autofocus`, `disabled`, `form`, `required`.
+
+Slots:
+
+- inner block.
+
+### hm_separator/1
+
+Renders a separator.
+
+Attributes:
+
+- `orientation`: `:string`, one of `"horizontal"`, `"vertical"` (default: `"horizontal"`).
+- `spacing`: `:string`, one of `"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"` (default: `"md"`).
+
+### hm_sidebar/1
+
+Renders side navigation: a `<nav>` of `hm_sidebar_section/1`s and `hm_sidebar_item/1`s, as React's `Sidebar` does. When `collapsed`, items show only their icons and keep their label as their accessible name (in the `hm_app_shell/1` drawer it shows labels); with `harmonium.js` loaded, each also gets its label as a tooltip (`title`). Give it an `aria-label` when the page has more than one `<nav>`.
+
+Attributes:
+
+- `collapsed`: `:boolean` (default: `false`). Icon-only mode, 60px wide.
+- `width`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_sidebar_item/1
+
+Renders a sidebar navigation item: a link when given `href`, `navigate` or `patch` (through `Phoenix.Component.link/1`, so LiveView navigation works), otherwise a `<button>` for `phx-click`.
+
+`active` marks the current page (`aria-current="page"`). A disabled link loses its target and gets `aria-disabled="true"`; a disabled button is `disabled`. In the `hm_app_shell/1` drawer, choosing an item closes the drawer.
+
+    <.hm_sidebar_item navigate={~p"/users"} active={@current == :users}>
+      <:icon><.user_icon /></:icon>
+      Users
+    </.hm_sidebar_item>
+
+Attributes:
+
+- `active`: `:boolean` (default: `false`). Whether this item is the current page.
+- `disabled`: `:boolean` (default: `false`).
+- `href`: `:any`.
+- `navigate`: `:string`.
+- `patch`: `:string`.
+- `replace`: `:boolean` (default: `false`). For `patch` and `navigate`.
+- `type`: `:string` (default: `"button"`). The button's type, when it isn't a link.
+
+Also takes the HTML attributes `method`, `csrf_token`, `download`, `hreflang`, `referrerpolicy`, `rel`, `target`.
+
+Slots:
+
+- `<:icon>`. Rendered before the label, hidden from assistive tech.
+- inner block **required**.
+
+### hm_sidebar_section/1
+
+Renders a group of `hm_sidebar_item/1`s. A `label` is shown above the items and names the group (`role="group"`). The label's id is `"#{id}-label"`, or derived from the label when there's no `id`; give sections with the same label different ids.
+
+Attributes:
+
+- `label`: `:string`.
+- `id`: `:string`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_skeleton/1
+
+Renders a skeleton loading placeholder (hidden from assistive technology).
+
+Attributes:
+
+- `variant`: `:string`, one of `"text"`, `"circular"`, `"rectangular"` (default: `"text"`).
+- `width`: `:string`. CSS width, e.g. `"120px"`.
+- `height`: `:string`. CSS height, e.g. `"1rem"`.
+
+### hm_spinner/1
+
+Renders a loading spinner with `role="status"`.
+
+Attributes:
+
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `label`: `:string` (default: `"Loading"`). Accessible label.
+
+### hm_stack/1
+
+Renders a vertical or horizontal stack.
+
+Attributes:
+
+- `direction`: `:string`, one of `"vertical"`, `"horizontal"` (default: `"vertical"`).
+- `gap`: `:string`, one of `"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"` (default: `"md"`).
+- `align`: `:string`, one of `nil`, `"start"`, `"center"`, `"end"`, `"stretch"`.
+- `justify`: `:string`, one of `nil`, `"start"`, `"center"`, `"end"`, `"between"`, `"around"`.
+- `wrap`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_stat/1
+
+Renders a stat display card. Renders `<div class="hm-stat">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_stat_label/1
+
+Renders the stat label. Renders `<span class="hm-stat-label">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_stat_value/1
+
+Renders the stat value. Renders `<div class="hm-stat-value">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_stepper/1
+
+Renders a step indicator for multi-step flows (`role="list"`).
+
+Attributes:
+
+- `orientation`: `:string`, one of `"horizontal"`, `"vertical"` (default: `"horizontal"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_stepper_connector/1
+
+Renders the connector line between two steps, hidden from assistive tech.
+
+Attributes:
+
+- `state`: `:string`, one of `"pending"`, `"completed"` (default: `"pending"`).
+
+### hm_stepper_step/1
+
+Renders a single step within a stepper: a numbered indicator (a check mark once completed), a label and an optional description.
+
+Attributes:
+
+- `state`: `:string`, one of `"pending"`, `"active"`, `"completed"` (default: `"pending"`).
+- `number`: `:any`. Step number shown in the indicator.
+- `label`: `:string` **required**.
+- `description`: `:string`.
+- `completed_label`: `:string` (default: `"Completed"`). Text announced to screen readers for a completed step.
+
+### hm_switch/1
+
+Renders an on/off switch with a label, as React's `Switch` renders it: a native checkbox with `role="switch"`, so Space toggles it and its state is announced as on or off.
+
+    <.hm_switch field={@form[:sms]} label="Send me text notifications" />
+
+It takes `field`, `value`, `checked`, `checked_value`, `unchecked_value` and `errors`, and submits `"true"` or `"false"`, like `hm_checkbox/1`. `class` and `style` go on the wrapping `<label>`; other attributes go on the switch.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`. The current value; on when it is `checked_value`.
+- `checked`: `:boolean`. Turns the switch on, whatever the value.
+- `checked_value`: `:any` (default: `"true"`). Submitted while on.
+- `unchecked_value`: `:any` (default: `"false"`). Submitted while off; `nil` submits nothing.
+- `label`: `:string`.
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+- `disabled`: `:boolean` (default: `false`).
+- `errors`: `:list` (default: `[]`). Error messages; any message marks the switch invalid.
+- `style`: `:string`.
+
+Also takes the HTML attributes `autofocus`, `form`, `required`.
+
+Slots:
+
+- inner block. The label, instead of `label`.
+
+### hm_table/1
+
+Renders a table of `rows`, one column per `col` slot, as React's `Table` renders it. Its API follows Phoenix's generated `core_components` table, so LiveView streams work: only an inserted, updated or deleted row changes on the page.
+
+    <.hm_table id="users" rows={@streams.users} aria-label="Users" striped>
+      <:col :let={{_id, user}} label="Name">{user.name}</:col>
+      <:col :let={{_id, user}} label="Email">{user.email}</:col>
+      <:action :let={{id, user}}>
+        <.hm_button variant="ghost" size="sm" phx-click={JS.push("delete", value: %{id: user.id})}>
+          Delete
+        </.hm_button>
+      </:action>
+      <:empty>No users yet.</:empty>
+    </.hm_table>
+
+`id` goes on the `<tbody>`, which a stream needs (`phx-update="stream"` is set for you); other attributes go on the `<table>`. Rows get ids from `row_id`, or from the stream.
+
+#### Clickable rows
+
+`row_navigate` or `row_patch` (a function from a row to a path) make each row open that path: the first column's content becomes a link to it, so keyboard and screen reader users can follow it too, and a click anywhere else in the row (outside the `action` column) follows it as well.
+
+    <.hm_table id="users" rows={@streams.users} row_navigate={fn {_id, user} -> ~p"/users/#{user}" end}>
+
+`row_click`, as in `core_components`, takes a function from a row to a `phx-click` event or `JS` command; the first column's content becomes a button that runs it. Keep other links and buttons out of the first column (put them in `action`), so controls aren't nested.
+
+#### Responsive
+
+`responsive` (the default) wraps the table in a container that scrolls sideways on narrow screens instead of widening the page. While it overflows, the container is a keyboard focusable stop, so it can be scrolled without a mouse, and, when the table has an `aria-label` or `aria-labelledby`, a region with that name. The server renders it focusable; `harmonium.js` (`<hm-scroll-region>`) removes the Tab stop while everything fits, as React does.
+
+The `empty` slot shows in a full-width row while there are no rows, including once a stream's last row is deleted.
+
+Attributes:
+
+- `id`: `:string` **required**. The `<tbody>`'s id.
+- `rows`: `:list` **required**. A list or a LiveView stream.
+- `row_id`: `:any`. A function from a row to its `<tr>` id.
+- `row_click`: `:any`. A function from a row to a `phx-click` event or `JS` command.
+- `row_navigate`: `:any`. A function from a row to the path it opens, with `navigate`.
+- `row_patch`: `:any`. As `row_navigate`, with `patch`.
+- `row_item`: `:any` (default: `&Function.identity/1`). A function applied to each row before it is passed to the slots.
+- `striped`: `:boolean` (default: `false`).
+- `hoverable`: `:boolean` (default: `false`).
+- `responsive`: `:boolean` (default: `true`). Scrolls sideways inside its container.
+- `actions_label`: `:string` (default: `"Actions"`). The actions column's hidden header.
+
+Slots:
+
+- `<:col>` **required**. Attributes: `label`, `class`.
+- `<:action>`. Rendered in a last column, for each row.
+- `<:empty>`. Shown while there are no rows.
+
+### hm_tabs/1
+
+Renders a tabbed interface container. Renders `<div class="hm-tabs">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_tabs_content/1
+
+Renders a tab panel (`role="tabpanel"`) while `active` is true.
+
+Attributes:
+
+- `active`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_tabs_list/1
+
+Renders a tab trigger list. Renders `<div class="hm-tabs-list">`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_tabs_trigger/1
+
+Renders a tab trigger (`role="tab"`). Set `active` on the selected tab.
+
+Attributes:
+
+- `active`: `:boolean` (default: `false`).
+
+Also takes the HTML attributes `disabled`.
+
+Slots:
+
+- inner block **required**.
+
+### hm_text/1
+
+Renders styled text, as a `<p>` by default.
+
+Attributes:
+
+- `as`: `:string`, one of `"p"`, `"span"`, `"div"`, `"label"` (default: `"p"`).
+- `size`: `:string`, one of `"xs"`, `"sm"`, `"md"`, `"lg"`, `"xl"` (default: `"md"`).
+- `weight`: `:string`, one of `nil`, `"light"`, `"normal"`, `"medium"`, `"semibold"`, `"bold"`.
+- `color`: `:string`, one of `nil`, `"default"`, `"muted"`, `"primary"`, `"success"`, `"warning"`, `"error"`.
+- `truncate`: `:boolean` (default: `false`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_textarea/1
+
+Renders a `<textarea>`. Accepts `field` like `hm_input/1`.
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `errors`: `:list` (default: `[]`).
+
+Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `max`, `maxlength`, `min`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`, `cols`, `rows`, `wrap`.
+
+### hm_time_picker/1
+
+Renders a native `<input type="time">`, as React's `TimePicker` does. Accepts `field` like `hm_input/1`.
+
+It submits a 24-hour time (`"09:00"`, or `"09:00:30"` with a `step` under 60 seconds) that an Ecto `:time` field casts as is. `value`, `min` and `max` take a `Time` or a string.
+
+    <.hm_time_picker field={@form[:departs_at]} />
+
+Attributes:
+
+- `field`: `{:struct, Phoenix.HTML.FormField}`.
+- `id`: `:any`.
+- `name`: `:any`.
+- `value`: `:any`.
+- `min`: `:any`. The earliest time: a `Time` or a string.
+- `max`: `:any`. The latest time: a `Time` or a string.
+- `errors`: `:list` (default: `[]`).
+- `size`: `:string`, one of `"sm"`, `"md"`, `"lg"` (default: `"md"`).
+
+Also takes the HTML attributes `accept`, `autocomplete`, `autofocus`, `dirname`, `disabled`, `form`, `inputmode`, `list`, `maxlength`, `minlength`, `pattern`, `placeholder`, `readonly`, `required`, `step`.
+
+### hm_toast/1
+
+Renders a toast. Put it inside `hm_toast_container/1`, which announces it. `warning` and `error` toasts are also `role="alert"`, so they are announced right away, as in React.
+
+`on_dismiss` (an event name or `Phoenix.LiveView.JS` command) renders a dismiss button. With `harmonium.js` loaded, the toast dismisses itself after `duration` milliseconds (default 5000; `0` or `:infinity` keeps it open), pausing while it is hovered or focused: it clicks the dismiss button when there is one, so `on_dismiss` runs, and otherwise removes the toast from the page.
+
+Attributes:
+
+- `variant`: `:string`, one of `"info"`, `"success"`, `"warning"`, `"error"` (default: `"info"`).
+- `on_dismiss`: `:any`.
+- `duration`: `:any` (default: `5000`). Milliseconds before it dismisses itself.
+
+Slots:
+
+- inner block **required**.
+
+### hm_toast_container/1
+
+Renders a fixed-position container for toasts.
+
+It is the toasts' live region (`role="region"`, `aria-live="polite"`), as in React's `ToastProvider`: render it once, so it is in the page before any toast, and each toast added inside it is announced once.
+
+Attributes:
+
+- `position`: `:string`, one of `"top-right"`, `"top-left"`, `"bottom-right"`, `"bottom-left"` (default: `"top-right"`).
+- `label`: `:string` (default: `"Notifications"`). Accessible name of the region.
+
+Slots:
+
+- inner block.
+
+### hm_tooltip/1
+
+Renders a tooltip: a short description of its inner block (the trigger) shown on hover and focus, as React's `Tooltip` does.
+
+The trigger must be focusable (for example an `hm_button/1`). Needs `harmonium.js`, which gives the trigger `aria-describedby` pointing at the tooltip, shows it on hover (after `delay` ms) and on focus, hides it on mouse leave, blur and Escape, and places it on `side`, flipping and staying on screen when there's no room. Without the script the tooltip stays hidden. The tooltip's id is `"#{id}-content"`.
+
+    <.hm_tooltip id="copy-tip" content="Copy link">
+      <.hm_button variant="ghost" aria-label="Copy link">...</.hm_button>
+    </.hm_tooltip>
+
+Attributes:
+
+- `id`: `:string` **required**.
+- `content`: `:any` **required**. The tooltip text.
+- `side`: `:string`, one of `"top"`, `"bottom"`, `"left"`, `"right"` (default: `"top"`).
+- `delay`: `:integer` (default: `0`). Milliseconds to wait before showing it on hover.
+
+Slots:
+
+- inner block **required**.
+
+### hm_top_bar/1
+
+Renders an application header bar with `hm_top_bar_section/1`s aligned left, center or right, as React's `TopBar` does. `fixed` pins it to the top of the viewport. Items that don't fit wrap onto another row.
+
+It is a `<header>`. Inside `hm_app_shell_header/1`, which is already the page's banner, pass `tag="div"` (React does this for you).
+
+Attributes:
+
+- `fixed`: `:boolean` (default: `false`).
+- `tag`: `:string`, one of `"header"`, `"div"` (default: `"header"`).
+
+Slots:
+
+- inner block **required**.
+
+### hm_top_bar_section/1
+
+Renders a group of items in an `hm_top_bar/1`, aligned with `align`.
+
+Attributes:
+
+- `align`: `:string`, one of `"left"`, `"center"`, `"right"` (default: `"left"`).
+
+Slots:
+
+- inner block **required**.
 
 ---
 

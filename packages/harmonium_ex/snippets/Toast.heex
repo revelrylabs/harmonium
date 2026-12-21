@@ -1,0 +1,9 @@
+<.hm_toast_container position="bottom-right">
+  <.hm_toast
+    :if={msg = Phoenix.Flash.get(@flash, :info)}
+    variant="success"
+    on_dismiss={JS.push("lv:clear-flash", value: %{key: "info"})}
+  >
+    {msg}
+  </.hm_toast>
+</.hm_toast_container>

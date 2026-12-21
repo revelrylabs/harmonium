@@ -19,6 +19,8 @@
 //   <hm-sidebar>  hm_sidebar: names a collapsed sidebar's items on hover
 //   <hm-scroll-region> hm_table: its scroll container is a keyboard-focusable
 //                 (and, when named, region) stop only while it overflows
+//   <hm-file-upload> hm_file_upload: the drop zone is a button that opens the
+//                 file picker; drag highlight; announces the chosen files
 //
 // The positioning functions are exported for the tests; nothing here is public
 // API but the elements.
@@ -1700,6 +1702,137 @@ class HmScrollRegion extends HmElement {
   }
 }
 
+// ---------------------------------------------------------------------------
+// File upload
+// ---------------------------------------------------------------------------
+
+/**
+ * <hm-file-upload> wraps hm_file_upload's drop zone, which the server renders
+ * with the native file input visible inside it, so the input works without
+ * this script. As React's FileUpload does, it then hides the input and makes
+ * the zone the control: a button (`role="button"`, a Tab stop unless
+ * `aria-disabled`) that opens the file picker on click, Enter or Space.
+ * Dragging files over it sets `data-drag-active`. Chosen or dropped files are
+ * announced in the status region after the zone. A LiveView upload
+ * (`phx-drop-target`) takes the dropped files itself; otherwise they are put
+ * in the input, which fires `change`. The component keeps the attributes set
+ * here across LiveView re-renders with `JS.ignore_attributes`.
+ */
+class HmFileUpload extends HmElement {
+  setup() {
+    // Looked up each time: a LiveView patch can replace the input (its id is
+    // the upload's ref, which changes when the LiveView connects).
+    const zone = () => this.querySelector('.hm-file-upload')
+    const input = () => zone()?.querySelector('input[type="file"]')
+    const disabled = () => zone()?.getAttribute('aria-disabled') === 'true'
+    // Idempotent, so it also redoes what a patch undid and follows `disabled`.
+    const sync = () => {
+      const el = zone()
+      const file = input()
+      if (!el || !file) return
+      const tabindex = disabled() ? '-1' : '0'
+      if (el.getAttribute('role') !== 'button')
+        el.setAttribute('role', 'button')
+      if (el.getAttribute('tabindex') !== tabindex)
+        el.setAttribute('tabindex', tabindex)
+      if (!file.hidden) file.hidden = true
+      if (file.getAttribute('tabindex') !== '-1')
+        file.setAttribute('tabindex', '-1')
+      if (file.getAttribute('aria-hidden') !== 'true')
+        file.setAttribute('aria-hidden', 'true')
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(this, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        'aria-disabled',
+        'role',
+        'tabindex',
+        'hidden',
+        'aria-hidden',
+      ],
+    })
+    this.onCleanup(() => observer.disconnect())
+
+    const announce = (files) => {
+      const status = this.querySelector('[role="status"]')
+      if (!status || !files?.length) return
+      const names = Array.from(files, (file) => file.name).join(', ')
+      const template = this.dataset.selectedText || '%{files} selected'
+      status.textContent = template.replace('%{files}', names)
+    }
+    const open = () => {
+      if (!disabled()) input()?.click()
+    }
+    // Listeners on this element, so they outlive a replaced zone or input.
+    const inZone = (event) => zone()?.contains(event.target)
+
+    this.listen(this, 'click', (event) => {
+      // The input's own click bubbles up here; don't reopen the picker.
+      if (!inZone(event) || event.target === input() || event.defaultPrevented)
+        return
+      open()
+    })
+    this.listen(this, 'keydown', (event) => {
+      if (event.target !== zone() || event.defaultPrevented) return
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        open()
+      }
+    })
+    // `input`, not `change`: LiveView takes the files on `input` and clears
+    // the input before `change` fires.
+    this.listen(this, 'input', (event) => {
+      if (event.target === input()) announce(event.target.files)
+    })
+
+    // dragenter and dragleave fire for every child crossed; count them so the
+    // highlight doesn't flicker over the placeholder.
+    let depth = 0
+    const highlight = (on) => {
+      if (on) zone()?.setAttribute('data-drag-active', '')
+      else zone()?.removeAttribute('data-drag-active')
+    }
+    this.listen(this, 'dragenter', (event) => {
+      if (!inZone(event)) return
+      event.preventDefault()
+      if (disabled()) return
+      depth += 1
+      highlight(true)
+    })
+    this.listen(this, 'dragover', (event) => {
+      if (inZone(event)) event.preventDefault()
+    })
+    this.listen(this, 'dragleave', (event) => {
+      if (!inZone(event)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) highlight(false)
+    })
+    this.listen(this, 'drop', (event) => {
+      if (!inZone(event)) return
+      // Keep the browser from opening the file; LiveView, listening on the
+      // window, still gets the drop.
+      event.preventDefault()
+      depth = 0
+      highlight(false)
+      const files = event.dataTransfer?.files
+      const file = input()
+      if (disabled() || !files?.length || !file) return
+      if (!zone().hasAttribute('phx-drop-target')) {
+        // As if chosen in the picker, which fires both.
+        file.files = files
+        file.dispatchEvent(new Event('input', {bubbles: true}))
+        file.dispatchEvent(new Event('change', {bubbles: true}))
+      } else {
+        announce(files)
+      }
+    })
+  }
+}
+
 const elements = {
   'hm-overlay': HmOverlay,
   'hm-popover': HmPopover,
@@ -1711,6 +1844,7 @@ const elements = {
   'hm-app-shell': HmAppShell,
   'hm-sidebar': HmSidebar,
   'hm-scroll-region': HmScrollRegion,
+  'hm-file-upload': HmFileUpload,
 }
 
 // Importing twice (e.g. a bundle and a <script> tag) is harmless.

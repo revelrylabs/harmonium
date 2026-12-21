@@ -1,0 +1,18 @@
+<.hm_data_grid_wrapper>
+  <.hm_data_grid aria-label="Users" striped hoverable>
+    <thead class="hm-data-grid-head">
+      <tr>
+        <th scope="col" class="hm-data-grid-header-cell">Name</th>
+        <th scope="col" class="hm-data-grid-header-cell">Email</th>
+        <th scope="col" class="hm-data-grid-header-cell">Role</th>
+      </tr>
+    </thead>
+    <tbody class="hm-data-grid-body">
+      <tr :for={user <- @users} class="hm-data-grid-row">
+        <td class="hm-data-grid-cell">{user.name}</td>
+        <td class="hm-data-grid-cell">{user.email}</td>
+        <td class="hm-data-grid-cell">{user.role}</td>
+      </tr>
+    </tbody>
+  </.hm_data_grid>
+</.hm_data_grid_wrapper>

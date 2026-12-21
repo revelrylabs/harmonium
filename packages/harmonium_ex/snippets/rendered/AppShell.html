@@ -1,0 +1,85 @@
+<hm-app-shell style="display: contents">
+  <div class="hm-app-shell " phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-sidebar-open&quot;]}]]">
+    
+  <header class="hm-app-shell-header ">
+  
+    <div class="hm-top-bar">
+  <div class="hm-top-bar-inner">
+      <div class="hm-top-bar-section " data-align="left">
+  
+        <button aria-controls="app-shell-sidebar" aria-expanded="false" aria-haspopup="dialog" aria-label="Menu" class="hm-app-shell-menu-button " phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;aria-expanded&quot;,&quot;data-popup-open&quot;]}]]" type="button">
+  
+    <svg aria-hidden="true" fill="none" height="20" viewBox="0 0 20 20" width="20">
+      <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+    </svg>
+  
+</button>
+        <strong>My App</strong>
+      
+</div>
+      <div class="hm-top-bar-section " data-align="right">
+  
+        <button class="hm-button " data-size="sm" data-variant="ghost">
+  Settings
+</button>
+      
+</div>
+    </div>
+</div>
+  
+</header>
+  <div class="hm-app-shell-backdrop" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-open&quot;,&quot;data-starting-style&quot;,&quot;data-ending-style&quot;]}]]">
+</div>
+<aside class="hm-app-shell-sidebar " id="app-shell-sidebar" phx-mounted="[[&quot;ignore_attrs&quot;,{&quot;attrs&quot;:[&quot;data-open&quot;,&quot;data-starting-style&quot;,&quot;data-ending-style&quot;,&quot;role&quot;,&quot;aria-modal&quot;,&quot;aria-label&quot;]}]]">
+  
+    <hm-sidebar style="display: contents">
+  <nav aria-label="Main" class="hm-sidebar " data-width="sm">
+    
+      <div aria-labelledby="sidebar-section-main-label" class="hm-sidebar-section " role="group">
+  <div class="hm-sidebar-section-label" id="sidebar-section-main-label">Main</div>
+  
+        <a aria-current="page" class="hm-sidebar-item" data-active="" data-phx-link="redirect" data-phx-link-state="push" href="/">
+  
+<span class="hm-sidebar-item-label">Dashboard</span>
+</a>
+
+
+        <a class="hm-sidebar-item" data-phx-link="redirect" data-phx-link-state="push" href="/projects">
+  
+<span class="hm-sidebar-item-label">Projects</span>
+</a>
+
+
+        <a class="hm-sidebar-item" data-phx-link="redirect" data-phx-link-state="push" href="/reports">
+  
+<span class="hm-sidebar-item-label">Reports</span>
+</a>
+
+
+      
+</div>
+    
+  </nav>
+</hm-sidebar>
+  
+</aside>
+  <main class="hm-app-shell-main ">
+  
+    <h2 class="hm-typography-heading" data-size="3xl">
+  Dashboard
+</h2>
+    <p class="hm-typography-text" data-color="muted" data-size="md">
+  Main content area
+</p>
+  
+</main>
+  <footer class="hm-app-shell-footer ">
+  
+    <span class="hm-typography-text" data-color="muted" data-size="sm">
+  © 2026 My App
+</span>
+  
+</footer>
+
+  </div>
+</hm-app-shell>

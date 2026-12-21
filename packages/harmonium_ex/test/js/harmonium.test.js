@@ -2056,3 +2056,171 @@ describe('loading', () => {
     }
   })
 })
+
+describe('<hm-file-upload>', () => {
+  const html = ({zone = '', input = 'accept=".png" multiple'} = {}) => `
+    <hm-file-upload style="display: contents" data-selected-text="%{files} chosen">
+      <div class="hm-file-upload" ${zone}>
+        <input type="file" id="avatar" ${input} />
+        <div class="hm-file-upload-placeholder">
+          <span>Drop files here or click to browse</span>
+        </div>
+      </div>
+      <span role="status"></span>
+    </hm-file-upload>`
+
+  const parts = (host) => ({
+    zone: host.querySelector('.hm-file-upload'),
+    input: host.querySelector('input[type="file"]'),
+    status: host.querySelector('[role="status"]'),
+  })
+
+  const fileList = (...names) => {
+    const files = names.map((name) => new File(['x'], name))
+    return Object.assign(files, {item: (i) => files[i]})
+  }
+
+  function drag(target, type, files) {
+    const event = new Event(type, {bubbles: true, cancelable: true})
+    event.dataTransfer = {files}
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it('makes the zone the button and hides the input, as React does', () => {
+    const {zone, input} = parts(mount(html()))
+    expect(zone.getAttribute('role')).toBe('button')
+    expect(zone.getAttribute('tabindex')).toBe('0')
+    expect(input.hidden).toBe(true)
+    expect(input.getAttribute('tabindex')).toBe('-1')
+    expect(input.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('opens the picker on click, Enter and Space, but not twice for the input', () => {
+    const {zone, input} = parts(mount(html()))
+    const click = vi.fn()
+    input.addEventListener('click', click)
+    zone.querySelector('span').click()
+    expect(key(zone, 'Enter').defaultPrevented).toBe(true)
+    expect(key(zone, ' ').defaultPrevented).toBe(true)
+    key(zone, 'a')
+    expect(click).toHaveBeenCalledTimes(3)
+  })
+
+  it('does nothing while disabled, and follows the server enabling it', async () => {
+    const {zone, input} = parts(mount(html({zone: 'aria-disabled="true"'})))
+    expect(zone.getAttribute('tabindex')).toBe('-1')
+    const click = vi.fn()
+    input.addEventListener('click', click)
+    zone.click()
+    key(zone, 'Enter')
+    expect(click).not.toHaveBeenCalled()
+
+    zone.removeAttribute('aria-disabled')
+    await flush()
+    expect(zone.getAttribute('tabindex')).toBe('0')
+  })
+
+  it('redoes its attributes after a LiveView-style patch removes them', async () => {
+    const {zone, input} = parts(mount(html()))
+    zone.removeAttribute('role')
+    input.hidden = false
+    await flush()
+    expect(zone.getAttribute('role')).toBe('button')
+    expect(input.hidden).toBe(true)
+  })
+
+  it('follows an input a patch replaces, as LiveView does when it connects', async () => {
+    const host = mount(html())
+    const {zone, input} = parts(host)
+    const replacement = document.createElement('input')
+    replacement.type = 'file'
+    replacement.id = 'avatar-live'
+    input.replaceWith(replacement)
+    await flush()
+    expect(replacement.hidden).toBe(true)
+    expect(replacement.getAttribute('tabindex')).toBe('-1')
+    expect(replacement.getAttribute('aria-hidden')).toBe('true')
+    const click = vi.spyOn(replacement, 'click')
+    zone.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}),
+    )
+    expect(click).toHaveBeenCalledTimes(1)
+    Object.defineProperty(replacement, 'files', {
+      configurable: true,
+      value: fileList('c.pdf'),
+    })
+    replacement.dispatchEvent(new Event('input', {bubbles: true}))
+    expect(parts(host).status.textContent).toBe('c.pdf chosen')
+  })
+
+  it('announces the chosen files on input, before LiveView clears them', () => {
+    const {input, status} = parts(mount(html()))
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: fileList('a.png', 'b.png'),
+    })
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    expect(status.textContent).toBe('a.png, b.png chosen')
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: fileList(),
+    })
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    expect(status.textContent).toBe('a.png, b.png chosen')
+  })
+
+  it('highlights while files are dragged over it, across its children', () => {
+    const {zone} = parts(mount(html()))
+    const child = zone.querySelector('.hm-file-upload-placeholder')
+    expect(drag(zone, 'dragenter').defaultPrevented).toBe(true)
+    drag(child, 'dragenter')
+    drag(zone, 'dragleave')
+    expect(zone.hasAttribute('data-drag-active')).toBe(true)
+    expect(drag(zone, 'dragover').defaultPrevented).toBe(true)
+    drag(child, 'dragleave')
+    expect(zone.hasAttribute('data-drag-active')).toBe(false)
+  })
+
+  it('leaves a LiveView drop target its files, and announces them', () => {
+    const {zone, input, status} = parts(
+      mount(html({zone: 'phx-drop-target="phx-ref"'})),
+    )
+    const change = vi.fn()
+    input.addEventListener('input', change)
+    input.addEventListener('change', change)
+    drag(zone, 'dragenter')
+    const drop = drag(zone, 'drop', fileList('report.pdf'))
+    expect(drop.defaultPrevented).toBe(true)
+    expect(zone.hasAttribute('data-drag-active')).toBe(false)
+    expect(change).not.toHaveBeenCalled()
+    expect(status.textContent).toBe('report.pdf chosen')
+  })
+
+  it('puts dropped files in its own input otherwise', () => {
+    const {zone, input} = parts(mount(html()))
+    const files = fileList('a.png')
+    let set
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      get: () => set,
+      set: (value) => {
+        set = value
+      },
+    })
+    const events = []
+    input.addEventListener('input', () => events.push('input'))
+    input.addEventListener('change', () => events.push('change'))
+    drag(zone, 'drop', files)
+    expect(set).toBe(files)
+    expect(events).toEqual(['input', 'change'])
+  })
+
+  it('ignores drops while disabled', () => {
+    const {zone, status} = parts(
+      mount(html({zone: 'aria-disabled="true" phx-drop-target="r"'})),
+    )
+    expect(drag(zone, 'drop', fileList('a.png')).defaultPrevented).toBe(true)
+    expect(status.textContent).toBe('')
+  })
+})

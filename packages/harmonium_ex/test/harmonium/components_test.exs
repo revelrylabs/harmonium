@@ -736,6 +736,10 @@ defmodule Harmonium.ComponentsTest do
                "inactive"
              ]
 
+      # Base UI's selected-tab hook, as React renders it.
+      assert count(html, ".hm-tabs-trigger[data-active]") == 1
+      assert count(html, ".hm-tabs-trigger:first-child[data-active]") == 1
+
       assert html |> LazyHTML.query(".hm-tabs-trigger") |> LazyHTML.attribute("type") == [
                "button",
                "button"
@@ -1230,6 +1234,62 @@ defmodule Harmonium.ComponentsTest do
       assert count(html, ".hm-data-grid-wrapper > table.hm-data-grid") == 1
       assert html_attr(html, "table", "data-striped") == ""
       assert html_attr(html, "table", "data-hoverable") == nil
+    end
+
+    defp upload(opts \\ []) do
+      socket =
+        Phoenix.LiveView.allow_upload(
+          %Phoenix.LiveView.Socket{},
+          :avatar,
+          Keyword.merge([accept: ~w(.png .jpg), max_entries: 3], opts)
+        )
+
+      socket.assigns.uploads.avatar
+    end
+
+    test "hm_file_upload renders the LiveView upload's input inside the drop zone" do
+      assigns = %{upload: upload()}
+
+      html =
+        parse(~H"""
+        <.hm_file_upload upload={@upload} aria-describedby="help" />
+        """)
+
+      ref = assigns.upload.ref
+      # The zone takes drops for the upload; the script makes it the button.
+      assert html_attr(html, "hm-file-upload > .hm-file-upload", "phx-drop-target") == ref
+      assert html_attr(html, ".hm-file-upload", "aria-describedby") == "help"
+      assert html_attr(html, ".hm-file-upload", "role") == nil
+      assert html_attr(html, ".hm-file-upload", "phx-mounted") =~ "data-drag-active"
+      # The real input, visible and reachable until the script hides it.
+      input = ".hm-file-upload > input[type=file]"
+      assert html_attr(html, input, "id") == ref
+      assert html_attr(html, input, "accept") == ".png,.jpg"
+      assert html_attr(html, input, "multiple") == ""
+      assert html_attr(html, input, "hidden") == nil
+      assert html_attr(html, input, "phx-mounted") =~ "aria-hidden"
+      # React's default text, and the status region the chosen files are announced in.
+      assert LazyHTML.text(LazyHTML.query(html, ".hm-file-upload-placeholder")) =~
+               "Drop files here or click to browse"
+
+      assert html_attr(html, "hm-file-upload > [role=status]", "id") == "#{ref}-status"
+      assert html_attr(html, "hm-file-upload", "data-selected-text") == "%{files} selected"
+    end
+
+    test "a disabled hm_file_upload disables its input and takes no drops" do
+      assigns = %{upload: upload(max_entries: 1)}
+
+      html =
+        parse(~H"""
+        <.hm_file_upload upload={@upload} disabled>Upload</.hm_file_upload>
+        """)
+
+      assert html_attr(html, ".hm-file-upload", "aria-disabled") == "true"
+      assert html_attr(html, ".hm-file-upload", "phx-drop-target") == nil
+      assert html_attr(html, "input[type=file]", "disabled") == ""
+      assert html_attr(html, "input[type=file]", "multiple") == nil
+      assert LazyHTML.text(LazyHTML.query(html, ".hm-file-upload")) =~ "Upload"
+      assert count(html, ".hm-file-upload-placeholder") == 0
     end
 
     test "hm_file_upload and hm_stat" do

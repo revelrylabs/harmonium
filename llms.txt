@@ -16,6 +16,7 @@ Harmonium is a React design system: typed components on Base UI primitives, them
 - Import: `import {Button} from 'harmonium'` or `import {Button} from 'harmonium/button'`
 - Styles: `import 'harmonium/styles.css'` once in your app entry
 - Theme: override `--harmonium-*` CSS custom properties
+- Phoenix: the `harmonium` Hex package has function components that render the same markup (see "Elixir components" below)
 
 ## Components
 
@@ -93,3 +94,9 @@ Harmonium is a React design system: typed components on Base UI primitives, them
 
 ### Marketing
 - PricingTable (`harmonium/pricing-table`): A responsive row of `PricingCard`s, one per plan. With PricingCard, PricingCardHeader, PricingCardPrice, PricingCardFeatures, PricingCardFeature, PricingCardFooter.
+
+## Elixir components
+
+The `harmonium` Hex package (`packages/harmonium_ex`) renders the same markup from Phoenix function components. Add `use Harmonium.Components` to a module, then `<.hm_button variant="primary">Save</.hm_button>`. `llms-full.txt` lists every attribute and slot, and a HEEx example for each component.
+
+Components: `hm_alert`, `hm_app_shell`, `hm_app_shell_footer`, `hm_app_shell_header`, `hm_app_shell_main`, `hm_app_shell_menu_button`, `hm_app_shell_sidebar`, `hm_badge`, `hm_breadcrumbs`, `hm_button`, `hm_card`, `hm_card_body`, `hm_card_footer`, `hm_card_header`, `hm_checkbox`, `hm_combobox`, `hm_data_grid`, `hm_data_grid_wrapper`, `hm_date_picker`, `hm_dialog`, `hm_dialog_body`, `hm_dialog_footer`, `hm_dialog_header`, `hm_drawer`, `hm_empty_state`, `hm_empty_state_action`, `hm_empty_state_description`, `hm_empty_state_icon`, `hm_empty_state_title`, `hm_field`, `hm_field_description`, `hm_field_error`, `hm_field_label`, `hm_file_upload`, `hm_file_upload_placeholder`, `hm_group`, `hm_heading`, `hm_input`, `hm_menu`, `hm_menu_item`, `hm_menu_label`, `hm_menu_separator`, `hm_multi_select`, `hm_pagination`, `hm_popover`, `hm_progress`, `hm_radio`, `hm_radio_group`, `hm_select`, `hm_separator`, `hm_sidebar`, `hm_sidebar_item`, `hm_sidebar_section`, `hm_skeleton`, `hm_spinner`, `hm_stack`, `hm_stat`, `hm_stat_label`, `hm_stat_value`, `hm_stepper`, `hm_stepper_connector`, `hm_stepper_step`, `hm_switch`, `hm_table`, `hm_tabs`, `hm_tabs_content`, `hm_tabs_list`, `hm_tabs_trigger`, `hm_text`, `hm_textarea`, `hm_time_picker`, `hm_toast`, `hm_toast_container`, `hm_tooltip`, `hm_top_bar`, `hm_top_bar_section`
