@@ -127,14 +127,20 @@ AccordionTrigger.displayName = 'AccordionTrigger'
 export interface AccordionContentProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Item value this content belongs to (the enclosing `AccordionItem` decides) */
   value: string
+  /**
+   * Keep the closed panel mounted but hidden, preserving form field values.
+   * @default false
+   */
+  keepMounted?: boolean
 }
 
 /** The collapsible panel of an `AccordionItem`, labelled by its trigger. */
 export const AccordionContent =React.forwardRef<HTMLDivElement, AccordionContentProps>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  ({value, className, ...props}, ref) => (
+  ({value, keepMounted, className, ...props}, ref) => (
     <BaseAccordion.Panel
       ref={ref}
+      keepMounted={keepMounted}
       className={clsx(styles.content, className)}
       render={(renderProps, state) => (
         <div {...renderProps} data-state={dataState(state.open)} />

@@ -2166,6 +2166,13 @@
               "type": "string",
               "required": true,
               "description": "Tab ID this content belongs to"
+            },
+            {
+              "name": "keepMounted",
+              "type": "boolean",
+              "required": false,
+              "default": "false",
+              "description": "Keep the inactive panel mounted but hidden, preserving form field values."
             }
           ]
         }
@@ -2272,6 +2279,13 @@
               "type": "string",
               "required": true,
               "description": "Item value this content belongs to (the enclosing `AccordionItem` decides)"
+            },
+            {
+              "name": "keepMounted",
+              "type": "boolean",
+              "required": false,
+              "default": "false",
+              "description": "Keep the closed panel mounted but hidden, preserving form field values."
             }
           ]
         }

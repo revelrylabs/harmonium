@@ -192,6 +192,44 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel')).toHaveClass('content', 'custom-content')
   })
 
+  it('keeps a hidden panel and its form value with keepMounted', async () => {
+    const user = userEvent.setup()
+    const {container} = render(
+      <form aria-label="Settings">
+        <Tabs defaultValue="one">
+          <TabsList aria-label="Profile settings">
+            <TabsTrigger value="one">Profile</TabsTrigger>
+            <TabsTrigger value="two">Preferences</TabsTrigger>
+          </TabsList>
+          <TabsContent value="one" keepMounted>
+            <label>
+              Display name
+              <input name="displayName" />
+            </label>
+          </TabsContent>
+          <TabsContent value="two">Preferences</TabsContent>
+        </Tabs>
+      </form>,
+    )
+    const profile = screen.getByRole('tabpanel', {name: 'Profile'})
+    const input = screen.getByRole('textbox', {name: 'Display name'})
+    await user.type(input, 'Ada')
+    await user.click(screen.getByRole('tab', {name: 'Preferences'}))
+
+    expect(profile).toBeInTheDocument()
+    expect(profile).not.toBeVisible()
+    expect(
+      screen.queryByRole('textbox', {name: 'Display name'}),
+    ).not.toBeInTheDocument()
+    const form = screen.getByRole<HTMLFormElement>('form', {name: 'Settings'})
+    expect(new FormData(form).get('displayName')).toBe('Ada')
+    expect(await act(() => axe(container))).toHaveNoViolations()
+
+    await user.click(screen.getByRole('tab', {name: 'Profile'}))
+    expect(screen.getByRole('textbox', {name: 'Display name'})).toBe(input)
+    expect(input).toHaveValue('Ada')
+  })
+
   it('has no axe violations', async () => {
     const {container} = renderTabs()
     // Base UI may update after mount (e.g. once it has measured the DOM)

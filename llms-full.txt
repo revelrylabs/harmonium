@@ -1354,6 +1354,7 @@ The panel (`role="tabpanel"`) shown while its tab is active.
 Props:
 
 - `value`: `string` **required**. Tab ID this content belongs to
+- `keepMounted`: `boolean` (default: `false`). Keep the inactive panel mounted but hidden, preserving form field values.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
@@ -1420,6 +1421,7 @@ The collapsible panel of an `AccordionItem`, labelled by its trigger.
 Props:
 
 - `value`: `string` **required**. Item value this content belongs to (the enclosing `AccordionItem` decides)
+- `keepMounted`: `boolean` (default: `false`). Keep the closed panel mounted but hidden, preserving form field values.
 
 Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
