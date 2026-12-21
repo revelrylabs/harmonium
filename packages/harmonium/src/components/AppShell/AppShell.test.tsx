@@ -190,7 +190,7 @@ describe('AppShell mobile sidebar', () => {
     const onSidebarOpenChange = vi.fn()
     render(<Shell data-testid="shell" onSidebarOpenChange={onSidebarOpenChange} />)
 
-    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const button = screen.getByRole('button', {name: 'Menu'})
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
@@ -300,6 +300,54 @@ describe('AppShell mobile sidebar', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
+  })
+
+  it('asks again after a controlled parent refused', async () => {
+    mockViewport(375)
+    const user = userEvent.setup()
+    const onSidebarOpenChange = vi.fn()
+    render(<Shell sidebarOpen={false} onSidebarOpenChange={onSidebarOpenChange} />)
+    await user.click(screen.getByRole('button', {name: 'Menu'}))
+    await user.click(screen.getByRole('button', {name: 'Menu'}))
+    expect(onSidebarOpenChange.mock.calls).toEqual([[true], [true]])
+  })
+
+  it('closes from its close button', async () => {
+    mockViewport(375)
+    const user = userEvent.setup()
+    render(
+      <AppShell defaultSidebarOpen>
+        <AppShellSidebar closeLabel="Cerrar">Sidebar</AppShellSidebar>
+      </AppShell>,
+    )
+    await openDrawer()
+    await user.click(screen.getByRole('button', {name: 'Cerrar'}))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps the state of what is in it while closed', async () => {
+    mockViewport(375)
+    const user = userEvent.setup()
+    render(
+      <AppShell>
+        <AppShellMenuButton />
+        <AppShellSidebar>
+          <input aria-label="Filter" />
+        </AppShellSidebar>
+      </AppShell>,
+    )
+    await user.click(screen.getByRole('button', {name: 'Menu'}))
+    await openDrawer()
+    await user.type(screen.getByRole('textbox', {name: 'Filter'}), 'crew')
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    await user.click(screen.getByRole('button', {name: 'Menu'}))
+    await openDrawer()
+    expect(screen.getByRole('textbox', {name: 'Filter'})).toHaveValue('crew')
   })
 
   it('closes when the screen grows past md and goes back inline', async () => {

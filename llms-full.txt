@@ -247,7 +247,7 @@ Also accepts the props of `React.HTMLAttributes<HTMLDivElement>`.
 
 `import {AppShell, AppShellHeader, AppShellSidebar, AppShellMain, AppShellFooter, AppShellMenuButton} from 'harmonium/app-shell'` (or from `'harmonium'`)
 
-Plain HTML classes: `hm-app-shell`, `hm-app-shell-backdrop`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-menu-button`, `hm-app-shell-sidebar`
+Plain HTML classes: `hm-app-shell`, `hm-app-shell-backdrop`, `hm-app-shell-close-button`, `hm-app-shell-footer`, `hm-app-shell-header`, `hm-app-shell-main`, `hm-app-shell-menu-button`, `hm-app-shell-sidebar`
 
 Data attributes: `data-sidebar-collapsed`, `data-sidebar-open`
 
@@ -285,7 +285,11 @@ Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 
 ### AppShellSidebar
 
-The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role="dialog"` with `data-open`, in a portal on `document.body`), named by your `aria-label` or "Navigation".
+The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role="dialog"` with `data-open`, in a portal on `document.body`) with a close button, named by your `aria-label` or "Navigation". What's inside stays mounted while the drawer is closed, but remounts when the screen crosses 768px, so keep state that must survive that (such as expanded groups) above the `AppShell`.
+
+Props:
+
+- `closeLabel`: `string` (default: `'Close menu'`). Accessible name of the close button in the mobile drawer.
 
 Also accepts the props of `React.HTMLAttributes<HTMLElement>`.
 

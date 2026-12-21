@@ -40,8 +40,9 @@
   padding: var(--harmonium-spacing-md);
 }
 
-/* Opens the sidebar drawer; shown only below md */
-.menuButton {
+/* Open and close the sidebar drawer; shown only below md */
+.menuButton,
+.closeButton {
   display: none;
   align-items: center;
   justify-content: center;
@@ -57,15 +58,18 @@
   transition: background-color var(--harmonium-transition-duration-base) ease;
 }
 
-.menuButton:hover {
+.menuButton:hover,
+.closeButton:hover {
   background: var(--harmonium-color-surface-hover);
 }
 
-.menuButton:active {
+.menuButton:active,
+.closeButton:active {
   background: var(--harmonium-color-surface-active);
 }
 
-.menuButton:focus-visible {
+.menuButton:focus-visible,
+.closeButton:focus-visible {
   outline: 2px solid var(--harmonium-color-brand-primary);
   outline-offset: 2px;
 }
@@ -86,7 +90,8 @@
     grid-template-columns: 1fr;
   }
 
-  .menuButton {
+  .menuButton,
+  .closeButton {
     display: inline-flex;
   }
 
@@ -117,9 +122,16 @@
     transform: translateX(-100%);
   }
 
-  /* The Sidebar fills the drawer's height */
+  /* The Sidebar fills the drawer's height, and narrows with it */
   .sidebar > * {
     flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .sidebar > .closeButton {
+    flex: none;
+    align-self: flex-end;
+    margin: var(--harmonium-spacing-xs);
   }
 
   .backdrop[data-open],
@@ -140,6 +152,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .menuButton,
+  .closeButton,
   .sidebar[data-open],
   .sidebar[data-ending-style],
   .backdrop[data-open],

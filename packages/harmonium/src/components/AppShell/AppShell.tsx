@@ -21,6 +21,12 @@ function subscribeToMobile(onChange: () => void) {
   return () => list?.removeEventListener('change', onChange)
 }
 
+const CloseIcon = (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+)
+
 /** Whether the viewport is below md. False on the server and in the first hydration pass. */
 function useIsMobile() {
   return React.useSyncExternalStore(
@@ -103,7 +109,9 @@ export const AppShell =React.forwardRef<HTMLDivElement, AppShellProps>(
     const open = controlled ? sidebarOpen : uncontrolledOpen
 
     // Latest values, so setSidebarOpen stays stable and two close requests
-    // in one event (e.g. a click that also bubbles) report once.
+    // in one event (e.g. a click that also bubbles) report once. A controlled
+    // parent may refuse: `sync` re-renders to restore its value.
+    const [, sync] = React.useReducer((count: number) => count + 1, 0)
     const latest = React.useRef({open, controlled, onSidebarOpenChange})
     React.useLayoutEffect(() => {
       latest.current = {open, controlled, onSidebarOpenChange}
@@ -113,7 +121,8 @@ export const AppShell =React.forwardRef<HTMLDivElement, AppShellProps>(
       const current = latest.current
       if (next === current.open) return
       current.open = next
-      if (!current.controlled) setUncontrolledOpen(next)
+      if (current.controlled) sync()
+      else setUncontrolledOpen(next)
       current.onSidebarOpenChange?.(next)
     }, [])
 
@@ -168,17 +177,23 @@ export const AppShellHeader =React.forwardRef<
 
 AppShellHeader.displayName = 'AppShellHeader'
 
-export type AppShellSidebarProps = React.HTMLAttributes<HTMLElement>
+export interface AppShellSidebarProps extends React.HTMLAttributes<HTMLElement> {
+  /** Accessible name of the close button in the mobile drawer. */
+  closeLabel?: string
+}
 
 /**
  * The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a
  * modal drawer instead (a `role="dialog"` with `data-open`, in a portal on
- * `document.body`), named by your `aria-label` or "Navigation".
+ * `document.body`) with a close button, named by your `aria-label` or
+ * "Navigation". What's inside stays mounted while the drawer is closed, but
+ * remounts when the screen crosses 768px, so keep state that must survive
+ * that (such as expanded groups) above the `AppShell`.
  */
 export const AppShellSidebar =React.forwardRef<
   HTMLElement,
   AppShellSidebarProps
->(({className, children, ...props}, ref) => {
+>(({closeLabel = 'Close menu', className, children, ...props}, ref) => {
   const context = React.useContext(AppShellContext)
   const setSidebarOpen = context?.setSidebarOpen
   const close = React.useCallback(
@@ -206,7 +221,7 @@ export const AppShellSidebar =React.forwardRef<
       open={context.open}
       onOpenChange={context.setSidebarOpen}
     >
-      <BaseDialog.Portal>
+      <BaseDialog.Portal keepMounted>
         <BaseDialog.Backdrop className={styles.backdrop} />
         <BaseDialog.Popup
           ref={ref as React.Ref<HTMLDivElement>}
@@ -215,6 +230,9 @@ export const AppShellSidebar =React.forwardRef<
           aria-modal="true"
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
         >
+          <BaseDialog.Close className={styles.closeButton} aria-label={closeLabel}>
+            {CloseIcon}
+          </BaseDialog.Close>
           <MobileSidebarContext.Provider value={close}>
             {children}
           </MobileSidebarContext.Provider>

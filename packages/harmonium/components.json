@@ -320,12 +320,20 @@
         {
           "name": "AppShellSidebar",
           "kind": "component",
-          "description": "The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role=\"dialog\"` with `data-open`, in a portal on `document.body`), named by your `aria-label` or \"Navigation\".",
+          "description": "The `AppShell` sidebar column, an `<aside>`. Below 768px it renders as a modal drawer instead (a `role=\"dialog\"` with `data-open`, in a portal on `document.body`) with a close button, named by your `aria-label` or \"Navigation\". What's inside stays mounted while the drawer is closed, but remounts when the screen crosses 768px, so keep state that must survive that (such as expanded groups) above the `AppShell`.",
           "examples": [],
           "extends": [
             "React.HTMLAttributes<HTMLElement>"
           ],
-          "props": []
+          "props": [
+            {
+              "name": "closeLabel",
+              "type": "string",
+              "required": false,
+              "default": "'Close menu'",
+              "description": "Accessible name of the close button in the mobile drawer."
+            }
+          ]
         },
         {
           "name": "AppShellMain",
@@ -369,6 +377,7 @@
       "classes": [
         "hm-app-shell",
         "hm-app-shell-backdrop",
+        "hm-app-shell-close-button",
         "hm-app-shell-footer",
         "hm-app-shell-header",
         "hm-app-shell-main",

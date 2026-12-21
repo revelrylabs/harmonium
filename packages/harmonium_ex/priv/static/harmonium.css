@@ -271,8 +271,9 @@
   padding: var(--harmonium-spacing-md);
 }
 
-/* Opens the sidebar drawer; shown only below md */
-.hm-app-shell-menu-button {
+/* Open and close the sidebar drawer; shown only below md */
+.hm-app-shell-menu-button,
+.hm-app-shell-close-button {
   display: none;
   align-items: center;
   justify-content: center;
@@ -288,15 +289,18 @@
   transition: background-color var(--harmonium-transition-duration-base) ease;
 }
 
-.hm-app-shell-menu-button:hover {
+.hm-app-shell-menu-button:hover,
+.hm-app-shell-close-button:hover {
   background: var(--harmonium-color-surface-hover);
 }
 
-.hm-app-shell-menu-button:active {
+.hm-app-shell-menu-button:active,
+.hm-app-shell-close-button:active {
   background: var(--harmonium-color-surface-active);
 }
 
-.hm-app-shell-menu-button:focus-visible {
+.hm-app-shell-menu-button:focus-visible,
+.hm-app-shell-close-button:focus-visible {
   outline: 2px solid var(--harmonium-color-brand-primary);
   outline-offset: 2px;
 }
@@ -317,7 +321,8 @@
     grid-template-columns: 1fr;
   }
 
-  .hm-app-shell-menu-button {
+  .hm-app-shell-menu-button,
+  .hm-app-shell-close-button {
     display: inline-flex;
   }
 
@@ -348,9 +353,16 @@
     transform: translateX(-100%);
   }
 
-  /* The Sidebar fills the drawer's height */
+  /* The Sidebar fills the drawer's height, and narrows with it */
   .hm-app-shell-sidebar > * {
     flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .hm-app-shell-sidebar > .hm-app-shell-close-button {
+    flex: none;
+    align-self: flex-end;
+    margin: var(--harmonium-spacing-xs);
   }
 
   .hm-app-shell-backdrop[data-open],
@@ -371,6 +383,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hm-app-shell-menu-button,
+  .hm-app-shell-close-button,
   .hm-app-shell-sidebar[data-open],
   .hm-app-shell-sidebar[data-ending-style],
   .hm-app-shell-backdrop[data-open],
