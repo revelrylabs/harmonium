@@ -1,7 +1,9 @@
 # Harmonium
 
 CSS design system for Phoenix and LiveView. Design tokens, layout primitives,
-and component styles — zero JavaScript required.
+component styles and Phoenix function components. Most components need no
+JavaScript; the interactive ones (dialog, drawer, popover, tooltip, toast) use
+one small, dependency-free script that ships in this package.
 
 This is the Elixir/Hex companion to the [Harmonium npm package](https://www.npmjs.com/package/harmonium).
 Same design tokens, same CSS classes, same `data-*` attribute conventions.
@@ -84,7 +86,7 @@ Use `.hm-*` CSS classes with `data-*` attributes in HEEX templates:
 
 ### Optional: Phoenix Components
 
-If you have `phoenix_live_view` (1.0 or later) installed, you can use the
+If you have `phoenix_live_view` (1.1 or later) installed, you can use the
 provided function components:
 
 ```elixir
@@ -138,17 +140,100 @@ config :harmonium, :error_translator, {MyAppWeb.CoreComponents, :translate_error
 
 Dialogs and drawers render inside their overlay while `open` is true.
 `on_close` takes an event name or a `Phoenix.LiveView.JS` command and runs on
-a click outside the panel or on Escape:
+a click outside the panel or on Escape. A `hm_dialog_header` labels the dialog:
 
 ```heex
-<.hm_dialog open={@show_dialog} on_close="close_dialog" aria-labelledby="dialog-title">
-  <.hm_dialog_header><h2 id="dialog-title">Delete project?</h2></.hm_dialog_header>
+<.hm_dialog open={@show_dialog} on_close="close_dialog">
+  <.hm_dialog_header>Delete this flight?</.hm_dialog_header>
   <.hm_dialog_body>This cannot be undone.</.hm_dialog_body>
   <.hm_dialog_footer>
     <.hm_button variant="outline" phx-click="close_dialog">Cancel</.hm_button>
   </.hm_dialog_footer>
 </.hm_dialog>
 ```
+
+Popovers and tooltips need an `id`. A popover's `trigger` slot is its button
+(it takes `hm_button`'s `variant` and `size`); a tooltip describes the
+focusable element inside it:
+
+```heex
+<.hm_popover id="filters" side="bottom">
+  <:trigger variant="outline">Filters</:trigger>
+  <.hm_stack gap="sm">...</.hm_stack>
+</.hm_popover>
+
+<.hm_tooltip id="copy-tip" content="Copy link">
+  <.hm_button variant="ghost" aria-label="Copy link">...</.hm_button>
+</.hm_tooltip>
+```
+
+Render one toast container in your layout, so it is on the page before any
+toast arrives; it is the live region that announces each toast once. Toasts
+dismiss themselves after `duration` milliseconds (default 5000; `0` or
+`:infinity` keeps them open), pausing while hovered or focused. The dismiss
+button runs `on_dismiss`, and so does the timeout:
+
+```heex
+<.hm_toast_container position="top-right">
+  <.hm_toast
+    :if={msg = Phoenix.Flash.get(@flash, :info)}
+    variant="success"
+    on_dismiss={JS.push("lv:clear-flash", value: %{key: "info"})}
+  >
+    {msg}
+  </.hm_toast>
+</.hm_toast_container>
+```
+
+## Interactive components
+
+Dialog, drawer, popover, tooltip and toast need a little browser behavior:
+focus management, Escape and outside-click dismissal, positioning that keeps
+popups on screen, and toast timers. It ships in this package as one
+dependency-free ES module, `priv/static/harmonium.js`, with no build step.
+Add it once.
+
+With esbuild (the Phoenix default), in `assets/js/app.js`:
+
+```js
+import "../../deps/harmonium/priv/static/harmonium.js"
+```
+
+Or, if you serve `priv/static` with the static plug (Option B above), in your
+root layout:
+
+```html
+<script type="module" src="/vendor/harmonium.js"></script>
+```
+
+Loading it twice is harmless. It defines four custom elements, which the
+components render around their markup with `display: contents` (so layout is
+the same with or without the script), and attaches behavior whenever they
+appear, in controller-rendered pages and in LiveView, including markup that
+LiveView patches in later:
+
+| Element | Used by | Behavior |
+|---------|---------|----------|
+| `<hm-overlay>` | `hm_dialog`, `hm_drawer` | Moves focus in (the `autofocus` element, else the first focusable one), keeps Tab inside, locks page scroll, returns focus to the opener when it closes, labels the dialog by its header |
+| `<hm-popover>` | `hm_popover` | Trigger toggles it; Escape, an outside click or focus leaving closes it and returns focus to the trigger; positioned on `side`, flipping and staying 8px inside the viewport |
+| `<hm-tooltip>` | `hm_tooltip` | Shows on hover (after `delay`) and focus, hides on leave, blur and Escape; `aria-describedby` on the trigger; positioned like the popover |
+| `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs |
+
+Escape and click-outside on dialogs and drawers stay with LiveView: the
+components bind `on_close` with `phx-window-keydown` and `phx-click-away`,
+and the script doesn't close them itself, so `on_close` runs exactly once.
+An Escape that closes a popover or tooltip inside a dialog stops there and
+doesn't close the dialog.
+
+The open state the script sets (`hidden`, `aria-expanded`, `data-side`, the
+popup's position) is kept across LiveView re-renders with
+`phx-mounted={JS.ignore_attributes(...)}`, which needs LiveView 1.1 or later;
+an open popover stays open and keeps focus when the page around it updates.
+
+Without the script, everything else still works: the other components are
+plain HTML and CSS. Dialogs and drawers still render and close through
+`on_close`, and toasts still show and dismiss from their button, but focus
+isn't managed and toasts don't time out. Popovers and tooltips stay closed.
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.

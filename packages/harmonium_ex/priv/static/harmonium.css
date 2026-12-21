@@ -2111,6 +2111,16 @@
   transform: translateY(-50%);
 }
 
+/*
+ * Plain HTML with harmonium.js: the script places the .positioner wrapper
+ * (position: fixed, kept on screen), so the content inside it is not offset
+ * again by the rules above.
+ */
+.hm-popover .hm-popover-positioner .hm-popover-content {
+  position: static;
+  transform: none;
+}
+
 
 /* === PricingTable === */
 .hm-pricing-table {
@@ -3810,6 +3820,16 @@
   left: 100%;
   top: 50%;
   transform: translateY(-50%);
+}
+
+/*
+ * Plain HTML with harmonium.js: the script places the .positioner wrapper
+ * (position: fixed, kept on screen), so the content inside it is not offset
+ * again by the rules above.
+ */
+.hm-tooltip .hm-tooltip-positioner .hm-tooltip-content {
+  position: static;
+  transform: none;
 }
 
 

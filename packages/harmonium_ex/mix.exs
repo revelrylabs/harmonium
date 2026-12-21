@@ -13,7 +13,7 @@ defmodule Harmonium.MixProject do
       package: package(),
       name: "Harmonium",
       description:
-        "CSS design system for Phoenix and LiveView. Design tokens, layout primitives, and component styles — zero JavaScript required.",
+        "CSS design system for Phoenix and LiveView. Design tokens, component styles and function components, with one small dependency-free script for interactive components.",
       source_url: @source_url,
       docs: docs()
     ]
@@ -25,7 +25,7 @@ defmodule Harmonium.MixProject do
 
   defp deps do
     [
-      {:phoenix_live_view, "~> 1.0", optional: true},
+      {:phoenix_live_view, "~> 1.1", optional: true},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]
