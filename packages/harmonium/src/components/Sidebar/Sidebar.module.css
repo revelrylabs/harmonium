@@ -51,6 +51,7 @@
   display: flex;
   align-items: center;
   gap: var(--harmonium-spacing-sm);
+  box-sizing: border-box;
   width: 100%;
   padding: var(--harmonium-spacing-sm) var(--harmonium-spacing-md);
   background: none;
@@ -84,7 +85,7 @@
 
 .item[data-active] {
   background: color-mix(in srgb, var(--harmonium-color-brand-primary) 10%, transparent);
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
 }
 
 .item:focus-visible {

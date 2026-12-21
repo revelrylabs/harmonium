@@ -44,7 +44,7 @@
 .item[data-state='active'],
 .item[data-pressed] {
   background: var(--harmonium-color-surface);
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
   box-shadow: var(--harmonium-shadow-sm);
 }
 

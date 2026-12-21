@@ -78,7 +78,33 @@ defmodule Harmonium.ComponentsTest do
         ~H|<.hm_file_upload_placeholder class="x-consumer">Drop</.hm_file_upload_placeholder>|,
       hm_stat: ~H|<.hm_stat class="x-consumer">Stat</.hm_stat>|,
       hm_stat_label: ~H|<.hm_stat_label class="x-consumer">Revenue</.hm_stat_label>|,
-      hm_stat_value: ~H|<.hm_stat_value class="x-consumer">$1M</.hm_stat_value>|
+      hm_stat_value: ~H|<.hm_stat_value class="x-consumer">$1M</.hm_stat_value>|,
+      hm_app_shell: ~H|<.hm_app_shell class="x-consumer">Shell</.hm_app_shell>|,
+      hm_app_shell_header:
+        ~H|<.hm_app_shell_header class="x-consumer">Header</.hm_app_shell_header>|,
+      hm_app_shell_sidebar:
+        ~H|<.hm_app_shell_sidebar class="x-consumer">Sidebar</.hm_app_shell_sidebar>|,
+      hm_app_shell_main: ~H|<.hm_app_shell_main class="x-consumer">Main</.hm_app_shell_main>|,
+      hm_app_shell_footer:
+        ~H|<.hm_app_shell_footer class="x-consumer">Footer</.hm_app_shell_footer>|,
+      hm_app_shell_menu_button: ~H|<.hm_app_shell_menu_button class="x-consumer" />|,
+      hm_top_bar: ~H|<.hm_top_bar class="x-consumer">Top</.hm_top_bar>|,
+      hm_top_bar_section:
+        ~H|<.hm_top_bar_section class="x-consumer">Section</.hm_top_bar_section>|,
+      hm_sidebar: ~H|<.hm_sidebar class="x-consumer">Nav</.hm_sidebar>|,
+      hm_sidebar_section:
+        ~H|<.hm_sidebar_section class="x-consumer" label="Admin">Items</.hm_sidebar_section>|,
+      hm_sidebar_item:
+        ~H|<.hm_sidebar_item class="x-consumer" href="/users">Users</.hm_sidebar_item>|,
+      hm_menu: ~H"""
+      <.hm_menu id="m" class="x-consumer">
+        <:trigger>Actions</:trigger>
+        Items
+      </.hm_menu>
+      """,
+      hm_menu_item: ~H|<.hm_menu_item class="x-consumer">Rename</.hm_menu_item>|,
+      hm_menu_label: ~H|<.hm_menu_label class="x-consumer">Project</.hm_menu_label>|,
+      hm_menu_separator: ~H|<.hm_menu_separator class="x-consumer" />|
     ]
     |> Enum.map(fn {name, rendered} -> {name, rendered_to_string(rendered)} end)
   end
@@ -737,6 +763,355 @@ defmodule Harmonium.ComponentsTest do
              |> LazyHTML.text()
              |> String.trim() ==
                "Done"
+    end
+  end
+
+  describe "app shell, top bar and sidebar" do
+    defp ignored_attrs(html, selector) do
+      [mounted] = html |> LazyHTML.query(selector) |> LazyHTML.attribute("phx-mounted")
+      [["ignore_attrs", %{"attrs" => attrs}]] = JSON.decode!(mounted)
+      attrs
+    end
+
+    test "renders the Dispatch layout with React's markup" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_app_shell>
+          <.hm_app_shell_header>
+            <.hm_top_bar tag="div">
+              <.hm_top_bar_section>
+                <.hm_app_shell_menu_button />
+                <strong>Dispatch</strong>
+              </.hm_top_bar_section>
+              <.hm_top_bar_section align="right">
+                <.link navigate="/supply-requests">Supply requests</.link>
+                <.link navigate="/flights">Flights</.link>
+                <.link href="/users/log_out" method="delete">Sign out</.link>
+              </.hm_top_bar_section>
+            </.hm_top_bar>
+          </.hm_app_shell_header>
+          <.hm_app_shell_sidebar>
+            <.hm_sidebar aria-label="Main">
+              <.hm_sidebar_section label="Admin">
+                <.hm_sidebar_item navigate="/admin/users" active>Users</.hm_sidebar_item>
+                <.hm_sidebar_item navigate="/admin/flights">Flight list</.hm_sidebar_item>
+              </.hm_sidebar_section>
+            </.hm_sidebar>
+          </.hm_app_shell_sidebar>
+          <.hm_app_shell_main>Users</.hm_app_shell_main>
+          <.hm_app_shell_footer>© 2026</.hm_app_shell_footer>
+        </.hm_app_shell>
+        """)
+
+      assert html_attr(html, "hm-app-shell", "style") == "display: contents"
+      assert count(html, "hm-app-shell > div.hm-app-shell") == 1
+      assert html_attr(html, ".hm-app-shell", "data-sidebar-collapsed") == nil
+      assert ignored_attrs(html, ".hm-app-shell") == ["data-sidebar-open"]
+
+      # One banner: the shell's <header>, with the top bar as a <div> inside.
+      assert count(html, "header") == 1
+      assert count(html, "header.hm-app-shell-header > div.hm-top-bar > .hm-top-bar-inner") == 1
+
+      assert html |> LazyHTML.query(".hm-top-bar-section") |> LazyHTML.attribute("data-align") ==
+               ["left", "right"]
+
+      assert html
+             |> LazyHTML.query(".hm-top-bar-section[data-align=right] a")
+             |> Enum.map(&String.trim(LazyHTML.text(&1))) ==
+               ["Supply requests", "Flights", "Sign out"]
+
+      # The backdrop sits before the aside, both grid children of the shell.
+      assert count(html, ".hm-app-shell > .hm-app-shell-backdrop + aside.hm-app-shell-sidebar") ==
+               1
+
+      assert count(html, "main.hm-app-shell-main") == 1
+      assert count(html, "footer.hm-app-shell-footer") == 1
+
+      assert html_attr(html, "nav.hm-sidebar", "aria-label") == "Main"
+      assert html_attr(html, "nav.hm-sidebar", "data-width") == "md"
+    end
+
+    test "hm_app_shell marks a collapsed sidebar" do
+      assigns = %{}
+      html = parse(~H|<.hm_app_shell sidebar_collapsed>Shell</.hm_app_shell>|)
+      assert html_attr(html, ".hm-app-shell", "data-sidebar-collapsed") == ""
+    end
+
+    test "hm_app_shell_sidebar keeps the drawer state across LiveView patches" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_app_shell_sidebar id="nav-drawer" aria-label="Site">Nav</.hm_app_shell_sidebar>
+        """)
+
+      assert html_attr(html, "aside", "id") == "nav-drawer"
+      assert html_attr(html, "aside", "aria-label") == "Site"
+      # Not a dialog until the script opens it as a drawer.
+      assert html_attr(html, "aside", "role") == nil
+
+      assert ignored_attrs(html, "aside") ==
+               ~w(data-open data-starting-style data-ending-style role aria-modal aria-label)
+
+      assert ignored_attrs(html, ".hm-app-shell-backdrop") ==
+               ~w(data-open data-starting-style data-ending-style)
+    end
+
+    test "hm_app_shell_menu_button controls the sidebar and is named Menu" do
+      assigns = %{}
+      html = parse(~H|<.hm_app_shell_menu_button />|)
+      button = "button.hm-app-shell-menu-button"
+
+      assert html_attr(html, button, "type") == "button"
+      assert html_attr(html, button, "aria-label") == "Menu"
+      assert html_attr(html, button, "aria-haspopup") == "dialog"
+      assert html_attr(html, button, "aria-expanded") == "false"
+      assert html_attr(html, button, "aria-controls") == "app-shell-sidebar"
+      assert html_attr(html, "#{button} svg", "aria-hidden") == "true"
+      assert ignored_attrs(html, button) == ["aria-expanded", "data-popup-open"]
+    end
+
+    test "hm_app_shell_menu_button takes content, a label and another sidebar id" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_app_shell_menu_button controls="nav-drawer">Browse</.hm_app_shell_menu_button>
+        <.hm_app_shell_menu_button id="b2" aria-label="Open navigation" />
+        """)
+
+      assert html_attr(html, "button:not(#b2)", "aria-label") == nil
+      assert html_attr(html, "button:not(#b2)", "aria-controls") == "nav-drawer"
+
+      assert html |> LazyHTML.query("button:not(#b2)") |> LazyHTML.text() |> String.trim() ==
+               "Browse"
+
+      assert html_attr(html, "#b2", "aria-label") == "Open navigation"
+    end
+
+    test "hm_top_bar is a header by default and can be fixed" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_top_bar fixed>
+          <.hm_top_bar_section align="center">Dispatch</.hm_top_bar_section>
+        </.hm_top_bar>
+        """)
+
+      assert html_attr(html, "header.hm-top-bar", "data-fixed") == ""
+      assert html_attr(html, ".hm-top-bar-inner > .hm-top-bar-section", "data-align") == "center"
+    end
+
+    test "hm_sidebar can be collapsed and sized" do
+      assigns = %{}
+      html = parse(~H|<.hm_sidebar collapsed width="lg">Nav</.hm_sidebar>|)
+      assert html_attr(html, "nav.hm-sidebar", "data-collapsed") == ""
+      assert html_attr(html, "nav.hm-sidebar", "data-width") == "lg"
+      assert html_attr(html, "hm-sidebar", "style") == "display: contents"
+    end
+
+    test "hm_sidebar_section is a group named by its label" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_sidebar_section label="Admin tools">A</.hm_sidebar_section>
+        <.hm_sidebar_section id="ops" label="Admin tools">B</.hm_sidebar_section>
+        <.hm_sidebar_section>C</.hm_sidebar_section>
+        """)
+
+      [first, second, third] = LazyHTML.query(html, ".hm-sidebar-section") |> Enum.to_list()
+
+      assert LazyHTML.attribute(first, "role") == ["group"]
+      assert LazyHTML.attribute(first, "aria-labelledby") == ["sidebar-section-admin-tools-label"]
+
+      assert html_attr(html, "#sidebar-section-admin-tools-label", "class") ==
+               "hm-sidebar-section-label"
+
+      assert LazyHTML.attribute(second, "aria-labelledby") == ["ops-label"]
+      assert html |> LazyHTML.query("#ops-label") |> LazyHTML.text() == "Admin tools"
+
+      assert LazyHTML.attribute(third, "role") == []
+      assert count(third, ".hm-sidebar-section-label") == 0
+    end
+
+    test "hm_sidebar_item marks the current page and links with LiveView navigation" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_sidebar_item navigate="/admin/users" active>
+          <:icon><svg id="users-icon"></svg></:icon>
+          Users
+        </.hm_sidebar_item>
+        <.hm_sidebar_item patch="/admin/flights" replace>Flight list</.hm_sidebar_item>
+        <.hm_sidebar_item href="https://example.com" target="_blank">Docs</.hm_sidebar_item>
+        <.hm_sidebar_item phx-click="refresh">Refresh</.hm_sidebar_item>
+        """)
+
+      users = "a[href='/admin/users']"
+      assert html_attr(html, users, "class") == "hm-sidebar-item"
+      assert html_attr(html, users, "aria-current") == "page"
+      assert html_attr(html, users, "data-active") == ""
+      assert html_attr(html, users, "data-phx-link") == "redirect"
+      assert html_attr(html, "#{users} > .hm-sidebar-item-icon", "aria-hidden") == "true"
+      assert count(html, "#{users} > .hm-sidebar-item-icon > #users-icon") == 1
+
+      assert html
+             |> LazyHTML.query("#{users} > .hm-sidebar-item-label")
+             |> LazyHTML.text()
+             |> String.trim() == "Users"
+
+      flights = "a[href='/admin/flights']"
+      assert html_attr(html, flights, "data-phx-link") == "patch"
+      assert html_attr(html, flights, "data-phx-link-state") == "replace"
+      assert html_attr(html, flights, "aria-current") == nil
+      assert html_attr(html, flights, "data-active") == nil
+      assert count(html, "#{flights} .hm-sidebar-item-icon") == 0
+
+      assert html_attr(html, "a[href='https://example.com']", "target") == "_blank"
+      assert html_attr(html, "a[href='https://example.com']", "data-phx-link") == nil
+
+      assert html_attr(html, "button.hm-sidebar-item", "type") == "button"
+      assert html_attr(html, "button.hm-sidebar-item", "phx-click") == "refresh"
+    end
+
+    test "a disabled hm_sidebar_item can't be followed or clicked" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_sidebar_item navigate="/settings" disabled>Settings</.hm_sidebar_item>
+        <.hm_sidebar_item disabled>Refresh</.hm_sidebar_item>
+        """)
+
+      assert html_attr(html, "a.hm-sidebar-item", "href") == nil
+      assert html_attr(html, "a.hm-sidebar-item", "data-phx-link") == nil
+      assert html_attr(html, "a.hm-sidebar-item", "aria-disabled") == "true"
+      assert html_attr(html, "button.hm-sidebar-item", "disabled") == ""
+    end
+  end
+
+  describe "menu" do
+    test "hm_menu renders a menu button linked to a hidden, positioned menu" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_menu id="user-menu" side="top" data-test="root">
+          <:trigger variant="ghost" size="sm" class="x-trigger" aria-label="Account">DB</:trigger>
+          <.hm_menu_label>Account</.hm_menu_label>
+          <.hm_menu_item navigate="/profile">Profile</.hm_menu_item>
+          <.hm_menu_separator />
+          <.hm_menu_item phx-click="sign_out" variant="danger">Sign out</.hm_menu_item>
+        </.hm_menu>
+        """)
+
+      assert html_attr(html, "hm-menu", "side") == "top"
+      assert html_attr(html, "hm-menu", "style") == "display: contents"
+
+      trigger = "hm-menu > button"
+      assert html_attr(html, trigger, "id") == "user-menu-trigger"
+      assert html_attr(html, trigger, "type") == "button"
+      assert html_attr(html, trigger, "class") == "hm-button x-trigger"
+      assert html_attr(html, trigger, "data-variant") == "ghost"
+      assert html_attr(html, trigger, "data-size") == "sm"
+      assert html_attr(html, trigger, "aria-label") == "Account"
+      assert html_attr(html, trigger, "aria-haspopup") == "menu"
+      assert html_attr(html, trigger, "aria-expanded") == "false"
+      assert html_attr(html, trigger, "aria-controls") == "user-menu"
+      assert ignored_attrs(html, trigger) == ["aria-expanded", "data-popup-open"]
+
+      positioner = "hm-menu > .hm-menu-positioner"
+      assert html_attr(html, positioner, "hidden") == ""
+      assert html_attr(html, positioner, "data-side") == "top"
+      assert html_attr(html, positioner, "role") == "presentation"
+      assert ignored_attrs(html, positioner) == ["hidden", "style", "data-side", "data-open"]
+
+      menu = "#{positioner} > .hm-menu"
+      assert html_attr(html, menu, "id") == "user-menu"
+      assert html_attr(html, menu, "role") == "menu"
+      assert html_attr(html, menu, "tabindex") == "-1"
+      assert html_attr(html, menu, "data-side") == "top"
+      assert html_attr(html, menu, "aria-labelledby") == "user-menu-trigger"
+      assert html_attr(html, menu, "data-test") == "root"
+      assert ignored_attrs(html, menu) == ["data-side", "data-open"]
+
+      assert html_attr(html, "#{menu} > .hm-menu-label", "role") == nil
+      assert html_attr(html, "#{menu} > .hm-menu-separator", "role") == "separator"
+      assert count(html, "#{menu} > [role=menuitem]") == 2
+    end
+
+    test "hm_menu defaults to an outline trigger on the bottom" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_menu id="m"><:trigger>Actions</:trigger>Items</.hm_menu>
+        """)
+
+      assert html_attr(html, "hm-menu", "side") == "bottom"
+      assert html_attr(html, "#m-trigger", "data-variant") == "outline"
+      assert html_attr(html, "#m-trigger", "data-size") == "md"
+    end
+
+    test "hm_menu without a trigger renders inline" do
+      assigns = %{}
+      html = parse(~H|<.hm_menu class="x">
+  <.hm_menu_item>Rename</.hm_menu_item>
+</.hm_menu>|)
+
+      assert count(html, "hm-menu > div.hm-menu.x[role=menu] > [role=menuitem]") == 1
+      assert count(html, "[aria-haspopup], .hm-menu-positioner") == 0
+    end
+
+    test "hm_menu needs an id with a trigger" do
+      assigns = %{}
+
+      assert_raise ArgumentError, ~r/needs an id/, fn ->
+        rendered_to_string(~H|<.hm_menu><:trigger>Actions</:trigger>Items</.hm_menu>|)
+      end
+    end
+
+    test "hm_menu_item renders buttons and links with menuitem roles" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_menu_item phx-click="rename">Rename</.hm_menu_item>
+        <.hm_menu_item variant="danger" disabled>Delete</.hm_menu_item>
+        <.hm_menu_item navigate="/profile">Profile</.hm_menu_item>
+        <.hm_menu_item patch="/?tab=2">Tab</.hm_menu_item>
+        <.hm_menu_item href="/users/log_out" method="delete">Sign out</.hm_menu_item>
+        <.hm_menu_item navigate="/billing" disabled>Billing</.hm_menu_item>
+        """)
+
+      assert html |> LazyHTML.query("[role=menuitem]") |> LazyHTML.attribute("class") ==
+               List.duplicate("hm-menu-item", 6)
+
+      assert html |> LazyHTML.query("[role=menuitem]") |> LazyHTML.attribute("data-variant") ==
+               ~w(default danger default default default default)
+
+      assert html_attr(html, "button[phx-click=rename]", "type") == "button"
+      assert html_attr(html, "button[phx-click=rename]", "disabled") == nil
+
+      assert html_attr(html, "button[data-variant=danger]", "disabled") == ""
+      assert html_attr(html, "button[data-variant=danger]", "data-disabled") == ""
+
+      assert html_attr(html, "a[href='/profile']", "data-phx-link") == "redirect"
+      assert html_attr(html, "a[href='/?tab=2']", "data-phx-link") == "patch"
+      assert html_attr(html, "a[href='/users/log_out']", "data-method") == "delete"
+
+      billing = "a:not([href])"
+      assert html_attr(html, billing, "aria-disabled") == "true"
+      assert html_attr(html, billing, "data-disabled") == ""
+
+      for item <- LazyHTML.query(html, "[role=menuitem]") do
+        assert ignored_attrs(item, "*") == ["tabindex", "data-highlighted"]
+      end
     end
   end
 

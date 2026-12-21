@@ -2,8 +2,9 @@
 
 CSS design system for Phoenix and LiveView. Design tokens, layout primitives,
 component styles and Phoenix function components. Most components need no
-JavaScript; the interactive ones (dialog, drawer, popover, tooltip, toast) use
-one small, dependency-free script that ships in this package.
+JavaScript; the interactive ones (dialog, drawer, popover, tooltip, toast,
+menu and the app shell's phone drawer) use one small, dependency-free script
+that ships in this package.
 
 This is the Elixir/Hex companion to the [Harmonium npm package](https://www.npmjs.com/package/harmonium).
 Same design tokens, same CSS classes, same `data-*` attribute conventions.
@@ -194,11 +195,63 @@ button runs `on_dismiss`, and so does the timeout:
 </.hm_toast_container>
 ```
 
+### App shell, navigation and menus
+
+`hm_app_shell` lays out a page with a header, sidebar, main area and footer.
+Below 768px the sidebar becomes a drawer that `hm_app_shell_menu_button`
+opens. Sidebar items and menu items take `navigate`, `patch` or `href` (they
+render `Phoenix.Component.link/1`) or, without one, are buttons for
+`phx-click`. `active` marks the current page with `aria-current="page"`:
+
+```heex
+<.hm_app_shell>
+  <.hm_app_shell_header>
+    <.hm_top_bar as="div">
+      <.hm_top_bar_section>
+        <.hm_app_shell_menu_button />
+        <strong>Dispatch</strong>
+      </.hm_top_bar_section>
+      <.hm_top_bar_section align="right">
+        <.link navigate={~p"/supply-requests"}>Supply requests</.link>
+        <.link navigate={~p"/flights"}>Flights</.link>
+        <.link href={~p"/users/log_out"} method="delete">Sign out</.link>
+        <.hm_menu id="user-menu">
+          <:trigger variant="ghost">Dana Broussard</:trigger>
+          <.hm_menu_item navigate={~p"/profile"}>Profile</.hm_menu_item>
+          <.hm_menu_separator />
+          <.hm_menu_item href={~p"/users/log_out"} method="delete">Sign out</.hm_menu_item>
+        </.hm_menu>
+      </.hm_top_bar_section>
+    </.hm_top_bar>
+  </.hm_app_shell_header>
+  <.hm_app_shell_sidebar>
+    <.hm_sidebar aria-label="Main">
+      <.hm_sidebar_section label="Admin">
+        <.hm_sidebar_item navigate={~p"/admin/users"} active={@page == :users}>
+          Users
+        </.hm_sidebar_item>
+        <.hm_sidebar_item navigate={~p"/admin/flights"} active={@page == :flights}>
+          Flight list
+        </.hm_sidebar_item>
+      </.hm_sidebar_section>
+    </.hm_sidebar>
+  </.hm_app_shell_sidebar>
+  <.hm_app_shell_main>{@inner_content}</.hm_app_shell_main>
+</.hm_app_shell>
+```
+
+The top bar takes `as="div"` inside `hm_app_shell_header`, which is already
+the page's `<header>` banner. `sidebar_collapsed` on the shell and
+`collapsed` on the sidebar narrow it to an icon rail (give items an `:icon`
+slot); the phone drawer always shows full labels. A menu without a
+`trigger` slot renders inline.
+
 ## Interactive components
 
-Dialog, drawer, popover, tooltip and toast need a little browser behavior:
-focus management, Escape and outside-click dismissal, positioning that keeps
-popups on screen, and toast timers. It ships in this package as one
+Dialog, drawer, popover, tooltip, toast, menu and the app shell's phone
+drawer need a little browser behavior: focus management, Escape and
+outside-click dismissal, keyboard navigation, positioning that keeps popups
+on screen, and toast timers. It ships in this package as one
 dependency-free ES module, `priv/static/harmonium.js`, with no build step.
 Add it once.
 
@@ -215,7 +268,7 @@ root layout:
 <script type="module" src="/vendor/harmonium.js"></script>
 ```
 
-Loading it twice is harmless. It defines four custom elements, which the
+Loading it twice is harmless. It defines seven custom elements, which the
 components render around their markup with `display: contents` (so layout is
 the same with or without the script), and attaches behavior whenever they
 appear, in controller-rendered pages and in LiveView, including markup that
@@ -227,6 +280,9 @@ LiveView patches in later:
 | `<hm-popover>` | `hm_popover` | Trigger toggles it; Escape, an outside click or focus leaving closes it and returns focus to the trigger; positioned on `side`, flipping and staying 8px inside the viewport |
 | `<hm-tooltip>` | `hm_tooltip` | Shows on hover (after `delay`) and keyboard focus, hides on blur, Escape and when the pointer leaves the trigger and the tooltip; `aria-describedby` on the trigger; positioned like the popover |
 | `<hm-toast>` | `hm_toast` | Dismisses after `duration`, pausing on hover, focus and hidden tabs; F6 moves focus to the toasts |
+| `<hm-menu>` | `hm_menu` | Menu button pattern: Enter, Space or ArrowDown open on the first item (ArrowUp on the last); arrow keys wrap, Home/End, typeahead, disabled items skipped; Enter or Space clicks the item (so `phx-click` and links run) and closes; Escape or an outside click close and return focus to the trigger, Tab closes and moves on; positioned like the popover |
+| `<hm-app-shell>` | `hm_app_shell` | Below 768px the menu button opens the sidebar as a modal drawer (`role="dialog"`, named "Navigation" unless you give it an `aria-label`): focus moves in and stays, page scroll locks, a collapsed sidebar shows its labels; its close button, Escape, a backdrop click, choosing a sidebar item or widening past 768px close it and return focus to the menu button |
+| `<hm-sidebar>` | `hm_sidebar` | While `collapsed`, gives each item its label as a tooltip (`title`) |
 
 Whether a dialog or drawer is open stays with the server: Escape and an
 outside click run `on_close` once, and it closes when `open` turns false. When
@@ -235,14 +291,18 @@ popover or tooltip in a dialog doesn't also close the dialog. A `JS` command in
 `on_close` needs an explicit `to` for its target.
 
 The open state the script sets (`hidden`, `aria-expanded`, `data-side`, the
-popup's position) is kept across LiveView re-renders with
-`phx-mounted={JS.ignore_attributes(...)}`, which needs LiveView 1.1 or later;
-an open popover stays open and keeps focus when the page around it updates.
+popup's position, the drawer's `data-open`) is kept across LiveView
+re-renders with `phx-mounted={JS.ignore_attributes(...)}`, which needs
+LiveView 1.1 or later; an open popover, menu or drawer stays open and keeps
+focus when the page around it updates. Following a sidebar item closes the
+drawer, and a page LiveView navigates to starts with it closed. On wider
+screens the layout is plain CSS, so nothing shifts when the script loads.
 
 Without the script, everything else still works: the other components are
 plain HTML and CSS. Dialogs and drawers still render, but only your own
 buttons close them, and focus isn't managed. Toasts still show and dismiss from
-their button, but don't time out. Popovers and tooltips stay closed.
+their button, but don't time out. Popovers, tooltips and
+dropdown menus stay closed, and on phones the app shell's sidebar stays hidden.
 
 See the `Harmonium.Components` docs for the full list of components and
 attributes.
@@ -282,6 +342,10 @@ Override CSS custom properties:
 | Spinner | `.hm-spinner` | `data-size` |
 | Separator | `.hm-separator` | `data-orientation`, `data-spacing` |
 | Avatar | `.hm-avatar` | `data-size` |
+| AppShell | `.hm-app-shell` (`-header`, `-sidebar`, `-main`, `-footer`, `-backdrop`, `-menu-button`, `-close-button`) | `data-sidebar-collapsed`, `data-sidebar-open`; `data-open` on the sidebar and backdrop |
+| TopBar | `.hm-top-bar` (`-inner`, `-section`) | `data-fixed`; `data-align` on sections |
+| Sidebar | `.hm-sidebar` (`-section`, `-section-label`, `-item`, `-item-icon`, `-item-label`) | `data-collapsed`, `data-width`; `data-active` on items |
+| Menu | `.hm-menu` (`-positioner`, `-item`, `-label`, `-separator`) | `data-side`; `data-variant`, `data-highlighted`, `data-disabled` on items |
 | Container | `.hm-container` | `data-size`, `data-padding` |
 
 ## License

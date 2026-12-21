@@ -23,7 +23,7 @@
 }
 
 .link {
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
   text-decoration: none;
   transition: color var(--harmonium-transition-duration-fast) ease;
 }

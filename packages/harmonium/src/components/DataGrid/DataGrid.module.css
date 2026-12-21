@@ -40,7 +40,7 @@
 }
 
 .sortButton:hover {
-  color: var(--harmonium-color-brand-primary);
+  color: var(--harmonium-color-text-accent);
 }
 
 .sortButton:focus-visible {
