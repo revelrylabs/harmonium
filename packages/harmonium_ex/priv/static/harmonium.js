@@ -12,6 +12,8 @@
 //   <hm-tooltip>  hm_tooltip: hover / focus, Escape, positioning
 //   <hm-toast>    hm_toast: auto-dismiss after `duration`, paused on hover/focus
 //   <hm-menu>     hm_menu: menu button pattern, arrow keys, typeahead, positioning
+//   <hm-combobox>, <hm-multi-select>  hm_combobox, hm_multi_select: server
+//                 search through LiveView, combobox keyboard pattern, tags
 //   <hm-app-shell> hm_app_shell: the sidebar drawer below 768px (focus trap,
 //                 Escape / backdrop / item click close, scroll lock)
 //   <hm-sidebar>  hm_sidebar: names a collapsed sidebar's items on hover
@@ -287,16 +289,23 @@ function viewportSize() {
 
 /**
  * Positions `positioner` (position: fixed) next to `anchor` on `side` and
- * keeps it there on scroll, resize and when either changes size. Sets `data-side` on the positioner and
- * its first child to the side actually used. Returns a cleanup function.
+ * keeps it there on scroll, resize and when either changes size. Sets
+ * `data-side` on the positioner and its first child to the side actually
+ * used. With `{matchWidth: true}` it also sets `--anchor-width` to the
+ * anchor's width, as Base UI does. Returns a cleanup function.
  */
-export function autoPosition(anchor, positioner, side) {
+export function autoPosition(anchor, positioner, side, {matchWidth} = {}) {
   const content = positioner.firstElementChild
   const update = () => {
     const style = positioner.style
     style.position = 'fixed'
     style.left = '0px'
     style.top = '0px'
+    if (matchWidth)
+      style.setProperty(
+        '--anchor-width',
+        `${anchor.getBoundingClientRect().width}px`,
+      )
     // Measure with the requested side's margin; flipping swaps it for the
     // same margin on the other side, so the size doesn't change.
     if (content) content.setAttribute('data-side', side)
@@ -930,6 +939,487 @@ class HmMenu extends HmElement {
 }
 
 // ---------------------------------------------------------------------------
+// Combobox and multi select
+// ---------------------------------------------------------------------------
+
+const OPTION = '[role="option"]'
+// LiveView marks an element it pushed an event from until the server replies.
+const PHX_REF = 'data-phx-ref-src'
+
+/**
+ * <hm-combobox debounce="300"> wraps hm_combobox and <hm-multi-select> wraps
+ * hm_multi_select: a text input (`role="combobox"`) whose results come from
+ * the server. Typing clicks the hidden `[data-hm-search]` button (whose
+ * `phx-click` is `on_search`) with the query as its value, after `debounce`
+ * ms; the list opens once LiveView has replied. Follows the WAI-ARIA
+ * combobox pattern as Base UI's Combobox does: the arrow keys move the
+ * highlight (`aria-activedescendant`, `data-highlighted`), Enter or a click
+ * chooses, Escape closes and then clears the typed text (never the
+ * selection), Tab closes; a multi select's tags are reached with the arrow
+ * keys. The chosen value goes into the `[data-hm-value]` input(s), which
+ * fire `input` and `change` so the form's `phx-change` runs; the text
+ * input's own events are stopped, so typing doesn't.
+ */
+class HmCombobox extends HmElement {
+  setup() {
+    const root = this.firstElementChild
+    const input = root && root.querySelector('[role="combobox"]')
+    const positioner = root && root.querySelector('[role="presentation"]')
+    const list = root && root.querySelector('[role="listbox"]')
+    if (!input || !positioner || !list) return
+    const multiple = this.localName === 'hm-multi-select'
+    const control = (multiple && input.parentElement) || input
+    const status = positioner.querySelector('[role="status"]')
+    const announcer = root.querySelector(':scope > [role="status"]')
+    const button = root.querySelector('[data-hm-search]')
+    const delay = Number(this.getAttribute('debounce'))
+    const debounce = Number.isFinite(delay) && delay >= 0 ? delay : 300
+    let highlighted = null
+    let closeOpen = null
+    let reposition = null
+
+    // Name the list after the input, unless the page named it.
+    if (!list.hasAttribute('aria-labelledby')) {
+      const name =
+        input.getAttribute('aria-label') ||
+        (input.labels && input.labels[0]?.textContent.trim())
+      if (name && list.getAttribute('aria-label') !== name)
+        list.setAttribute('aria-label', name)
+    }
+    let timer = null
+    let pending = false
+    let queued = false
+    let sent = null
+
+    const valueInput = () => root.querySelector(':scope > [data-hm-value]')
+    const tags = () =>
+      Array.from(control.querySelectorAll(':scope > .hm-multi-select-tag'))
+    const chosen = () =>
+      multiple
+        ? tags().map((tag) => tag.dataset.value)
+        : [valueInput()?.value].filter(Boolean)
+    const options = () =>
+      Array.from(list.querySelectorAll(OPTION)).filter((el) => !el.hidden)
+    const message = (name, label) =>
+      (root.dataset[name] || '%{label}').replace('%{label}', label)
+    const announce = (text) => {
+      if (announcer) announcer.textContent = text
+    }
+    const notify = (el) => {
+      if (!el) return
+      el.dispatchEvent(new Event('input', {bubbles: true}))
+      el.dispatchEvent(new Event('change', {bubbles: true}))
+    }
+
+    // Re-applies the highlight (by value, so it survives LiveView reusing
+    // option elements for new results), hides chosen options in a multi
+    // select and keeps the placeholder in step with the tags.
+    const sync = () => {
+      const values = chosen()
+      for (const option of list.querySelectorAll(OPTION)) {
+        if (multiple) {
+          const hide = values.includes(option.dataset.value)
+          if (option.hidden !== hide) option.hidden = hide
+        }
+      }
+      const current = options().find(
+        (option) => option.dataset.value === highlighted,
+      )
+      if (!current) highlighted = null
+      for (const option of list.querySelectorAll(OPTION)) {
+        const on = option === current
+        if (option.hasAttribute('data-highlighted') !== on)
+          option.toggleAttribute('data-highlighted', on)
+      }
+      if (current && closeOpen) {
+        if (input.getAttribute('aria-activedescendant') !== current.id)
+          input.setAttribute('aria-activedescendant', current.id)
+      } else if (input.hasAttribute('aria-activedescendant')) {
+        input.removeAttribute('aria-activedescendant')
+      }
+      if (multiple) {
+        // A toolbar while it has tags, as Base UI's Chips, so screen readers
+        // stay in focus mode for the arrow keys.
+        if (values.length && control.getAttribute('role') !== 'toolbar')
+          control.setAttribute('role', 'toolbar')
+        else if (!values.length && control.hasAttribute('role'))
+          control.removeAttribute('role')
+        const placeholder = values.length ? '' : input.dataset.placeholder
+        if (placeholder != null && input.placeholder !== placeholder)
+          input.placeholder = placeholder
+      }
+      return current
+    }
+
+    const highlight = (option, scroll) => {
+      highlighted = option ? option.dataset.value : null
+      const current = sync()
+      if (scroll && current && typeof current.scrollIntoView === 'function')
+        current.scrollIntoView({block: 'nearest'})
+    }
+
+    // Moves through the options; past either end the highlight goes back to
+    // the input, as Base UI's loopFocus does.
+    const move = (delta) => {
+      const items = options()
+      if (items.length === 0) return
+      const index = items.findIndex((el) => el.dataset.value === highlighted)
+      const next =
+        index === -1 ? (delta > 0 ? 0 : items.length - 1) : index + delta
+      highlight(items[next] || null, true)
+    }
+
+    // A live region inside the popup announces only changes made while it
+    // is shown, so set its text again after opening (as Base UI does).
+    const reannounce = () => {
+      const text = status && status.textContent
+      if (!text || !text.trim()) return
+      status.textContent = ''
+      setTimeout(() => {
+        if (status.textContent === '') status.textContent = text
+      })
+    }
+
+    const canOpen = () => options().length > 0 || input.value.trim() !== ''
+
+    const restoreText = () => {
+      if (input.value !== restingText()) input.value = restingText()
+    }
+
+    // `keepText` leaves what the user typed, e.g. when moving to a tag.
+    const close = (keepText) => {
+      if (!closeOpen) return keepText || restoreText()
+      closeOpen()
+      closeOpen = null
+      reposition = null
+      positioner.hidden = true
+      positioner.removeAttribute('data-open')
+      input.setAttribute('aria-expanded', 'false')
+      input.removeAttribute('data-popup-open')
+      highlighted = null
+      sync()
+      if (!keepText) restoreText()
+    }
+
+    const open = () => {
+      if (closeOpen || input.disabled) return
+      positioner.hidden = false
+      positioner.setAttribute('data-open', '')
+      input.setAttribute('aria-expanded', 'true')
+      input.setAttribute('data-popup-open', '')
+      const place = () =>
+        autoPosition(control, positioner, 'bottom', {matchWidth: true})
+      let stop = place()
+      reposition = () => {
+        stop()
+        stop = place()
+      }
+      const onPointerdown = (event) => {
+        if (!root.contains(event.target)) close()
+      }
+      document.addEventListener('pointerdown', onPointerdown, true)
+      closeOpen = () => {
+        stop()
+        document.removeEventListener('pointerdown', onPointerdown, true)
+      }
+      sync()
+      reannounce()
+    }
+
+    const setValue = (value, label) => {
+      const hidden = valueInput()
+      if (hidden) {
+        hidden.value = value
+        hidden.setAttribute('value', value)
+      }
+      input.defaultValue = label
+      input.value = label
+      for (const option of list.querySelectorAll(OPTION)) {
+        const on = value !== '' && option.dataset.value === value
+        option.setAttribute('aria-selected', String(on))
+        option.toggleAttribute('data-selected', on)
+      }
+      notify(hidden)
+    }
+
+    const addTag = (value, label) => {
+      const sentinel = valueInput()
+      const tag = document.createElement('span')
+      tag.className = 'hm-multi-select-tag'
+      tag.dataset.value = value
+      tag.tabIndex = -1
+      const remove = document.createElement('button')
+      remove.type = 'button'
+      remove.className = 'hm-multi-select-tag-remove'
+      remove.tabIndex = -1
+      remove.setAttribute(
+        'aria-label',
+        `${root.dataset.removeLabel || 'Remove'} ${label}`,
+      )
+      remove.textContent = '\u00d7'
+      tag.append(label, remove)
+      let hidden = null
+      if (sentinel) {
+        hidden = sentinel.cloneNode(false)
+        hidden.value = value
+        hidden.setAttribute('value', value)
+        tag.append(hidden)
+      }
+      input.before(tag)
+      notify(hidden)
+    }
+
+    const tagLabel = (tag) =>
+      Array.from(tag.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join('')
+        .trim()
+
+    const removeTag = (tag) => {
+      const label = tagLabel(tag)
+      tag.remove()
+      notify(valueInput())
+      sync()
+      if (reposition) reposition()
+      announce(message('removedText', label))
+    }
+
+    const choose = (option) => {
+      const value = option.dataset.value
+      const label = option.textContent.trim()
+      if (multiple) {
+        if (!chosen().includes(value)) addTag(value, label)
+        input.value = ''
+        highlighted = null
+        sync()
+        if (reposition) reposition()
+      } else {
+        setValue(value, label)
+        close()
+      }
+      announce(message('selectedText', label))
+    }
+
+    // The text the input shows when nothing is typed: a combobox's chosen
+    // label, or nothing in a multi select.
+    const restingText = () => (multiple ? '' : input.defaultValue)
+
+    // Searching. A click on a button LiveView is still waiting on is
+    // dropped, so a query typed meanwhile is sent once the reply arrives.
+    const settle = () => {
+      pending = false
+      if (queued) return send()
+      if (timer || input.value !== sent) return
+      if (document.activeElement === input && input.value.trim() !== '') open()
+    }
+    const send = () => {
+      timer = null
+      if (button.hasAttribute(PHX_REF)) {
+        queued = true
+        return
+      }
+      queued = false
+      pending = true
+      sent = input.value
+      button.value = sent
+      button.click()
+      if (!button.hasAttribute(PHX_REF)) settle()
+    }
+    const search = () => {
+      clearTimeout(timer)
+      timer = null
+      if (!button) {
+        if (input.value.trim() !== '') open()
+        return
+      }
+      timer = setTimeout(send, debounce)
+    }
+    if (button) {
+      const observer = new MutationObserver(() => {
+        if ((pending || queued) && !button.hasAttribute(PHX_REF)) settle()
+      })
+      observer.observe(button, {attributes: true, attributeFilter: [PHX_REF]})
+      this.onCleanup(() => observer.disconnect())
+    }
+    this.onCleanup(() => clearTimeout(timer))
+
+    // The text input only searches: keep its events from the form, so they
+    // don't run its phx-change.
+    for (const type of ['input', 'change']) {
+      this.listen(root, type, (event) => {
+        if (event.target === input) event.stopPropagation()
+      })
+    }
+
+    this.listen(input, 'input', () => {
+      highlighted = null
+      sync()
+      if (!multiple && input.value === '' && chosen().length) setValue('', '')
+      search()
+    })
+
+    this.listen(input, 'keydown', (event) => {
+      if (input.disabled) return
+      if (event.key === 'Tab') return close()
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+        return
+      switch (event.key) {
+        case 'ArrowDown':
+        case 'ArrowUp': {
+          event.preventDefault()
+          const delta = event.key === 'ArrowDown' ? 1 : -1
+          if (closeOpen) return move(delta)
+          if (!canOpen()) return
+          open()
+          const items = options()
+          const selected = items.find(
+            (el) => el.getAttribute('aria-selected') === 'true',
+          )
+          highlight(selected || (delta > 0 ? items[0] : items.at(-1)), true)
+          return
+        }
+        case 'Enter': {
+          const current = closeOpen && sync()
+          if (!current) return
+          event.preventDefault()
+          choose(current)
+          return
+        }
+        // The first Escape closes the list (a combobox shows its chosen
+        // label again); with the list closed, Escape clears only the typed
+        // text. Neither removes the selection. With nothing to do, Escape
+        // bubbles (e.g. to close an enclosing dialog).
+        case 'Escape':
+          if (!closeOpen && input.value === restingText()) return
+          event.preventDefault()
+          event.stopPropagation()
+          clearTimeout(timer)
+          timer = null
+          close()
+          return
+        case 'ArrowLeft':
+          if (
+            multiple &&
+            tags().length &&
+            input.selectionStart === 0 &&
+            input.selectionEnd === 0
+          ) {
+            event.preventDefault()
+            close(true)
+            tags().at(-1).focus()
+          }
+          return
+        case 'Backspace':
+          if (multiple && input.value === '' && tags().length) {
+            event.preventDefault()
+            removeTag(tags().at(-1))
+          }
+      }
+    })
+
+    this.listen(input, 'click', () => {
+      if (!closeOpen && canOpen()) open()
+    })
+
+    // Focus stays in the input while the pointer picks an option.
+    this.listen(list, 'pointerdown', (event) => event.preventDefault())
+    this.listen(list, 'click', (event) => {
+      const option = event.target.closest(OPTION)
+      if (option && !option.hidden) choose(option)
+    })
+    this.listen(list, 'pointermove', (event) => {
+      const option = event.target.closest(OPTION)
+      if (option && option.dataset.value !== highlighted) highlight(option)
+    })
+
+    this.listen(root, 'focusout', (event) => {
+      if (event.relatedTarget && !root.contains(event.relatedTarget)) close()
+    })
+
+    if (multiple) {
+      this.listen(root, 'click', (event) => {
+        const remove = event.target.closest('.hm-multi-select-tag-remove')
+        if (!remove || remove.disabled || !control.contains(remove)) return
+        removeTag(remove.closest('.hm-multi-select-tag'))
+        input.focus()
+      })
+      // Tags are reached with the arrow keys from the input, as in Base UI,
+      // so the field is one Tab stop.
+      this.listen(control, 'keydown', (event) => {
+        const tag = event.target.closest('.hm-multi-select-tag')
+        if (!tag || input.disabled) return
+        if (event.ctrlKey || event.metaKey || event.altKey) return
+        const all = tags()
+        const index = all.indexOf(tag)
+        switch (event.key) {
+          case 'ArrowLeft':
+            event.preventDefault()
+            all[Math.max(index - 1, 0)].focus()
+            return
+          case 'ArrowRight':
+            event.preventDefault()
+            if (index < all.length - 1) all[index + 1].focus()
+            else input.focus()
+            return
+          case 'Backspace':
+          case 'Delete': {
+            event.preventDefault()
+            removeTag(tag)
+            const rest = tags()
+            const next = rest[Math.min(index, rest.length - 1)]
+            if (next) next.focus()
+            else input.focus()
+            return
+          }
+          case 'Enter':
+          case ' ':
+            event.preventDefault()
+            input.focus()
+            return
+          case 'ArrowDown':
+          case 'ArrowUp':
+            event.preventDefault()
+            input.focus()
+            if (canOpen()) open()
+            return
+          default:
+            // Typing goes to the input.
+            if (event.key.length === 1) input.focus()
+        }
+      })
+      // A press on the control's empty space focuses the input.
+      this.listen(control, 'pointerdown', (event) => {
+        if (event.target !== control || input.disabled) return
+        event.preventDefault()
+        input.focus()
+      })
+    }
+
+    // New results, tags or status from the server.
+    const observer = new MutationObserver(() => {
+      sync()
+      if (reposition) reposition()
+    })
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-value'],
+    })
+    this.onCleanup(() => observer.disconnect())
+    this.onCleanup(() => {
+      if (closeOpen) closeOpen()
+      closeOpen = null
+    })
+    sync()
+  }
+}
+
+class HmMultiSelect extends HmCombobox {}
+
+// ---------------------------------------------------------------------------
 // App shell
 // ---------------------------------------------------------------------------
 
@@ -1148,6 +1638,8 @@ const elements = {
   'hm-tooltip': HmTooltip,
   'hm-toast': HmToast,
   'hm-menu': HmMenu,
+  'hm-combobox': HmCombobox,
+  'hm-multi-select': HmMultiSelect,
   'hm-app-shell': HmAppShell,
   'hm-sidebar': HmSidebar,
 }

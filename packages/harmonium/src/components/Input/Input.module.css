@@ -1,5 +1,6 @@
 .root {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   font-family: inherit;
   border: 1px solid var(--harmonium-color-border);

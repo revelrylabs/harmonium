@@ -125,6 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  box-sizing: border-box;
   width: 100%;
   padding: var(--harmonium-spacing-sm) var(--harmonium-spacing-md);
   background: none;
@@ -833,6 +834,7 @@ a.hm-button[aria-disabled='true'] {
 }
 
 .hm-combobox-input {
+  box-sizing: border-box;
   width: 100%;
   padding: var(--harmonium-spacing-sm);
   font-family: inherit;
@@ -1190,6 +1192,7 @@ a.hm-button[aria-disabled='true'] {
 /* === DatePicker === */
 .hm-date-picker {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   font-family: inherit;
   border: 1px solid var(--harmonium-color-border);
@@ -1717,6 +1720,7 @@ a.hm-button[aria-disabled='true'] {
 /* === Input === */
 .hm-input {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   font-family: inherit;
   border: 1px solid var(--harmonium-color-border);
@@ -1998,6 +2002,31 @@ a.hm-button[aria-disabled='true'] {
 
 .hm-multi-select-positioner .hm-multi-select-list {
   position: static;
+}
+
+/*
+ * Status message (no matches, loading) for the plain-HTML and Phoenix
+ * MultiSelect, which search on the server. React's MultiSelect hides its
+ * popup when nothing matches instead. It is a live region, so it stays
+ * rendered and collapses while blank.
+ */
+.hm-multi-select-empty {
+  margin: var(--harmonium-spacing-xs) 0 0;
+  padding: var(--harmonium-spacing-md);
+  background: var(--harmonium-color-surface-raised);
+  border: 1px solid var(--harmonium-color-border);
+  border-radius: var(--harmonium-radius-md);
+  box-shadow: var(--harmonium-shadow-lg);
+  font-size: var(--harmonium-font-size-sm);
+  color: var(--harmonium-color-text-muted);
+  text-align: center;
+}
+
+.hm-multi-select-empty:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2518,6 +2547,7 @@ a.hm-button[aria-disabled='true'] {
 /* === Select === */
 .hm-select {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   font-family: inherit;
   border: 1px solid var(--harmonium-color-border);
@@ -3608,6 +3638,7 @@ a.hm-button[aria-disabled='true'] {
 /* === Textarea === */
 .hm-textarea {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-height: 80px;
   padding: var(--harmonium-spacing-sm);
@@ -3653,6 +3684,7 @@ a.hm-button[aria-disabled='true'] {
 /* === TimePicker === */
 .hm-time-picker {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   font-family: inherit;
   border: 1px solid var(--harmonium-color-border);

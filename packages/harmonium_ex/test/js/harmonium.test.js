@@ -1241,6 +1241,583 @@ describe('<hm-sidebar>', () => {
   })
 })
 
+const airportOptions = (options, selected = '') =>
+  options
+    .map(
+      ([label, value], index) => `
+        <li id="dep-option-${index}" class="hm-combobox-option" role="option"
+          data-value="${value}" aria-selected="${value === selected}">${label}</li>`,
+    )
+    .join('')
+
+const comboboxHtml = ({value = '', label = '', options = []} = {}) => `
+  <form id="flight-form">
+    <label for="dep">Departure</label>
+    <hm-combobox debounce="300" style="display: contents">
+      <div class="hm-combobox" data-selected-text="%{label}, selected">
+        <input type="text" id="dep" class="hm-combobox-input" value="${label}"
+          role="combobox" aria-expanded="false" aria-haspopup="listbox"
+          aria-controls="dep-listbox" aria-autocomplete="list" autocomplete="off" />
+        <input type="text" hidden name="flight[departure]" value="${value}" data-hm-value />
+        <button type="button" hidden tabindex="-1" data-hm-search phx-click="search"></button>
+        <div class="hm-combobox-positioner" role="presentation" data-side="bottom" hidden>
+          <div class="hm-combobox-popup" role="presentation">
+            <div class="hm-combobox-empty" id="dep-status" role="status" aria-live="polite" aria-atomic="true"></div>
+            <ul class="hm-combobox-list" id="dep-listbox" role="listbox">${airportOptions(options, value)}</ul>
+          </div>
+        </div>
+        <span id="dep-announce" role="status"></span>
+      </div>
+    </hm-combobox>
+  </form>`
+
+const AIRPORTS = [
+  ['KLFT – Lafayette Regional', 'KLFT'],
+  ['KMSY – Louis Armstrong New Orleans', 'KMSY'],
+  ['KBTR – Baton Rouge Metropolitan', 'KBTR'],
+]
+
+describe('<hm-combobox>', () => {
+  const setup = (opts) => {
+    const host = mount(comboboxHtml(opts))
+    const input = host.querySelector('#dep')
+    const list = host.querySelector('[role="listbox"]')
+    const positioner = host.querySelector('.hm-combobox-positioner')
+    const hidden = host.querySelector('[data-hm-value]')
+    const button = host.querySelector('[data-hm-search]')
+    const options = () => Array.from(list.querySelectorAll('[role="option"]'))
+    const highlighted = () =>
+      options().filter((el) => el.hasAttribute('data-highlighted'))
+    const isOpen = () => !positioner.hidden
+    // What a LiveView `phx-change` on the form would receive.
+    const changes = []
+    host
+      .querySelector('form')
+      .addEventListener('input', (event) => changes.push(event.target))
+    input.focus()
+    return {
+      host,
+      input,
+      list,
+      positioner,
+      hidden,
+      button,
+      options,
+      highlighted,
+      isOpen,
+      changes,
+    }
+  }
+
+  it('names the list after the input label', () => {
+    const {list} = setup({options: AIRPORTS})
+    expect(list.getAttribute('aria-label')).toBe('Departure')
+  })
+
+  it('opens on ArrowDown, moves the highlight and passes through the input at the ends', () => {
+    const {input, options, highlighted, isOpen} = setup({options: AIRPORTS})
+    expect(key(input, 'ArrowDown').defaultPrevented).toBe(true)
+    expect(isOpen()).toBe(true)
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(highlighted()).toEqual([options()[0]])
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-0')
+    key(input, 'ArrowDown')
+    key(input, 'ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-2')
+    key(input, 'ArrowDown')
+    expect(highlighted()).toEqual([])
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+    key(input, 'ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-0')
+    key(input, 'ArrowUp')
+    expect(highlighted()).toEqual([])
+    key(input, 'ArrowUp')
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-2')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('opens on ArrowUp on the last option, and on the selected one', () => {
+    const {input} = setup({options: AIRPORTS})
+    key(input, 'ArrowUp')
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-2')
+    key(input, 'Escape')
+    document.body.innerHTML = ''
+    const second = setup({
+      options: AIRPORTS,
+      value: 'KMSY',
+      label: AIRPORTS[1][0],
+    })
+    key(second.input, 'ArrowDown')
+    expect(second.input.getAttribute('aria-activedescendant')).toBe(
+      'dep-option-1',
+    )
+  })
+
+  it('chooses the highlighted option with Enter, fills the form value, announces it and closes', () => {
+    const {host, input, hidden, options, isOpen, changes} = setup({
+      options: AIRPORTS,
+    })
+    key(input, 'ArrowDown')
+    const enter = key(input, 'Enter')
+    expect(enter.defaultPrevented).toBe(true)
+    expect(hidden.value).toBe('KLFT')
+    expect(hidden.getAttribute('value')).toBe('KLFT')
+    expect(input.value).toBe('KLFT – Lafayette Regional')
+    expect(options()[0].getAttribute('aria-selected')).toBe('true')
+    expect(options()[1].getAttribute('aria-selected')).toBe('false')
+    expect(isOpen()).toBe(false)
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+    expect(host.querySelector('#dep-announce').textContent).toBe(
+      'KLFT – Lafayette Regional, selected',
+    )
+    // The form's phx-change runs for the hidden value, with its name.
+    expect(changes).toEqual([hidden])
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('lets Enter through when nothing is highlighted', () => {
+    const {input} = setup({options: AIRPORTS})
+    expect(key(input, 'Enter').defaultPrevented).toBe(false)
+  })
+
+  it('chooses an option with a click, keeping focus in the input', () => {
+    const {input, hidden, options, isOpen} = setup({options: AIRPORTS})
+    input.click()
+    expect(isOpen()).toBe(true)
+    const down = new Event('pointerdown', {bubbles: true, cancelable: true})
+    options()[1].dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
+    options()[1].click()
+    expect(hidden.value).toBe('KMSY')
+    expect(isOpen()).toBe(false)
+  })
+
+  it('highlights the option under the pointer', () => {
+    const {input, options, highlighted} = setup({options: AIRPORTS})
+    input.click()
+    options()[2].dispatchEvent(new Event('pointermove', {bubbles: true}))
+    expect(highlighted()).toEqual([options()[2]])
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-2')
+  })
+
+  it('closes on Escape and puts the chosen label back, and a second Escape keeps the value', () => {
+    const {input, hidden, isOpen, changes} = setup({
+      options: AIRPORTS,
+      value: 'KLFT',
+      label: AIRPORTS[0][0],
+    })
+    input.value = 'Baton'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    key(input, 'ArrowDown')
+    expect(isOpen()).toBe(true)
+    const first = key(input, 'Escape')
+    expect(first.defaultPrevented).toBe(true)
+    expect(isOpen()).toBe(false)
+    expect(input.value).toBe('KLFT – Lafayette Regional')
+    expect(hidden.value).toBe('KLFT')
+    let reachedWindow = false
+    const onKeydown = () => (reachedWindow = true)
+    window.addEventListener('keydown', onKeydown)
+    const second = key(input, 'Escape')
+    window.removeEventListener('keydown', onKeydown)
+    // Nothing left to do: it bubbles, e.g. to close an enclosing dialog.
+    expect(second.defaultPrevented).toBe(false)
+    expect(reachedWindow).toBe(true)
+    expect(input.value).toBe('KLFT – Lafayette Regional')
+    expect(hidden.value).toBe('KLFT')
+    expect(changes).toEqual([])
+  })
+
+  it('clears only typed text on Escape with the list closed', () => {
+    vi.useFakeTimers()
+    const {input, hidden, button, isOpen, changes} = setup({
+      value: 'KLFT',
+      label: AIRPORTS[0][0],
+    })
+    const clicks = []
+    button.addEventListener('click', () => clicks.push(button.value))
+    input.value = 'Baton'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    expect(isOpen()).toBe(false)
+    const escape = key(input, 'Escape')
+    expect(escape.defaultPrevented).toBe(true)
+    expect(input.value).toBe('KLFT – Lafayette Regional')
+    expect(hidden.value).toBe('KLFT')
+    expect(changes).toEqual([])
+    // The pending search is dropped, so the list doesn't open behind it.
+    vi.advanceTimersByTime(300)
+    expect(clicks).toEqual([])
+    expect(isOpen()).toBe(false)
+  })
+
+  it('lets Escape bubble when there is nothing to close or clear', () => {
+    const {input} = setup({options: AIRPORTS})
+    expect(key(input, 'Escape').defaultPrevented).toBe(false)
+  })
+
+  it('closes on Tab and keeps the value', () => {
+    const {input, hidden, isOpen} = setup({
+      options: AIRPORTS,
+      value: 'KLFT',
+      label: AIRPORTS[0][0],
+    })
+    key(input, 'ArrowDown')
+    key(input, 'ArrowDown')
+    expect(key(input, 'Tab').defaultPrevented).toBe(false)
+    expect(isOpen()).toBe(false)
+    expect(hidden.value).toBe('KLFT')
+  })
+
+  it('closes on a press outside', () => {
+    const {input, isOpen} = setup({options: AIRPORTS})
+    key(input, 'ArrowDown')
+    document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}))
+    expect(isOpen()).toBe(false)
+  })
+
+  it('keeps typing away from the form and clears the value when the text is cleared', () => {
+    const {input, hidden, changes} = setup({
+      options: AIRPORTS,
+      value: 'KLFT',
+      label: AIRPORTS[0][0],
+    })
+    input.value = 'Laf'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    expect(changes).toEqual([])
+    expect(hidden.value).toBe('KLFT')
+    input.value = ''
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    expect(hidden.value).toBe('')
+    expect(changes).toEqual([hidden])
+  })
+
+  it('sends the query to the server after the debounce and opens with the results', () => {
+    vi.useFakeTimers()
+    const {input, button, isOpen} = setup()
+    const clicks = []
+    button.addEventListener('click', () => clicks.push(button.value))
+    for (const text of ['L', 'La', 'Lafay']) {
+      input.value = text
+      input.dispatchEvent(new Event('input', {bubbles: true}))
+      vi.advanceTimersByTime(100)
+    }
+    expect(clicks).toEqual([])
+    vi.advanceTimersByTime(200)
+    expect(clicks).toEqual(['Lafay'])
+    // Without LiveView there is no reply to wait for: it opens right away.
+    expect(isOpen()).toBe(true)
+  })
+
+  it('waits for LiveView to reply, and sends a query typed meanwhile', async () => {
+    vi.useFakeTimers()
+    const {input, button, list, isOpen, options, highlighted} = setup()
+    const clicks = []
+    // LiveView marks the button until the server replies, and drops clicks
+    // on it meanwhile.
+    button.addEventListener('click', () => {
+      if (button.hasAttribute('data-phx-ref-src')) return
+      clicks.push(button.value)
+      button.setAttribute('data-phx-ref-src', 'phx-1')
+    })
+    input.value = 'Lafay'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    vi.advanceTimersByTime(300)
+    expect(clicks).toEqual(['Lafay'])
+    expect(isOpen()).toBe(false)
+    input.value = 'Lafayette'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    vi.advanceTimersByTime(300)
+    expect(clicks).toEqual(['Lafay'])
+    // The reply: results patched in, then the mark removed.
+    list.innerHTML = airportOptions(AIRPORTS.slice(0, 1))
+    button.removeAttribute('data-phx-ref-src')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(clicks).toEqual(['Lafay', 'Lafayette'])
+    button.removeAttribute('data-phx-ref-src')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(isOpen()).toBe(true)
+    expect(options()).toHaveLength(1)
+    expect(highlighted()).toEqual([])
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('keeps the highlighted option across new results, and drops it when it is gone', async () => {
+    const {input, list, highlighted, isOpen} = setup({options: AIRPORTS})
+    key(input, 'ArrowDown')
+    key(input, 'ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-1')
+    // LiveView reuses the elements: same ids, new values.
+    list.innerHTML = airportOptions([AIRPORTS[2], AIRPORTS[1]])
+    await flush()
+    expect(isOpen()).toBe(true)
+    expect(highlighted().map((el) => el.dataset.value)).toEqual(['KMSY'])
+    expect(input.getAttribute('aria-activedescendant')).toBe('dep-option-1')
+    list.innerHTML = airportOptions([AIRPORTS[0]])
+    await flush()
+    expect(highlighted()).toEqual([])
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+    expect(isOpen()).toBe(true)
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('positions the list under the input at its width', () => {
+    const {input, positioner} = setup({options: AIRPORTS})
+    input.getBoundingClientRect = () => rect(20, 100, 300, 36)
+    positioner.getBoundingClientRect = () =>
+      rect(
+        parseFloat(positioner.style.left),
+        parseFloat(positioner.style.top),
+        300,
+        120,
+      )
+    key(input, 'ArrowDown')
+    expect(positioner.style.position).toBe('fixed')
+    expect(positioner.style.getPropertyValue('--anchor-width')).toBe('300px')
+    expect(positioner.style.top).toBe('136px')
+    expect(positioner.hasAttribute('data-open')).toBe(true)
+  })
+
+  it("doesn't open on an empty input with no results", () => {
+    const {input, isOpen} = setup()
+    key(input, 'ArrowDown')
+    input.click()
+    expect(isOpen()).toBe(false)
+  })
+})
+
+const crewHtml = ({tags = [], options = []} = {}) => `
+  <form>
+    <label for="crew">Crew</label>
+    <hm-multi-select debounce="300" style="display: contents">
+      <div class="hm-multi-select" data-remove-label="Remove"
+        data-selected-text="%{label}, added" data-removed-text="%{label}, removed">
+        <input type="text" hidden name="flight[crew][]" value="" data-hm-value />
+        <div class="hm-multi-select-control"${tags.length ? ' role="toolbar"' : ''}>
+          ${tags
+            .map(
+              ([label, value]) => `
+            <span class="hm-multi-select-tag" data-value="${value}" tabindex="-1">
+              ${label}<button type="button" class="hm-multi-select-tag-remove" tabindex="-1"
+                aria-label="Remove ${label}">&times;</button><input type="text" hidden
+                name="flight[crew][]" value="${value}" data-hm-value />
+            </span>`,
+            )
+            .join('')}
+          <input type="text" id="crew" class="hm-multi-select-input"
+            placeholder="${tags.length ? '' : 'Add crew'}" data-placeholder="Add crew"
+            role="combobox" aria-expanded="false" aria-haspopup="listbox"
+            aria-controls="crew-listbox" aria-autocomplete="list" />
+        </div>
+        <button type="button" hidden data-hm-search phx-click="search_crew"></button>
+        <div class="hm-multi-select-positioner" role="presentation" hidden>
+          <div class="hm-multi-select-popup" role="presentation">
+            <div class="hm-multi-select-empty" role="status" aria-live="polite"></div>
+            <ul class="hm-multi-select-list" id="crew-listbox" role="listbox" aria-multiselectable="true">
+              ${options
+                .map(
+                  ([label, value], index) =>
+                    `<li id="crew-option-${index}" class="hm-multi-select-option" role="option" data-value="${value}" aria-selected="false">${label}</li>`,
+                )
+                .join('')}
+            </ul>
+          </div>
+        </div>
+        <span id="crew-announce" role="status"></span>
+      </div>
+    </hm-multi-select>
+  </form>`
+
+const CREW = [
+  ['Marcus Guidry', 'marcus'],
+  ['Dana Broussard', 'dana'],
+  ['Remy Thibodeaux', 'remy'],
+]
+
+describe('<hm-multi-select>', () => {
+  const setup = (opts) => {
+    const host = mount(crewHtml(opts))
+    const input = host.querySelector('#crew')
+    const form = host.querySelector('form')
+    input.focus()
+    return {
+      host,
+      input,
+      form,
+      positioner: host.querySelector('.hm-multi-select-positioner'),
+      tags: () =>
+        Array.from(host.querySelectorAll('.hm-multi-select-tag')).map((tag) =>
+          tag.textContent.replace('\u00d7', '').trim(),
+        ),
+      submitted: () => new FormData(form).getAll('flight[crew][]'),
+      visible: () =>
+        Array.from(host.querySelectorAll('[role="option"]'))
+          .filter((el) => !el.hidden)
+          .map((el) => el.dataset.value),
+      announced: () => host.querySelector('#crew-announce').textContent,
+    }
+  }
+
+  it('adds tags for chosen options, submits each value and keeps the list open', () => {
+    const {input, form, positioner, tags, submitted, visible, announced} =
+      setup({options: CREW})
+    const changes = []
+    form.addEventListener('input', (event) => changes.push(event.target.name))
+    input.value = 'mar'
+    key(input, 'ArrowDown')
+    key(input, 'Enter')
+    expect(tags()).toEqual(['Marcus Guidry'])
+    expect(announced()).toBe('Marcus Guidry, added')
+    expect(input.value).toBe('')
+    expect(input.placeholder).toBe('')
+    expect(positioner.hidden).toBe(false)
+    expect(visible()).toEqual(['dana', 'remy'])
+    key(input, 'ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).toBe('crew-option-1')
+    key(input, 'Enter')
+    expect(tags()).toEqual(['Marcus Guidry', 'Dana Broussard'])
+    expect(submitted()).toEqual(['', 'marcus', 'dana'])
+    expect(changes).toEqual(['flight[crew][]', 'flight[crew][]'])
+    expect(
+      document
+        .querySelector('[aria-label="Remove Dana Broussard"]')
+        .tagName.toLowerCase(),
+    ).toBe('button')
+  })
+
+  it('removes a tag with its button and announces it', () => {
+    const {host, input, tags, submitted, announced} = setup({
+      tags: CREW.slice(0, 2),
+    })
+    host.querySelector('[aria-label="Remove Marcus Guidry"]').click()
+    expect(tags()).toEqual(['Dana Broussard'])
+    expect(submitted()).toEqual(['', 'dana'])
+    expect(announced()).toBe('Marcus Guidry, removed')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('removes the last tag with Backspace in the empty input', () => {
+    const {input, tags, submitted} = setup({tags: CREW.slice(0, 2)})
+    input.value = 'x'
+    expect(key(input, 'Backspace').defaultPrevented).toBe(false)
+    input.value = ''
+    expect(key(input, 'Backspace').defaultPrevented).toBe(true)
+    expect(tags()).toEqual(['Marcus Guidry'])
+    key(input, 'Backspace')
+    expect(tags()).toEqual([])
+    expect(submitted()).toEqual([''])
+    expect(input.placeholder).toBe('Add crew')
+  })
+
+  it('clears the text when it closes, and a second Escape keeps every tag', () => {
+    const {input, tags, submitted} = setup({
+      tags: CREW.slice(0, 2),
+      options: CREW.slice(2),
+    })
+    input.value = 're'
+    key(input, 'ArrowDown')
+    key(input, 'Escape')
+    expect(input.value).toBe('')
+    expect(key(input, 'Escape').defaultPrevented).toBe(false)
+    expect(tags()).toEqual(['Marcus Guidry', 'Dana Broussard'])
+    expect(submitted()).toEqual(['', 'marcus', 'dana'])
+  })
+
+  it('is one Tab stop: tags are reached with the arrow keys', () => {
+    const {host, input, tags, submitted, announced} = setup({
+      tags: CREW,
+    })
+    const tagEls = () =>
+      Array.from(host.querySelectorAll('.hm-multi-select-tag'))
+    for (const el of host.querySelectorAll(
+      '.hm-multi-select-tag, .hm-multi-select-tag-remove',
+    ))
+      expect(el.tabIndex).toBe(-1)
+    expect(
+      host.querySelector('.hm-multi-select-control').getAttribute('role'),
+    ).toBe('toolbar')
+
+    // ArrowLeft only leaves the input with the caret at the start.
+    input.value = 'ab'
+    input.setSelectionRange(1, 1)
+    expect(key(input, 'ArrowLeft').defaultPrevented).toBe(false)
+    input.value = ''
+    expect(key(input, 'ArrowLeft').defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(tagEls()[2])
+    key(document.activeElement, 'ArrowLeft')
+    key(document.activeElement, 'ArrowLeft')
+    expect(document.activeElement).toBe(tagEls()[0])
+    key(document.activeElement, 'ArrowLeft')
+    expect(document.activeElement).toBe(tagEls()[0])
+    key(document.activeElement, 'ArrowRight')
+    expect(document.activeElement).toBe(tagEls()[1])
+
+    // Delete removes the focused tag and focuses the one after it.
+    expect(key(document.activeElement, 'Delete').defaultPrevented).toBe(true)
+    expect(tags()).toEqual(['Marcus Guidry', 'Remy Thibodeaux'])
+    expect(announced()).toBe('Dana Broussard, removed')
+    expect(document.activeElement).toBe(tagEls()[1])
+    // ArrowRight past the last tag returns to the input.
+    key(document.activeElement, 'ArrowRight')
+    expect(document.activeElement).toBe(input)
+
+    // Backspace on the last tag focuses the one before it, then the input.
+    key(input, 'ArrowLeft')
+    key(document.activeElement, 'Backspace')
+    expect(document.activeElement).toBe(tagEls()[0])
+    key(document.activeElement, 'Backspace')
+    expect(tags()).toEqual([])
+    expect(submitted()).toEqual([''])
+    expect(document.activeElement).toBe(input)
+    expect(
+      host.querySelector('.hm-multi-select-control').hasAttribute('role'),
+    ).toBe(false)
+  })
+
+  it('sends typing and ArrowDown from a tag back to the input', () => {
+    const {host, input, positioner} = setup({
+      tags: CREW.slice(0, 1),
+      options: CREW.slice(1),
+    })
+    key(input, 'ArrowLeft')
+    const tag = host.querySelector('.hm-multi-select-tag')
+    expect(document.activeElement).toBe(tag)
+    key(tag, 'd')
+    expect(document.activeElement).toBe(input)
+    key(input, 'ArrowLeft')
+    key(tag, 'ArrowDown')
+    expect(document.activeElement).toBe(input)
+    expect(positioner.hidden).toBe(false)
+  })
+
+  it('gives tags added in the browser the same keyboard behavior', () => {
+    const {host, input} = setup({options: CREW})
+    key(input, 'ArrowDown')
+    key(input, 'Enter')
+    const tag = host.querySelector('.hm-multi-select-tag')
+    expect(tag.tabIndex).toBe(-1)
+    expect(tag.querySelector('button').tabIndex).toBe(-1)
+    key(input, 'ArrowLeft')
+    expect(document.activeElement).toBe(tag)
+  })
+
+  it('positions the list under the whole control', () => {
+    const {host, input, positioner} = setup({options: CREW})
+    host.querySelector('.hm-multi-select-control').getBoundingClientRect = () =>
+      rect(10, 50, 320, 40)
+    positioner.getBoundingClientRect = () =>
+      rect(
+        parseFloat(positioner.style.left),
+        parseFloat(positioner.style.top),
+        320,
+        120,
+      )
+    key(input, 'ArrowDown')
+    expect(positioner.style.getPropertyValue('--anchor-width')).toBe('320px')
+    expect(positioner.style.top).toBe('90px')
+  })
+})
+
 describe('loading', () => {
   it('can be imported twice', async () => {
     const overlay = customElements.get('hm-overlay')
@@ -1256,6 +1833,8 @@ describe('loading', () => {
       'hm-toast',
       'hm-menu',
       'hm-app-shell',
+      'hm-combobox',
+      'hm-multi-select',
     ]) {
       expect(customElements.get(name)).toBeDefined()
     }

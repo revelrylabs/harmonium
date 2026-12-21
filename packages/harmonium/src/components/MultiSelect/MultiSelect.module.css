@@ -131,6 +131,31 @@
   position: static;
 }
 
+/*
+ * Status message (no matches, loading) for the plain-HTML and Phoenix
+ * MultiSelect, which search on the server. React's MultiSelect hides its
+ * popup when nothing matches instead. It is a live region, so it stays
+ * rendered and collapses while blank.
+ */
+.empty {
+  margin: var(--harmonium-spacing-xs) 0 0;
+  padding: var(--harmonium-spacing-md);
+  background: var(--harmonium-color-surface-raised);
+  border: 1px solid var(--harmonium-color-border);
+  border-radius: var(--harmonium-radius-md);
+  box-shadow: var(--harmonium-shadow-lg);
+  font-size: var(--harmonium-font-size-sm);
+  color: var(--harmonium-color-text-muted);
+  text-align: center;
+}
+
+.empty:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .control,
   .option {

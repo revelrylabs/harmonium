@@ -27,6 +27,10 @@ defmodule Harmonium.ComponentsTest do
       hm_input: ~H|<.hm_input class="x-consumer" />|,
       hm_textarea: ~H|<.hm_textarea class="x-consumer" />|,
       hm_select: ~H|<.hm_select class="x-consumer" options={["A", "B"]} />|,
+      hm_combobox:
+        ~H|<.hm_combobox class="x-consumer" id="c" options={["A"]} on_search="search" />|,
+      hm_multi_select:
+        ~H|<.hm_multi_select class="x-consumer" id="ms" name="crew[]" value={["A"]} on_search="search" />|,
       hm_badge: ~H|<.hm_badge class="x-consumer">New</.hm_badge>|,
       hm_alert: ~H|<.hm_alert class="x-consumer" dismissible>Saved</.hm_alert>|,
       hm_spinner: ~H|<.hm_spinner class="x-consumer" />|,
@@ -1372,6 +1376,352 @@ defmodule Harmonium.ComponentsTest do
         """)
 
       assert html_attr(html, "option", "value") == "s"
+    end
+  end
+
+  describe "combobox and multi select" do
+    @airports [
+      {"KLFT – Lafayette Regional", "KLFT"},
+      %{label: "KMSY – Louis Armstrong New Orleans", value: "KMSY"},
+      %{"label" => "KBTR – Baton Rouge Metropolitan", "value" => "KBTR"}
+    ]
+
+    defp flight_form(params, errors \\ []), do: to_form(params, as: :flight, errors: errors)
+
+    defp mounted_attrs(html, selector) do
+      [mounted] = html |> LazyHTML.query(selector) |> LazyHTML.attribute("phx-mounted")
+      [["ignore_attrs", %{"attrs" => attrs}]] = JSON.decode!(mounted)
+      attrs
+    end
+
+    defp texts(html, selector) do
+      html |> LazyHTML.query(selector) |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+    end
+
+    test "hm_combobox renders React's markup with the combobox ARIA" do
+      assigns = %{form: flight_form(%{"departure" => "KLFT"}), airports: @airports}
+
+      html =
+        parse(~H"""
+        <.hm_combobox
+          field={@form[:departure]}
+          options={@airports}
+          on_search="search_airports"
+          placeholder="Search airports"
+          data-test="dep"
+          aria-describedby="dep-help"
+        />
+        """)
+
+      assert html_attr(html, "hm-combobox", "debounce") == "300"
+      assert html_attr(html, "hm-combobox", "style") == "display: contents"
+      assert html_attr(html, ".hm-combobox", "data-test") == "dep"
+
+      input = ".hm-combobox-input"
+      assert html_attr(html, input, "id") == "flight_departure"
+      assert html_attr(html, input, "name") == nil
+      assert html_attr(html, input, "role") == "combobox"
+      assert html_attr(html, input, "aria-expanded") == "false"
+      assert html_attr(html, input, "aria-haspopup") == "listbox"
+      assert html_attr(html, input, "aria-controls") == "flight_departure-listbox"
+      assert html_attr(html, input, "aria-autocomplete") == "list"
+      assert html_attr(html, input, "aria-describedby") == "dep-help"
+      assert html_attr(html, input, "autocomplete") == "off"
+      assert html_attr(html, input, "placeholder") == "Search airports"
+      assert html_attr(html, input, "value") == "KLFT – Lafayette Regional"
+
+      assert mounted_attrs(html, input) ==
+               ["aria-expanded", "aria-activedescendant", "data-popup-open"]
+
+      assert html_attr(html, "[data-hm-value]", "name") == "flight[departure]"
+      assert html_attr(html, "[data-hm-value]", "value") == "KLFT"
+      assert html_attr(html, "[data-hm-value]", "type") == "text"
+      assert html_attr(html, "[data-hm-value]", "hidden") == ""
+
+      assert html_attr(html, "[data-hm-search]", "phx-click") == "search_airports"
+      assert html_attr(html, "[data-hm-search]", "type") == "button"
+      assert html_attr(html, "[data-hm-search]", "hidden") == ""
+
+      positioner = ".hm-combobox-positioner"
+      assert html_attr(html, positioner, "hidden") == ""
+      assert html_attr(html, positioner, "data-empty") == nil
+      assert mounted_attrs(html, positioner) == ["hidden", "style", "data-side", "data-open"]
+      assert count(html, "#{positioner} > .hm-combobox-popup > .hm-combobox-list") == 1
+
+      assert html_attr(html, ".hm-combobox-list", "id") == "flight_departure-listbox"
+      assert html_attr(html, ".hm-combobox-list", "role") == "listbox"
+      assert html_attr(html, ".hm-combobox-list", "aria-multiselectable") == nil
+
+      assert texts(html, ".hm-combobox-option") == [
+               "KLFT – Lafayette Regional",
+               "KMSY – Louis Armstrong New Orleans",
+               "KBTR – Baton Rouge Metropolitan"
+             ]
+
+      assert html |> LazyHTML.query("[role=option]") |> LazyHTML.attribute("id") ==
+               [
+                 "flight_departure-option-0",
+                 "flight_departure-option-1",
+                 "flight_departure-option-2"
+               ]
+
+      assert html |> LazyHTML.query("[role=option]") |> LazyHTML.attribute("data-value") ==
+               ["KLFT", "KMSY", "KBTR"]
+
+      assert html |> LazyHTML.query("[role=option]") |> LazyHTML.attribute("aria-selected") ==
+               ["true", "false", "false"]
+
+      assert count(html, ".hm-combobox-option[data-selected]") == 1
+      assert mounted_attrs(html, "#flight_departure-option-0") == ["data-highlighted"]
+
+      assert html_attr(html, ".hm-combobox-empty", "role") == "status"
+      assert html_attr(html, ".hm-combobox-empty", "aria-live") == "polite"
+      assert html_attr(html, ".hm-combobox-empty", "aria-atomic") == "true"
+      # Empty, not blank, so the CSS collapses it.
+      assert rendered_to_string(~H"""
+             <.hm_combobox field={@form[:departure]} options={@airports} on_search="s" />
+             """) =~ ~s(aria-atomic="true"></div>)
+
+      assert html_attr(html, "#flight_departure-announce", "role") == "status"
+      assert html_attr(html, "#flight_departure-announce", "phx-update") == "ignore"
+    end
+
+    test "hm_combobox labels the value from selected when it isn't among the options" do
+      assigns = %{form: flight_form(%{"departure" => "KLFT"})}
+
+      html =
+        parse(~H"""
+        <.hm_combobox
+          field={@form[:departure]}
+          selected={{"KLFT – Lafayette Regional", "KLFT"}}
+          on_search="search"
+        />
+        """)
+
+      assert html_attr(html, ".hm-combobox-input", "value") == "KLFT – Lafayette Regional"
+
+      html = parse(~H|<.hm_combobox field={@form[:departure]} on_search="search" />|)
+      assert html_attr(html, ".hm-combobox-input", "value") == "KLFT"
+
+      assigns = %{form: flight_form(%{})}
+      html = parse(~H|<.hm_combobox field={@form[:departure]} on_search="search" />|)
+      assert html_attr(html, ".hm-combobox-input", "value") == ""
+      assert html_attr(html, "[data-hm-value]", "value") == ""
+    end
+
+    test "hm_combobox keeps the chosen value and label after a failed submit and shows its errors" do
+      assigns = %{
+        form:
+          flight_form(%{"departure" => "KLFT", "tail_number" => ""},
+            departure: {"must differ from arrival", []}
+          ),
+        airports: @airports
+      }
+
+      html =
+        parse(~H"""
+        <.hm_field field={@form[:departure]}>
+          <.hm_field_label field={@form[:departure]}>Departure</.hm_field_label>
+          <.hm_combobox field={@form[:departure]} options={@airports} on_search="search" />
+          <.hm_field_error field={@form[:departure]} />
+        </.hm_field>
+        """)
+
+      assert html_attr(html, ".hm-field", "data-error") == ""
+      assert html_attr(html, "label", "for") == "flight_departure"
+      assert html_attr(html, ".hm-combobox-input", "value") == "KLFT – Lafayette Regional"
+      assert html_attr(html, "[data-hm-value]", "value") == "KLFT"
+      assert html_attr(html, ".hm-combobox-input", "aria-invalid") == "true"
+
+      assert html_attr(html, ".hm-combobox-input", "aria-errormessage") ==
+               "flight_departure-error"
+
+      assert html_attr(html, ".hm-field-error", "id") == "flight_departure-error"
+      assert texts(html, ".hm-field-error") == ["must differ from arrival"]
+    end
+
+    test "hm_combobox hides errors until the field is used" do
+      assigns = %{
+        form:
+          flight_form(%{"_unused_departure" => "", "departure" => ""},
+            departure: {"can't be blank", []}
+          )
+      }
+
+      html =
+        parse(~H"""
+        <.hm_combobox field={@form[:departure]} on_search="search" />
+        <.hm_field_error field={@form[:departure]} />
+        """)
+
+      assert html_attr(html, ".hm-combobox-input", "aria-invalid") == nil
+      assert count(html, ".hm-field-error") == 0
+    end
+
+    test "hm_combobox shows the loading and empty messages" do
+      assigns = %{airports: @airports}
+
+      html = parse(~H|<.hm_combobox id="dep" options={@airports} loading on_search="s" />|)
+      assert texts(html, ".hm-combobox-empty") == ["Loading..."]
+      assert html_attr(html, ".hm-combobox-list", "aria-busy") == "true"
+      assert html_attr(html, ".hm-combobox-list", "hidden") == ""
+
+      html =
+        parse(~H"""
+        <.hm_combobox id="dep" loading loading_text="Searching airports…" on_search="s" />
+        """)
+
+      assert texts(html, ".hm-combobox-empty") == ["Searching airports…"]
+
+      html = parse(~H|<.hm_combobox id="dep" options={[]} on_search="s" />|)
+      assert texts(html, ".hm-combobox-empty") == ["No results"]
+      assert html_attr(html, ".hm-combobox-positioner", "data-empty") == ""
+      assert html_attr(html, ".hm-combobox-list", "hidden") == ""
+      assert html_attr(html, ".hm-combobox-list", "aria-busy") == nil
+
+      html = parse(~H|<.hm_combobox id="dep" empty_text="No airports match" on_search="s" />|)
+      assert texts(html, ".hm-combobox-empty") == ["No airports match"]
+
+      html = parse(~H|<.hm_combobox id="dep" options={@airports} on_search="s" />|)
+      assert texts(html, ".hm-combobox-empty") == [""]
+      assert html_attr(html, ".hm-combobox-list", "hidden") == nil
+    end
+
+    test "hm_combobox takes a JS command, debounce, disabled and announcement text" do
+      assigns = %{}
+
+      html =
+        parse(~H"""
+        <.hm_combobox
+          id="dep"
+          name="departure"
+          value="KLFT"
+          on_search={Phoenix.LiveView.JS.push("search", target: "#flight")}
+          debounce={150}
+          selected_text="Chose %{label}"
+          disabled
+        />
+        """)
+
+      assert html_attr(html, "hm-combobox", "debounce") == "150"
+      assert html_attr(html, "[data-hm-search]", "phx-click") =~ ~s("event":"search")
+      assert html_attr(html, "[data-hm-value]", "name") == "departure"
+      assert html_attr(html, ".hm-combobox", "data-selected-text") == "Chose %{label}"
+      assert html_attr(html, ".hm-combobox-input", "disabled") == ""
+      assert html_attr(html, "[data-hm-value]", "disabled") == ""
+    end
+
+    test "hm_combobox needs an id or a field" do
+      assigns = %{}
+
+      assert_raise ArgumentError, ~r/needs an id or a field/, fn ->
+        rendered_to_string(~H|<.hm_combobox on_search="s" />|)
+      end
+    end
+
+    test "hm_multi_select renders tags with remove buttons and submits every value" do
+      crew = [
+        {"Marcus Guidry", "marcus"},
+        {"Dana Broussard", "dana"},
+        {"Remy Thibodeaux", "remy"}
+      ]
+
+      assigns = %{
+        form: flight_form(%{"crew" => ["", "marcus", "dana"]}),
+        crew: crew
+      }
+
+      html =
+        parse(~H"""
+        <.hm_multi_select field={@form[:crew]} options={@crew} on_search="search_crew" />
+        """)
+
+      assert html_attr(html, "hm-multi-select", "style") == "display: contents"
+      assert html_attr(html, ".hm-multi-select", "data-remove-label") == "Remove"
+
+      # One Tab stop: tags and their remove buttons are reached with the arrow keys.
+      assert html_attr(html, ".hm-multi-select-control", "role") == "toolbar"
+
+      assert html |> LazyHTML.query(".hm-multi-select-tag") |> LazyHTML.attribute("tabindex") ==
+               ["-1", "-1"]
+
+      assert html
+             |> LazyHTML.query(".hm-multi-select-tag-remove")
+             |> LazyHTML.attribute("tabindex") == ["-1", "-1"]
+
+      assert texts(html, ".hm-multi-select-tag") |> Enum.map(&String.trim_trailing(&1, "×")) ==
+               ["Marcus Guidry", "Dana Broussard"]
+
+      assert html
+             |> LazyHTML.query(".hm-multi-select-tag-remove")
+             |> LazyHTML.attribute("aria-label") ==
+               ["Remove Marcus Guidry", "Remove Dana Broussard"]
+
+      assert html |> LazyHTML.query("[data-hm-value]") |> LazyHTML.attribute("name") ==
+               ["flight[crew][]", "flight[crew][]", "flight[crew][]"]
+
+      # The empty value comes first, so clearing every tag still submits the field.
+      assert html |> LazyHTML.query("[data-hm-value]") |> LazyHTML.attribute("value") ==
+               ["", "marcus", "dana"]
+
+      input = ".hm-multi-select-control > .hm-multi-select-input"
+      assert html_attr(html, input, "id") == "flight_crew"
+      assert html_attr(html, input, "role") == "combobox"
+      assert html_attr(html, input, "aria-controls") == "flight_crew-listbox"
+      assert html_attr(html, input, "placeholder") == ""
+      assert html_attr(html, input, "data-placeholder") == "Select..."
+
+      assert html_attr(html, ".hm-multi-select-list", "aria-multiselectable") == "true"
+      assert count(html, ".hm-multi-select-positioner > .hm-multi-select-popup") == 1
+      # Chosen options are left out of the list.
+      assert texts(html, ".hm-multi-select-option") == ["Remy Thibodeaux"]
+    end
+
+    test "hm_multi_select labels values from selected and shows its placeholder when empty" do
+      assigns = %{form: flight_form(%{})}
+
+      html =
+        parse(~H"""
+        <.hm_multi_select field={@form[:crew]} on_search="s" placeholder="Add crew" />
+        """)
+
+      assert html_attr(html, ".hm-multi-select-input", "placeholder") == "Add crew"
+      assert html_attr(html, ".hm-multi-select-control", "role") == nil
+      assert count(html, ".hm-multi-select-tag") == 0
+      assert html |> LazyHTML.query("[data-hm-value]") |> LazyHTML.attribute("value") == [""]
+      assert texts(html, ".hm-multi-select-empty") == ["No results"]
+
+      assigns = %{form: flight_form(%{"crew" => ["marcus"]})}
+
+      html =
+        parse(~H"""
+        <.hm_multi_select
+          field={@form[:crew]}
+          selected={[%{label: "Marcus Guidry", value: "marcus"}]}
+          remove_label="Take off"
+          on_search="s"
+          loading
+        />
+        """)
+
+      assert html_attr(html, ".hm-multi-select-tag-remove", "aria-label") ==
+               "Take off Marcus Guidry"
+
+      assert texts(html, ".hm-multi-select-empty") == ["Loading..."]
+    end
+
+    test "hm_multi_select marks the input invalid with the field's errors" do
+      assigns = %{form: flight_form(%{"crew" => [""]}, crew: {"needs a captain", []})}
+
+      html =
+        parse(~H"""
+        <.hm_multi_select field={@form[:crew]} on_search="s" />
+        <.hm_field_error field={@form[:crew]} />
+        """)
+
+      assert html_attr(html, ".hm-multi-select-input", "aria-invalid") == "true"
+      assert html_attr(html, ".hm-multi-select-input", "aria-errormessage") == "flight_crew-error"
+      assert texts(html, ".hm-field-error") == ["needs a captain"]
     end
   end
 

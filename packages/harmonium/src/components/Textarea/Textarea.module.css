@@ -1,5 +1,6 @@
 .root {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-height: 80px;
   padding: var(--harmonium-spacing-sm);

@@ -220,4 +220,28 @@ describe('Combobox', () => {
       }),
     ).toHaveNoViolations()
   })
+
+  it('keeps the selection on a second Escape and lets it bubble', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const onKeyDown = vi.fn()
+    render(
+      <div onKeyDown={(event) => onKeyDown(event.key)}>
+        <Combobox options={options} defaultValue="banana" onChange={onChange} />
+      </div>,
+    )
+    const input = screen.getByRole('combobox')
+    await user.click(input)
+    await user.type(input, 'x')
+    expect(input).toHaveValue('Bananax')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(input).toHaveValue('Banana')
+    onKeyDown.mockClear()
+    await user.keyboard('{Escape}')
+    expect(input).toHaveValue('Banana')
+    expect(onChange).not.toHaveBeenCalledWith('')
+    // Nothing to close: an enclosing dialog can handle it.
+    expect(onKeyDown).toHaveBeenCalledWith('Escape')
+  })
 })

@@ -23,7 +23,8 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     ## Forms
 
-    `hm_input/1`, `hm_textarea/1` and `hm_select/1` accept a
+    `hm_input/1`, `hm_textarea/1`, `hm_select/1`, `hm_combobox/1` and
+    `hm_multi_select/1` accept a
     `Phoenix.HTML.FormField` through the `field` attribute, which fills in the
     `id`, `name` and `value` and marks the control invalid once the field has
     been used and has errors:
@@ -45,9 +46,10 @@ if Code.ensure_loaded?(Phoenix.Component) do
     ## Interactive components
 
     `hm_dialog/1`, `hm_drawer/1`, `hm_popover/1`, `hm_tooltip/1`,
-    `hm_toast/1`, `hm_menu/1` and the `hm_app_shell/1` drawer get their
-    browser behavior (focus management, dismissal, keyboard navigation,
-    positioning, auto-dismiss) from `priv/static/harmonium.js`. Import it once
+    `hm_toast/1`, `hm_menu/1`, `hm_combobox/1`, `hm_multi_select/1` and the
+    `hm_app_shell/1` drawer get their browser behavior (focus management,
+    dismissal, keyboard navigation, positioning, auto-dismiss, server
+    search) from `priv/static/harmonium.js`. Import it once
     in `assets/js/app.js`:
 
         import "../../deps/harmonium/priv/static/harmonium.js"
@@ -598,6 +600,437 @@ if Code.ensure_loaded?(Phoenix.Component) do
 
     defp error_id(id), do: "#{id}-error"
     defp description_id(id), do: "#{id}-description"
+
+    # ------------------------------------------------------------------
+    # Combobox and multi select
+    # ------------------------------------------------------------------
+
+    @sr_only "position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0"
+
+    # Attributes that name or describe the text input rather than the root.
+    @combobox_input_attrs ~w(aria-label aria-labelledby aria-describedby autofocus)a
+
+    @doc """
+    Renders a searchable single select whose options come from the server, as
+    React's `Combobox` renders it. For lists too long to send to the page,
+    such as 20,000 airports: typing sends the query to your LiveView, which
+    answers with the matching `options`.
+
+        <.hm_field field={@form[:departure]}>
+          <.hm_field_label field={@form[:departure]}>Departure</.hm_field_label>
+          <.hm_combobox
+            field={@form[:departure]}
+            options={@airports}
+            selected={@departure}
+            on_search="search_airports"
+            loading={@airports_loading}
+            placeholder="Search airports"
+          />
+          <.hm_field_error field={@form[:departure]} />
+        </.hm_field>
+
+    The text input only searches: it has no `name`, so it isn't submitted and
+    doesn't trigger the form's `phx-change`. The chosen value is in a hidden
+    input with the field's `name`, so it submits like any other field;
+    choosing an option fires the form's `phx-change` (`_target` is the
+    field). Errors show once the field has been used, and the input gets
+    `aria-invalid` and `aria-errormessage`, as with `hm_input/1`.
+
+    ## Searching
+
+    After the user pauses typing for `debounce` ms, `on_search` runs with the
+    query as `"value"` (it is the `phx-click` of a hidden button, so it can be
+    an event name or a `Phoenix.LiveView.JS` command, such as
+    `JS.push("search", target: @myself)`). Assign the results to `options`:
+
+        def handle_event("search_airports", %{"value" => query}, socket) do
+          {:noreply, assign(socket, airports: Airports.search(query))}
+        end
+
+    For a slow search, set `loading` while it runs (for example with
+    `start_async/3`): the list then says `loading_text` instead of results.
+    When there are no options the list says `empty_text`.
+
+    ## The selected label
+
+    The input shows the label of the current value, looked up in `options`
+    and then in `selected` (an option, or the options, you know are chosen).
+    Pass `selected` whenever the value may not be among the latest search
+    results: when editing a saved record, or after the user searched again
+    without choosing. Without a label, the value itself is shown.
+
+    ## Options
+
+    `options` and `selected` take `{label, value}` tuples, maps or keyword
+    lists with `:label` and `:value` (atom or string keys), or plain strings
+    (label and value). Values are compared as strings.
+
+    ## Browser behavior
+
+    Needs `harmonium.js`, which follows the WAI-ARIA combobox pattern as
+    React's Base UI combobox does: the results open below the input (flipping
+    above it and staying on screen when there's no room); ArrowDown and
+    ArrowUp move the highlight (`aria-activedescendant`, `data-highlighted`),
+    passing through the input at either end; Enter or a click chooses the
+    highlighted option, which is announced, and closes the list; Escape
+    closes the list and puts the chosen label back, and with the list closed
+    Escape clears only typed text, never the value; Tab closes it and moves
+    on. Clearing the text clears the value. The open list, highlight and focus survive
+    LiveView re-renders; new results keep the highlighted option when it is
+    still there.
+
+    Without the script the input shows the chosen label and the form submits
+    the current value, but you can't search.
+
+    `aria-label`, `aria-labelledby`, `aria-describedby` and `autofocus` go on
+    the text input; other attributes go on the root `<div>`. `id` (from
+    `field` or given) is the text input's; the list is `"\#{id}-listbox"`.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil, doc: "Required without `field`."
+    attr :name, :any, default: nil
+    attr :value, :any, default: nil
+    attr :options, :list, default: [], doc: "The search results."
+    attr :selected, :any, default: nil, doc: "The chosen option, to label the value."
+
+    attr :on_search, :any,
+      required: true,
+      doc: "Event name or `Phoenix.LiveView.JS` command; receives `%{\"value\" => query}`."
+
+    attr :debounce, :integer, default: 300, doc: "Milliseconds to wait after typing."
+    attr :loading, :boolean, default: false, doc: "Shows `loading_text` instead of results."
+    attr :loading_text, :string, default: "Loading..."
+    attr :empty_text, :string, default: "No results"
+    attr :placeholder, :string, default: "Search..."
+
+    attr :selected_text, :string,
+      default: "%{label}, selected",
+      doc: "Announced when an option is chosen."
+
+    attr :disabled, :boolean, default: false
+    attr :errors, :list, default: []
+    attr :class, :any, default: nil
+    attr :rest, :global, include: ~w(autofocus)
+
+    def hm_combobox(assigns) do
+      assigns = combobox_assigns(assigns, "hm_combobox")
+      [value | _] = assigns.values ++ [""]
+      label = if value == "", do: "", else: Map.get(assigns.labels, value, value)
+
+      assigns =
+        assign(assigns,
+          value: value,
+          label: label,
+          shown: assigns.options,
+          status: combobox_status(assigns, assigns.options)
+        )
+
+      ~H"""
+      <hm-combobox debounce={@debounce} style="display: contents">
+        <div class={["hm-combobox", @class]} data-selected-text={@selected_text} {@root_attrs}>
+          <input
+            type="text"
+            id={@id}
+            class="hm-combobox-input"
+            value={@label}
+            placeholder={@placeholder}
+            disabled={@disabled}
+            {combobox_input_aria(assigns)}
+            {@input_attrs}
+          />
+          <.combobox_value name={@name} value={@value} disabled={@disabled} />
+          <.combobox_popup
+            kind="combobox"
+            id={@id}
+            on_search={@on_search}
+            disabled={@disabled}
+            shown={@shown}
+            values={@values}
+            status={@status}
+            loading={@loading}
+          />
+          <span id={"#{@id}-announce"} role="status" phx-update="ignore" style={@sr_only}></span>
+        </div>
+      </hm-combobox>
+      """
+    end
+
+    @doc """
+    Renders a searchable multi select whose options come from the server, as
+    React's `MultiSelect` renders it: chosen options show as removable tags
+    before the text input.
+
+        <.hm_multi_select
+          field={@form[:crew]}
+          options={@people}
+          selected={@crew}
+          on_search="search_crew"
+          placeholder="Add crew"
+        />
+
+    Each value is submitted as `name[]` (e.g. `flight[crew][]`) from a hidden
+    input in its tag. An empty `name[]` comes first, so removing every tag
+    submits `[""]`, which `Ecto.Changeset.cast/4` turns into `[]` for an
+    array field.
+
+    Search, `selected`, `options`, `loading`, `empty_text`, errors and the
+    keyboard work as in `hm_combobox/1`, except that choosing an option adds
+    a tag, clears the text and keeps the list open for the next one; chosen
+    options are left out of the list. The field is one Tab stop: as in Base
+    UI, ArrowLeft at the start of the input moves to the last tag, ArrowLeft
+    and ArrowRight move between tags (past the last, back to the input), and
+    Backspace or Delete removes the focused tag. Backspace in the empty
+    input removes the last tag, and each tag's remove button (named
+    `"\#{remove_label} \#{label}"`) removes it; each addition or removal is
+    announced. Escape never removes tags. Choosing or removing fires the
+    form's `phx-change`, so render the tags from the field's new value.
+    """
+    attr :field, Phoenix.HTML.FormField, default: nil
+    attr :id, :any, default: nil, doc: "Required without `field`."
+    attr :name, :any, default: nil, doc: "Without `field`, include the `[]`."
+    attr :value, :list, default: nil, doc: "The chosen values."
+    attr :options, :list, default: [], doc: "The search results."
+    attr :selected, :list, default: [], doc: "The chosen options, to label the values."
+
+    attr :on_search, :any,
+      required: true,
+      doc: "Event name or `Phoenix.LiveView.JS` command; receives `%{\"value\" => query}`."
+
+    attr :debounce, :integer, default: 300, doc: "Milliseconds to wait after typing."
+    attr :loading, :boolean, default: false, doc: "Shows `loading_text` instead of results."
+    attr :loading_text, :string, default: "Loading..."
+    attr :empty_text, :string, default: "No results"
+    attr :placeholder, :string, default: "Select..."
+    attr :remove_label, :string, default: "Remove", doc: "Prefix of each remove button's name."
+
+    attr :selected_text, :string,
+      default: "%{label}, added",
+      doc: "Announced when an option is chosen."
+
+    attr :removed_text, :string,
+      default: "%{label}, removed",
+      doc: "Announced when a tag is removed."
+
+    attr :disabled, :boolean, default: false
+    attr :errors, :list, default: []
+    attr :class, :any, default: nil
+    attr :rest, :global, include: ~w(autofocus)
+
+    def hm_multi_select(assigns) do
+      assigns = combobox_assigns(assigns, "hm_multi_select")
+      chosen = Enum.map(assigns.values, &%{value: &1, label: Map.get(assigns.labels, &1, &1)})
+      shown = Enum.reject(assigns.options, &(&1.value in assigns.values))
+
+      assigns =
+        assign(assigns,
+          chosen: chosen,
+          shown: shown,
+          status: combobox_status(assigns, shown)
+        )
+
+      ~H"""
+      <hm-multi-select debounce={@debounce} style="display: contents">
+        <div
+          class={["hm-multi-select", @class]}
+          data-disabled={@disabled}
+          data-remove-label={@remove_label}
+          data-selected-text={@selected_text}
+          data-removed-text={@removed_text}
+          {@root_attrs}
+        >
+          <.combobox_value name={@name} value="" disabled={@disabled} />
+          <div class="hm-multi-select-control" role={@chosen != [] && "toolbar"}>
+            <span
+              :for={option <- @chosen}
+              class="hm-multi-select-tag"
+              data-value={option.value}
+              tabindex="-1"
+            >
+              {option.label}<button
+                type="button"
+                class="hm-multi-select-tag-remove"
+                tabindex="-1"
+                aria-label={"#{@remove_label} #{option.label}"}
+                disabled={@disabled}
+              >&times;</button><.combobox_value
+                name={@name}
+                value={option.value}
+                disabled={@disabled}
+              />
+            </span>
+            <input
+              type="text"
+              id={@id}
+              class="hm-multi-select-input"
+              placeholder={if @chosen == [], do: @placeholder, else: ""}
+              data-placeholder={@placeholder}
+              disabled={@disabled}
+              {combobox_input_aria(assigns)}
+              {@input_attrs}
+            />
+          </div>
+          <.combobox_popup
+            kind="multi-select"
+            id={@id}
+            on_search={@on_search}
+            disabled={@disabled}
+            shown={@shown}
+            values={@values}
+            status={@status}
+            loading={@loading}
+          />
+          <span id={"#{@id}-announce"} role="status" phx-update="ignore" style={@sr_only}></span>
+        </div>
+      </hm-multi-select>
+      """
+    end
+
+    defp combobox_assigns(assigns, component) do
+      assigns = form_control(assign(assigns, :multiple, component == "hm_multi_select"))
+
+      if is_nil(assigns.id),
+        do: raise(ArgumentError, "#{component} needs an id or a field")
+
+      options = Enum.map(assigns.options, &combobox_option/1)
+      selected = assigns.selected |> List.wrap() |> Enum.map(&combobox_option/1)
+
+      values =
+        assigns.value
+        |> List.wrap()
+        |> Enum.reject(&(&1 in [nil, ""]))
+        |> Enum.map(&to_string/1)
+
+      {input_attrs, root_attrs} = Map.split(assigns.rest, @combobox_input_attrs)
+
+      assign(assigns,
+        options: options,
+        values: values,
+        labels: Map.new(selected ++ options, &{&1.value, &1.label}),
+        input_attrs: input_attrs,
+        root_attrs: root_attrs,
+        sr_only: @sr_only
+      )
+    end
+
+    defp combobox_status(%{loading: true, loading_text: text}, _shown), do: text
+    defp combobox_status(%{empty_text: text}, []), do: text
+    defp combobox_status(_assigns, _shown), do: nil
+
+    # The combobox ARIA on the text input. The script owns `aria-expanded`,
+    # `aria-activedescendant` and `data-popup-open`.
+    defp combobox_input_aria(assigns) do
+      %{
+        role: "combobox",
+        "aria-expanded": "false",
+        "aria-haspopup": "listbox",
+        "aria-controls": "#{assigns.id}-listbox",
+        "aria-autocomplete": "list",
+        "aria-invalid": assigns.invalid && "true",
+        "aria-errormessage": assigns.invalid && error_id(assigns.id),
+        autocomplete: "off",
+        autocorrect: "off",
+        autocapitalize: "none",
+        spellcheck: "false",
+        "phx-mounted":
+          JS.ignore_attributes(["aria-expanded", "aria-activedescendant", "data-popup-open"])
+      }
+    end
+
+    # A submitted value. A text input with `hidden` rather than
+    # `type="hidden"`, so LiveView reports the field as unused (and its
+    # errors stay hidden) until the user chooses something or submits.
+    attr :name, :any, required: true
+    attr :value, :any, required: true
+    attr :disabled, :boolean, default: false
+
+    defp combobox_value(assigns) do
+      ~H"""
+      <input
+        type="text"
+        hidden
+        name={@name}
+        value={@value}
+        disabled={@disabled}
+        autocomplete="off"
+        tabindex="-1"
+        data-hm-value
+      />
+      """
+    end
+
+    defp combobox_popup(assigns) do
+      ~H"""
+      <button
+        type="button"
+        hidden
+        tabindex="-1"
+        data-hm-search
+        phx-click={@on_search}
+        disabled={@disabled}
+      ></button>
+      <div
+        class={"hm-#{@kind}-positioner"}
+        role="presentation"
+        data-side="bottom"
+        data-empty={@kind == "combobox" and @shown == []}
+        hidden
+        phx-mounted={JS.ignore_attributes(["hidden", "style", "data-side", "data-open"])}
+      >
+        <div class={"hm-#{@kind}-popup"} role="presentation">
+          <div
+            class={"hm-#{@kind}-empty"}
+            id={"#{@id}-status"}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            phx-no-format
+          >{@status}</div>
+          <ul
+            class={"hm-#{@kind}-list"}
+            id={"#{@id}-listbox"}
+            role="listbox"
+            aria-multiselectable={@kind == "multi-select" && "true"}
+            aria-busy={@loading && "true"}
+            hidden={@loading or @shown == []}
+            phx-mounted={JS.ignore_attributes(["aria-label"])}
+          >
+            <li
+              :for={{option, index} <- Enum.with_index(@shown)}
+              id={"#{@id}-option-#{index}"}
+              class={"hm-#{@kind}-option"}
+              role="option"
+              data-value={option.value}
+              aria-selected={to_string(option.value in @values)}
+              data-selected={option.value in @values}
+              phx-mounted={JS.ignore_attributes(["data-highlighted"])}
+            >
+              {option.label}
+            </li>
+          </ul>
+        </div>
+      </div>
+      """
+    end
+
+    defp combobox_option({label, value}), do: combobox_option(label, value)
+
+    defp combobox_option(%{} = option) do
+      field = fn key ->
+        case Map.fetch(option, key) do
+          {:ok, value} -> value
+          :error -> Map.get(option, Atom.to_string(key))
+        end
+      end
+
+      combobox_option(field.(:label), field.(:value))
+    end
+
+    defp combobox_option([{key, _} | _] = option) when is_atom(key),
+      do: combobox_option(option[:label], option[:value])
+
+    defp combobox_option(value), do: combobox_option(value, value)
+
+    defp combobox_option(label, value), do: %{label: to_string(label), value: to_string(value)}
 
     # ------------------------------------------------------------------
     # Feedback
