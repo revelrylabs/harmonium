@@ -258,13 +258,13 @@ Branch: <story-issue-number>-<short-slug>
 
 - Read files before changing them.
 - Make the smallest clean change that satisfies the story. Follow the patterns already in the code around it.
-- New components follow the folder layout above: `forwardRef`, an exported `ComponentNameProps`, exported from `src/components/index.ts` and `src/index.ts`, and a Storybook story.
+- New components follow the folder layout above: `forwardRef`, an exported `ComponentNameProps`, exported from `src/components/index.ts` and `src/index.ts`, and a Storybook story. A new React component also needs its Elixir version (an `hm_*` component and a snippet in `packages/harmonium_ex/snippets/`) or an entry in `packages/harmonium_ex/parity.json` with its reason; `pnpm docs:llms` fails without one.
 - Variants are enum props rendered as `data-*` attributes, and the CSS targets the attributes. No boolean prop soup.
 - Compose classes with `clsx`, consumer `className` last. Merge consumer props with Base UI's `mergeProps` so consumer handlers run first and a consumer `onClick` or `id` adds to the behavior instead of replacing it.
 - Build interactive behavior on Base UI primitives, not hand-rolled focus or keyboard handling.
 - Style only with semantic color tokens (`surface-*`, `text-*`, `border`), never the raw gray scale, so dark mode works. No hard-coded colors or sizes where a token exists. After editing `design-tokens/`, run `pnpm --filter harmonium run tokens`.
 - Write JSDoc per the `harmonium/require-docs` lint rule: a description on every exported component, `@example` and `@category` on the file's main component, a description on every exported interface member unless `@internal`, and `@default` when the default isn't in the parameter list.
-- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
+- Never hand-edit generated files (`llms.txt`, `llms-full.txt`, `packages/harmonium/AGENTS.md`, `packages/harmonium/components.json`, the component tables in `README.md` and `packages/docs/stories/Introduction.mdx`, the coverage table in `packages/harmonium_ex/README.md`, `packages/harmonium/CHANGELOG.md`). Change the JSDoc or `packages/harmonium/scripts/llm-docs/`, then run `pnpm docs:llms` and commit the result.
 - If you change a component's markup or CSS, update the matching `hm_*` component in `packages/harmonium_ex/` so its markup, classes, and ARIA match React, and after `pnpm build` copy `packages/harmonium/dist/harmonium.css` to `packages/harmonium_ex/priv/static/harmonium.css`.
 - Any changed or removed prop, export, class name, `data-*` attribute, CSS custom property, or token name is a breaking change. Only make one if the story calls for it, and then add a `MIGRATION.md` note.
 - If the story is ambiguous, check the epic before asking.

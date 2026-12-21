@@ -1,0 +1,16 @@
+{
+  "$comment": "React component families with no Elixir version, each with its reason: \"Not ported yet\" for a gap, or \"Intentionally React-only: <why>\". `pnpm docs:llms` fails when a React family has no hm_* function component and isn't listed here, or when a listed one has one; it writes the coverage table in README.md from this file.",
+  "reactOnly": {
+    "Grid": "Not ported yet",
+    "Container": "Not ported yet",
+    "Show": "Not ported yet",
+    "Slider": "Not ported yet: it needs a native range input, or dragging and keyboard behavior in harmonium.js",
+    "NumberInput": "Not ported yet: the stepper buttons need behavior in harmonium.js",
+    "ToggleGroup": "Not ported yet: the pressed state and arrow keys need behavior in harmonium.js",
+    "Avatar": "Not ported yet",
+    "Tag": "Not ported yet",
+    "Accordion": "Not ported yet: opening and closing need behavior in harmonium.js (or native details elements)",
+    "CommandPalette": "Not ported yet: filtering and keyboard navigation need behavior in harmonium.js",
+    "PricingTable": "Not ported yet"
+  }
+}

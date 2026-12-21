@@ -51,7 +51,8 @@ jobs:
       - run: pnpm --filter @harmonium/docs test
       # Fails when llms.txt, llms-full.txt, AGENTS.md, components.json or the
       # README/Storybook component lists are out of date with the source JSDoc,
-      # or with harmonium_ex's components.json and HEEx snippets.
+      # or with harmonium_ex's components.json and HEEx snippets; and when a React
+      # component has no Elixir version and no reason in harmonium_ex/parity.json.
       - run: pnpm docs:llms --check
       # Fails when packages/harmonium_ex/mix.exs isn't at the npm package's
       # version, so npm and Hex releases stay in step.

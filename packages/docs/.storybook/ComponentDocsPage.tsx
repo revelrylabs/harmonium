@@ -6,8 +6,10 @@
  * packages/harmonium_ex/snippets/<Name>.heex, where <Name> is the last part of
  * the story title (`Forms/Combobox` -> Combobox.heex). The harmonium_ex tests
  * compile and render every snippet, and the LLM docs include them. A
- * component without a snippet has no Elixir version yet, so the tab lists
- * the plain-HTML classes to use instead, from the generated components.json.
+ * component without a snippet has no Elixir version yet, so the tab gives
+ * the reason from packages/harmonium_ex/parity.json and lists the plain-HTML
+ * classes, from the generated components.json, which also says whether the
+ * classes work on their own (`elixir: "CSS only"`) or not (`"Neither"`).
  */
 import {useState} from 'react'
 import {
@@ -22,6 +24,8 @@ import {
 } from '@storybook/blocks'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from 'harmonium'
 import manifest from '../../harmonium/components.json'
+import parity from '../../harmonium_ex/parity.json'
+import {noElixirVersion} from '../../harmonium/scripts/llm-docs/parity-wording'
 
 const snippets: Record<string, string> = Object.fromEntries(
   Object.entries(
@@ -51,6 +55,8 @@ const STORAGE_KEY = 'harmonium-docs-language'
 
 type Family = (typeof manifest.families)[number]
 
+const reactOnly: Record<string, string> = parity.reactOnly
+
 function NoElixirVersion({family}: {family: Family}) {
   const attributes = Object.entries(
     family.dataAttributesByClass as Record<string, string[]>,
@@ -58,12 +64,23 @@ function NoElixirVersion({family}: {family: Family}) {
   return (
     <div className="elixir-docs-note">
       <p>
-        <strong>{family.name} has no Elixir component yet.</strong> In HEEx, use
-        its CSS classes from <code>harmonium.css</code> instead (see{' '}
-        <a href={`${README}#usage`} target="_blank" rel="noreferrer">
-          using the classes in Phoenix
-        </a>
-        ):
+        <strong>{noElixirVersion(family.name, reactOnly[family.name])}</strong>{' '}
+        {'elixir' in family && family.elixir === 'CSS only' ? (
+          <>
+            In HEEx, use its CSS classes from <code>harmonium.css</code> instead
+            (see{' '}
+            <a href={`${README}#usage`} target="_blank" rel="noreferrer">
+              using the classes in Phoenix
+            </a>
+            ):
+          </>
+        ) : (
+          <>
+            Its CSS classes in <code>harmonium.css</code> style it, but its
+            behavior comes from the React component, so the classes alone
+            don&apos;t make it work:
+          </>
+        )}
       </p>
       <ul>
         <li>

@@ -81,7 +81,8 @@
         "data-justify",
         "data-wrap"
       ],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "Elixir"
     },
     {
       "name": "Group",
@@ -159,7 +160,8 @@
         "data-justify",
         "data-wrap"
       ],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "Elixir"
     },
     {
       "name": "Grid",
@@ -241,7 +243,8 @@
         "data-align",
         "data-gap"
       ],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "CSS only"
     },
     {
       "name": "Separator",
@@ -290,7 +293,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "Elixir"
     },
     {
       "name": "Container",
@@ -342,7 +346,8 @@
         "data-padding",
         "data-size"
       ],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "CSS only"
     },
     {
       "name": "AppShell",
@@ -488,7 +493,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "Elixir"
     },
     {
       "name": "Sidebar",
@@ -597,7 +603,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "Elixir"
     },
     {
       "name": "Show",
@@ -644,7 +651,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Layout"
+      "category": "Layout",
+      "elixir": "CSS only"
     },
     {
       "name": "Typography",
@@ -752,7 +760,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Typography"
+      "category": "Typography",
+      "elixir": "Elixir"
     },
     {
       "name": "Field",
@@ -885,7 +894,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Input",
@@ -925,7 +935,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Textarea",
@@ -951,7 +962,8 @@
       "dataAttributes": [],
       "dataAttributesByClass": {},
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Select",
@@ -997,7 +1009,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Checkbox",
@@ -1041,7 +1054,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Radio",
@@ -1135,7 +1149,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Switch",
@@ -1191,7 +1206,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Slider",
@@ -1244,7 +1260,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Neither"
     },
     {
       "name": "NumberInput",
@@ -1338,7 +1355,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Neither"
     },
     {
       "name": "Combobox",
@@ -1441,7 +1459,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "DatePicker",
@@ -1481,7 +1500,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "TimePicker",
@@ -1521,7 +1541,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "FileUpload",
@@ -1595,7 +1616,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "MultiSelect",
@@ -1703,7 +1725,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Forms"
+      "category": "Forms",
+      "elixir": "Elixir"
     },
     {
       "name": "Button",
@@ -1760,7 +1783,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Actions"
+      "category": "Actions",
+      "elixir": "Elixir"
     },
     {
       "name": "ToggleGroup",
@@ -1842,7 +1866,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Actions"
+      "category": "Actions",
+      "elixir": "Neither"
     },
     {
       "name": "Card",
@@ -1924,7 +1949,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Badge",
@@ -1973,7 +1999,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Alert",
@@ -2027,7 +2054,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Progress",
@@ -2098,7 +2126,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Spinner",
@@ -2146,7 +2175,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Avatar",
@@ -2207,7 +2237,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "CSS only"
     },
     {
       "name": "Skeleton",
@@ -2259,7 +2290,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Tag",
@@ -2329,7 +2361,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "CSS only"
     },
     {
       "name": "EmptyState",
@@ -2397,7 +2430,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Stat",
@@ -2465,7 +2499,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Display"
+      "category": "Display",
+      "elixir": "Elixir"
     },
     {
       "name": "Tabs",
@@ -2565,7 +2600,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Navigation"
+      "category": "Navigation",
+      "elixir": "Elixir"
     },
     {
       "name": "Accordion",
@@ -2683,7 +2719,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Navigation"
+      "category": "Navigation",
+      "elixir": "Neither"
     },
     {
       "name": "Breadcrumbs",
@@ -2739,7 +2776,8 @@
       "dataAttributes": [],
       "dataAttributesByClass": {},
       "responsiveDataAttributes": [],
-      "category": "Navigation"
+      "category": "Navigation",
+      "elixir": "Elixir"
     },
     {
       "name": "Pagination",
@@ -2799,7 +2837,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Navigation"
+      "category": "Navigation",
+      "elixir": "Elixir"
     },
     {
       "name": "TopBar",
@@ -2862,7 +2901,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Navigation"
+      "category": "Navigation",
+      "elixir": "Elixir"
     },
     {
       "name": "Table",
@@ -2978,7 +3018,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Data"
+      "category": "Data",
+      "elixir": "Elixir"
     },
     {
       "name": "DataGrid",
@@ -3151,7 +3192,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Data"
+      "category": "Data",
+      "elixir": "Elixir"
     },
     {
       "name": "Dialog",
@@ -3237,7 +3279,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Elixir"
     },
     {
       "name": "Drawer",
@@ -3299,7 +3342,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Elixir"
     },
     {
       "name": "Tooltip",
@@ -3354,7 +3398,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Elixir"
     },
     {
       "name": "Popover",
@@ -3415,7 +3460,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Elixir"
     },
     {
       "name": "Menu",
@@ -3523,7 +3569,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Elixir"
     },
     {
       "name": "CommandPalette",
@@ -3620,7 +3667,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Overlays"
+      "category": "Overlays",
+      "elixir": "Neither"
     },
     {
       "name": "Toast",
@@ -3724,7 +3772,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Feedback"
+      "category": "Feedback",
+      "elixir": "Elixir"
     },
     {
       "name": "Stepper",
@@ -3832,7 +3881,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Wizard"
+      "category": "Wizard",
+      "elixir": "Elixir"
     },
     {
       "name": "PricingTable",
@@ -3979,7 +4029,8 @@
         ]
       },
       "responsiveDataAttributes": [],
-      "category": "Marketing"
+      "category": "Marketing",
+      "elixir": "CSS only"
     },
     {
       "name": "Responsive values",

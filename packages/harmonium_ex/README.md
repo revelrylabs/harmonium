@@ -905,6 +905,73 @@ Default values can change in any release, and the
 says when they do. Light and dark values both update with the package,
 because `app.css` imports them.
 
+## Component coverage
+
+Which of the React package's components have an Elixir version, generated
+from both packages. A component without one is listed with the reason.
+
+<!-- generated:parity -->
+40 of the 51 React components have an Elixir version. 6 more work in HEEx with their `hm-*` classes from `harmonium.css`, and 5 need behavior that only the React version has so far.
+
+- **Elixir**: `hm_*` function components render it.
+- **CSS only**: no function component yet; write the markup with its `hm-*` classes and `data-*` attributes.
+- **Neither**: its classes need behavior (keyboard, dragging, open and close) that only the React component has.
+
+| Component | Status | Function components, or why not |
+|-----------|--------|---------------------------------|
+| Stack | Elixir | `hm_stack` |
+| Group | Elixir | `hm_group` |
+| Grid | CSS only | Not ported yet. Classes: `hm-grid`, `hm-grid-col` |
+| Separator | Elixir | `hm_separator` |
+| Container | CSS only | Not ported yet. Classes: `hm-container` |
+| AppShell | Elixir | `hm_app_shell`, `hm_app_shell_footer`, `hm_app_shell_header`, `hm_app_shell_main`, `hm_app_shell_menu_button`, `hm_app_shell_sidebar` |
+| Sidebar | Elixir | `hm_sidebar`, `hm_sidebar_item`, `hm_sidebar_section` |
+| Show | CSS only | Not ported yet. Classes: `hm-show` |
+| Typography | Elixir | `hm_heading`, `hm_text` |
+| Field | Elixir | `hm_field`, `hm_field_description`, `hm_field_error`, `hm_field_label` |
+| Input | Elixir | `hm_input` |
+| Textarea | Elixir | `hm_textarea` |
+| Select | Elixir | `hm_select` |
+| Checkbox | Elixir | `hm_checkbox` |
+| Radio | Elixir | `hm_radio`, `hm_radio_group` |
+| Switch | Elixir | `hm_switch` |
+| Slider | Neither | Not ported yet: it needs a native range input, or dragging and keyboard behavior in harmonium.js |
+| NumberInput | Neither | Not ported yet: the stepper buttons need behavior in harmonium.js |
+| Combobox | Elixir | `hm_combobox` |
+| DatePicker | Elixir | `hm_date_picker` |
+| TimePicker | Elixir | `hm_time_picker` |
+| FileUpload | Elixir | `hm_file_upload`, `hm_file_upload_placeholder` |
+| MultiSelect | Elixir | `hm_multi_select` |
+| Button | Elixir | `hm_button` |
+| ToggleGroup | Neither | Not ported yet: the pressed state and arrow keys need behavior in harmonium.js |
+| Card | Elixir | `hm_card`, `hm_card_body`, `hm_card_footer`, `hm_card_header` |
+| Badge | Elixir | `hm_badge` |
+| Alert | Elixir | `hm_alert` |
+| Progress | Elixir | `hm_progress` |
+| Spinner | Elixir | `hm_spinner` |
+| Avatar | CSS only | Not ported yet. Classes: `hm-avatar`, `hm-avatar-fallback`, `hm-avatar-image` |
+| Skeleton | Elixir | `hm_skeleton` |
+| Tag | CSS only | Not ported yet. Classes: `hm-tag`, `hm-tag-icon`, `hm-tag-label`, `hm-tag-remove` |
+| EmptyState | Elixir | `hm_empty_state`, `hm_empty_state_action`, `hm_empty_state_description`, `hm_empty_state_icon`, `hm_empty_state_title` |
+| Stat | Elixir | `hm_stat`, `hm_stat_label`, `hm_stat_value` |
+| Tabs | Elixir | `hm_tabs`, `hm_tabs_content`, `hm_tabs_list`, `hm_tabs_trigger` |
+| Accordion | Neither | Not ported yet: opening and closing need behavior in harmonium.js (or native details elements) |
+| Breadcrumbs | Elixir | `hm_breadcrumbs` |
+| Pagination | Elixir | `hm_pagination` |
+| TopBar | Elixir | `hm_top_bar`, `hm_top_bar_section` |
+| Table | Elixir | `hm_table` |
+| DataGrid | Elixir | `hm_data_grid`, `hm_data_grid_wrapper` |
+| Dialog | Elixir | `hm_dialog`, `hm_dialog_body`, `hm_dialog_footer`, `hm_dialog_header` |
+| Drawer | Elixir | `hm_drawer` |
+| Tooltip | Elixir | `hm_tooltip` |
+| Popover | Elixir | `hm_popover` |
+| Menu | Elixir | `hm_menu`, `hm_menu_item`, `hm_menu_label`, `hm_menu_separator` |
+| CommandPalette | Neither | Not ported yet: filtering and keyboard navigation need behavior in harmonium.js |
+| Toast | Elixir | `hm_toast`, `hm_toast_container` |
+| Stepper | Elixir | `hm_stepper`, `hm_stepper_connector`, `hm_stepper_step` |
+| PricingTable | CSS only | Not ported yet. Classes: `hm-pricing-table`, `hm-pricing-table-amount`, `hm-pricing-table-card`, `hm-pricing-table-card-footer`, `hm-pricing-table-card-header`, `hm-pricing-table-card-price`, `hm-pricing-table-feature`, `hm-pricing-table-feature-check`, `hm-pricing-table-features`, `hm-pricing-table-period` |
+<!-- /generated:parity -->
+
 ## Class Reference
 
 | Component | CSS Class | Data Attributes |
